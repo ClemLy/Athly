@@ -1,87 +1,135 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
+  View, Text, StyleSheet, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, ActivityIndicator, StatusBar,
-  ScrollView,
+  ScrollView, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors } from '../../constants/theme';
 import { NotificationBanner } from '../../components/common';
-import OTPCodeInput from '../../components/inputs/OTPCodeInput';
 import { verifyEmail, resendVerificationEmail } from '../../services';
 import { useAuth } from '../../context/AuthContext';
-import { getErrorMessage } from '../../utils/errorMessages';
-import AuthInput from '../../components/inputs/AuthInput';
-import { readPendingEmail, clearPendingEmail } from '../../utils/pendingEmail';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CODE_LENGTH = 6;
+const BOX_GAP     = 8;
+const H_PAD       = 28 * 2; // paddingHorizontal × 2
 
-const CODE_LENGTH  = 6;
-const RESEND_DELAY = 60; // secondes, aligné sur l'anti-spam serveur
+// ─── Saisie OTP : 6 cases indépendantes ──────────────────────────────────────
+function OTPInput({ value, onChange, disabled, boxW, boxH }) {
+  const inputRefs = useRef([]);
+
+  const handleChange = (text, index) => {
+    const digit = text.replace(/[^0-9]/g, '').slice(-1);
+    const chars = value.split('');
+    chars[index] = digit;
+    onChange(chars.join(''));
+    if (digit && index < CODE_LENGTH - 1) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyPress = ({ nativeEvent: { key } }, index) => {
+    if (key === 'Backspace') {
+      const chars = value.split('');
+      if (!value[index] && index > 0) {
+        chars[index - 1] = '';
+        onChange(chars.join(''));
+        inputRefs.current[index - 1]?.focus();
+      } else {
+        chars[index] = '';
+        onChange(chars.join(''));
+      }
+    }
+  };
+
+  return (
+    <View style={otp.row}>
+      {Array.from({ length: CODE_LENGTH }).map((_, i) => (
+        <TextInput
+          key={i}
+          ref={el => { inputRefs.current[i] = el; }}
+          style={[
+            otp.box,
+            { width: boxW, height: boxH, fontSize: Math.round(boxW * 0.48) },
+            i < CODE_LENGTH - 1 && { marginRight: BOX_GAP },
+            !!value[i] && otp.boxFilled,
+          ]}
+          value={value[i] || ''}
+          onChangeText={(text) => handleChange(text, i)}
+          onKeyPress={(e) => handleKeyPress(e, i)}
+          keyboardType="number-pad"
+          keyboardAppearance="dark"
+          maxLength={2}
+          selectTextOnFocus
+          editable={!disabled}
+          textAlign="center"
+        />
+      ))}
+    </View>
+  );
+}
+
+const otp = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginVertical: 28,
+  },
+  box: {
+    borderRadius: 14,
+    backgroundColor: 'rgba(22, 22, 31, 0.8)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.08)',
+    color: Colors.textPrimary,
+    fontWeight: '700',
+  },
+  boxFilled: { borderColor: Colors.primary },
+});
 
 // ─── Écran ────────────────────────────────────────────────────────────────────
 export default function EmailVerificationScreen({ navigation, route }) {
-  // L'adresse vient de l'écran précédent, ou du stockage après un
-  // rechargement de la page ; sinon on la demande.
-  const [email, setEmail] = useState(route?.params?.email || '');
-  const [askEmail, setAskEmail] = useState(false);
+  const email     = route?.params?.email || '';
   const fromLogin = route?.params?.fromLogin || false;
-
-  useEffect(() => {
-    if (email) return;
-    readPendingEmail().then((saved) => { if (saved) setEmail(saved); else setAskEmail(true); });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const { signIn } = useAuth();
+
+  const { width: windowWidth } = useWindowDimensions();
+  const cappedW = Platform.OS === 'web' ? Math.min(430, windowWidth) : windowWidth;
+  const boxW = Math.floor((cappedW - H_PAD - BOX_GAP * (CODE_LENGTH - 1)) / CODE_LENGTH);
+  const boxH = Math.round(boxW * 1.26);
 
   const [code,      setCode]      = useState('');
   const [loading,   setLoading]   = useState(false);
   const [resending, setResending] = useState(false);
-  const [countdown, setCountdown] = useState(RESEND_DELAY);
+  const [countdown, setCountdown] = useState(60);
   const [error,     setError]     = useState('');
-  const [errType,   setErrType]   = useState('error');
   const [success,   setSuccess]   = useState('');
 
-  // Compte à rebours avant de pouvoir redemander un code
+  // Compte à rebours de 60 s dès l'arrivée sur l'écran
   useEffect(() => {
-    if (countdown <= 0) return undefined;
-    const t = setTimeout(() => setCountdown((c) => c - 1), 1000);
+    if (countdown <= 0) return;
+    const t = setTimeout(() => setCountdown(c => c - 1), 1000);
     return () => clearTimeout(t);
   }, [countdown]);
 
-  const handleVerify = async (submitted = code) => {
-    const cleanCode = submitted.replace(/[^0-9]/g, '');
-    if (!EMAIL_RE.test(email.trim())) {
-      setErrType('error');
-      setError('Entre l\'adresse email de ton compte.');
-      return;
-    }
+  const handleVerify = async () => {
+    const cleanCode = code.replace(/[^0-9]/g, '');
     if (cleanCode.length < CODE_LENGTH) {
-      setErrType('error');
-      setError('Entre les 6 chiffres du code reçu par email.');
+      setError('Entrez les 6 chiffres du code.');
       return;
     }
     try {
       setLoading(true);
       setError('');
-      const res = await verifyEmail(email.trim(), cleanCode);
+      const res = await verifyEmail(email, cleanCode);
       if (res?.token) {
-        clearPendingEmail();
         await signIn(res.token, true);
       } else {
         navigation.navigate('Auth');
       }
-    } catch (err) {
-      const errCode = err?.data?.code;
-      if (errCode === 'ALREADY_VERIFIED') {
-        navigation.navigate('Auth');
-        return;
-      }
-      if (errCode === 'CODE_EXPIRED' || errCode === 'TOO_MANY_ATTEMPTS') setCode('');
-      setErrType(err?.network ? 'warning' : 'error');
-      setError(getErrorMessage(err, 'La vérification n\'a pas abouti. Réessaie dans un instant.'));
+    } catch {
+      setError('Code invalide ou expiré. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -93,22 +141,18 @@ export default function EmailVerificationScreen({ navigation, route }) {
       setResending(true);
       setError('');
       setSuccess('');
-      if (!EMAIL_RE.test(email.trim())) {
-        setErrType('error');
-        setError('Entre l\'adresse email de ton compte pour recevoir un code.');
-        return;
-      }
-      await resendVerificationEmail(email.trim());
-      setCode('');
-      setSuccess('Nouveau code envoyé. Seul le dernier code reçu fonctionne.');
-      setCountdown(RESEND_DELAY);
-    } catch (err) {
-      setErrType('warning');
-      setError(getErrorMessage(err, 'L\'envoi du code n\'a pas abouti. Réessaie dans un instant.'));
+      await resendVerificationEmail(email);
+      setSuccess('Email renvoyé !');
+      setCountdown(60);
+      setTimeout(() => setSuccess(''), 3000);
+    } catch {
+      setError("Impossible d'envoyer l'email. Réessayez.");
     } finally {
       setResending(false);
     }
   };
+
+  const isCodeComplete = code.replace(/[^0-9]/g, '').length === CODE_LENGTH;
 
   return (
     <SafeAreaView style={s.safeArea} edges={['top', 'bottom']}>
@@ -122,96 +166,77 @@ export default function EmailVerificationScreen({ navigation, route }) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* Icône */}
           <View style={s.iconWrap}>
-            <Ionicons name="mail-unread-outline" size={34} color={Colors.primary} />
+            <Ionicons name="mail" size={34} color={Colors.primary} />
           </View>
 
-          <Text style={s.title} accessibilityRole="header">Confirme ton email</Text>
-          {askEmail ? (
-            <>
-              <Text style={s.subtitle}>Entre ton adresse et le code à 6 chiffres reçu par email.</Text>
-              <View style={s.emailField}>
-                <AuthInput
-                  label="Email"
-                  icon="mail-outline"
-                  placeholder="nom@exemple.fr"
-                  value={email}
-                  onChangeText={(v) => { setEmail(v); if (error) setError(''); }}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                  inputMode="email"
-                />
-              </View>
-            </>
-          ) : (
-            <Text style={s.subtitle}>
-              Entre le code à 6 chiffres envoyé à{'\n'}
-              <Text style={s.emailHighlight}>{email}</Text>
-            </Text>
-          )}
+          {/* Titre */}
+          <Text style={s.title}>Vérifiez votre email</Text>
+          <Text style={s.subtitle}>
+            Un code à 6 chiffres a été envoyé à{'\n'}
+            <Text style={s.emailHighlight}>{email}</Text>
+          </Text>
 
+          {/* Indice anti-spam */}
+          <Text style={s.spamHint}>
+            Si vous ne recevez pas l'e-mail dans les 2 minutes, pensez à vérifier votre dossier{' '}
+            <Text style={s.spamHintBold}>Courriers indésirables (Spams)</Text>.
+          </Text>
+
+          {/* Bannière compte non vérifié (redirigé depuis le login) */}
           {fromLogin && (
             <NotificationBanner
-              message="Ton compte n'est pas encore confirmé. Un code t'a été envoyé par email."
+              message="Votre compte n'est pas encore vérifié. Un code vous a été envoyé."
               type="info"
             />
           )}
 
-          <OTPCodeInput
+          {/* Saisie du code */}
+          <OTPInput
             value={code}
             onChange={(v) => { setCode(v); if (error) setError(''); }}
-            onComplete={(full) => handleVerify(full)}
             disabled={loading}
-            hasError={!!error && errType === 'error'}
-            autoFocus={!askEmail}
+            boxW={boxW}
+            boxH={boxH}
           />
 
-          {error   ? <NotificationBanner message={error} type={errType} /> : null}
-          {success ? <NotificationBanner message={success} type="success" /> : null}
+          {/* Messages */}
+          {error   ? <Text style={s.errorText}>{error}</Text>     : null}
+          {success ? <Text style={s.successText}>{success}</Text> : null}
 
+          {/* Bouton Vérifier */}
           <TouchableOpacity
-            style={s.primaryBtn}
-            onPress={() => handleVerify()}
-            disabled={loading}
+            style={[s.primaryBtn, !isCodeComplete && s.btnDisabled]}
+            onPress={handleVerify}
+            disabled={loading || !isCodeComplete}
             activeOpacity={0.82}
-            accessibilityRole="button"
-            accessibilityState={{ busy: loading, disabled: loading }}
           >
             {loading
               ? <ActivityIndicator color="#fff" />
-              : <Text style={s.btnText}>Confirmer</Text>
+              : <Text style={[s.btnText, !isCodeComplete && s.btnTextMuted]}>Vérifier</Text>
             }
           </TouchableOpacity>
 
-          <Text style={s.spamHint}>
-            Rien reçu après 2 minutes ? Regarde dans tes spams avant de redemander un code.
-          </Text>
-
+          {/* Renvoyer le mail */}
           <TouchableOpacity
             style={s.resendBtn}
             onPress={handleResend}
             disabled={countdown > 0 || resending}
             activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: countdown > 0 || resending }}
           >
             {resending ? (
               <ActivityIndicator size="small" color={Colors.primary} />
             ) : countdown > 0 ? (
-              <Text style={s.resendDisabled}>Renvoyer un code dans {countdown} s</Text>
+              <Text style={s.resendDisabled}>Renvoyer le mail ({countdown}s)</Text>
             ) : (
-              <Text style={s.resendActive}>Renvoyer un code</Text>
+              <Text style={s.resendActive}>Renvoyer le mail</Text>
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={s.changeEmailBtn}
-            onPress={() => navigation.navigate('Register')}
-            accessibilityRole="link"
-          >
-            <Text style={s.changeEmailText}>Ce n'est pas ma bonne adresse</Text>
+          {/* Changer d'email */}
+          <TouchableOpacity style={s.changeEmailBtn} onPress={() => navigation.navigate('Register')}>
+            <Text style={s.changeEmailText}>Utiliser un autre email</Text>
           </TouchableOpacity>
 
         </ScrollView>
@@ -243,28 +268,34 @@ const s = StyleSheet.create({
     letterSpacing: -0.5, textAlign: 'center', marginBottom: 12,
   },
   subtitle: {
-    color: Colors.textSecondary, fontSize: 15, textAlign: 'center', lineHeight: 22,
+    color: Colors.textMuted, fontSize: 15, textAlign: 'center', lineHeight: 22,
   },
   emailHighlight: { color: Colors.textPrimary, fontWeight: '600' },
-  emailField: { alignSelf: 'stretch', marginTop: 18 },
+
+  errorText:   { color: Colors.error,   fontSize: 13, textAlign: 'center', marginBottom: 12 },
+  successText: { color: Colors.success, fontSize: 13, textAlign: 'center', marginBottom: 12 },
 
   primaryBtn: {
     width: '100%', backgroundColor: Colors.primary, height: 56, borderRadius: 14,
-    justifyContent: 'center', alignItems: 'center', marginTop: 16, marginBottom: 8,
+    justifyContent: 'center', alignItems: 'center', marginBottom: 16,
     shadowColor: Colors.primary, shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4, shadowRadius: 16, elevation: 8,
   },
+  btnDisabled:  { backgroundColor: 'rgba(255,255,255,0.08)', shadowOpacity: 0, elevation: 0 },
   btnText:      { color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
+  btnTextMuted: { color: Colors.textMuted },
 
-  resendBtn:      { paddingVertical: 14, alignItems: 'center', minHeight: 48, justifyContent: 'center' },
+  resendBtn:      { paddingVertical: 14, alignItems: 'center' },
   resendActive:   { color: Colors.primary, fontSize: 14, fontWeight: '600' },
   resendDisabled: { color: Colors.textMuted, fontSize: 14 },
 
-  changeEmailBtn:  { paddingVertical: 12, marginTop: 4 },
-  changeEmailText: { color: Colors.textSecondary, fontSize: 13.5, textDecorationLine: 'underline' },
+  changeEmailBtn:  { paddingVertical: 10, marginTop: 4 },
+  changeEmailText: { color: Colors.textMuted, fontSize: 13 },
 
   spamHint: {
-    color: Colors.textMuted, fontSize: 13, textAlign: 'center',
-    lineHeight: 19, marginTop: 12, paddingHorizontal: 8,
+    color: Colors.textMuted, fontSize: 12, textAlign: 'center',
+    lineHeight: 18, marginTop: 16, marginBottom: 4,
+    paddingHorizontal: 8,
   },
+  spamHintBold: { color: Colors.textSecondary, fontWeight: '600' },
 });

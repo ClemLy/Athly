@@ -15,9 +15,3 @@ jest.mock('../services/email.service', () => ({
   sendVerificationEmail: jest.fn().mockResolvedValue({ mocked: true }),
   sendResetPasswordEmail: jest.fn().mockResolvedValue({ mocked: true }),
 }));
-
-// La connexion à la base charge `os` avec un import() dynamique, que Jest ne gère
-// pas sans --experimental-vm-modules. On fournit donc le module directement.
-const mongoose = require('mongoose');
-const connect = mongoose.connect.bind(mongoose);
-mongoose.connect = (uri, options) => connect(uri, { runtimeAdapters: { os: require('os') }, ...options });

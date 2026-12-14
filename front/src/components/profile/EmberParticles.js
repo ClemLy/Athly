@@ -1,7 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, Animated } from 'react-native';
 import { Colors } from '../../constants/theme';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 // ─── EmberParticles ───────────────────────────────────────────────────────────
 // Braises ascendantes pour les rangs Légende (171+) et ATHLY GOD (200).
@@ -9,8 +8,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 // Entièrement piloté par Animated + useNativeDriver:true.
 //
 // Props :
-//   visible bool — active/désactive les animations (toujours coupées si
-//                  l'appareil demande de réduire les animations)
+//   visible bool — active/désactive les animations
 //   color   string — couleur de base des braises (#C084FC pour Légende, #FFD700 pour God)
 
 const PARTICLE_COUNT = 8;
@@ -19,9 +17,7 @@ function randomBetween(min, max) {
   return min + Math.random() * (max - min);
 }
 
-export default function EmberParticles({ visible: wanted = false, color = Colors.legendAccent }) {
-  const reducedMotion = useReducedMotion();
-  const visible = wanted && !reducedMotion;
+export default function EmberParticles({ visible = false, color = Colors.legendAccent }) {
   const particles = useRef(
     Array.from({ length: PARTICLE_COUNT }, (_, i) => ({
       y:       new Animated.Value(0),
@@ -60,7 +56,7 @@ export default function EmberParticles({ visible: wanted = false, color = Colors
               Animated.timing(p.opacity, { toValue: 0,    duration: p.duration - 300, useNativeDriver: true }),
             ]),
           ]),
-        ]).start(({ finished }) => { if (finished) animate(); }); // boucle jusqu'à l'arrêt
+        ]).start(() => animate()); // boucle infinie
       };
       animate();
       return p;

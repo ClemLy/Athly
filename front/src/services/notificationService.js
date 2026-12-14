@@ -1,18 +1,7 @@
+import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
+import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// Expo Go Android ne supporte plus expo-notifications depuis le SDK 53 : le
-// simple import du module lève une erreur qui bloque tout le démarrage de
-// l'app. On le charge donc à la demande, jamais sur web ni dans Expo Go
-// Android — les notifications y sont simplement désactivées (un build EAS /
-// development build les retrouve intégralement).
-const isExpoGoAndroid = Platform.OS === 'android'
-  && Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
-
-export const Notifications = (Platform.OS === 'web' || isExpoGoAndroid)
-  ? null
-  : require('expo-notifications');
 
 const DAILY_NOTIF_IDS_KEY  = 'athly:notif:daily_ids:v2';
 // Titre du DERNIER rappel quotidien généré (persisté en cache local) — permet
@@ -35,27 +24,27 @@ const DAILY_BATCH_SIZE = 21;
 const REFILL_THRESHOLD = 5;
 
 const MESSAGES_ORANGE = [
-  { title: "Ta streak t'attend", body: "Une séance aujourd'hui et elle continue de grimper." },
-  { title: "Tes muscles ont faim", body: "Une séance. C'est tout ce qu'il faut. Tu peux le faire." },
-  { title: "C'est l'heure", body: "Pas besoin d'envie pour s'entraîner, juste de commencer. Lance ta séance." },
-  { title: "Refais comme hier", body: "Tu te souviens de ta fierté après ta dernière séance ? Remets ça." },
-  { title: "Une séance de plus", body: "Chaque séance compte pour ton prochain niveau. Lance-toi." },
-  { title: "Niveau suivant en vue", body: "Une séance, c'est de l'XP. De l'XP, c'est un rang de plus." },
-  { title: "On t'attend en salle", body: "Chaque jour d'entraînement est une promesse tenue à toi-même." },
+  { title: "La streak t'attend 🔥", body: "Tu es à une séance d'une meilleure version de toi. Allez, lance-toi !" },
+  { title: "Tes muscles ont faim 💪", body: "Une séance. C'est tout ce qu'il faut. Tu peux le faire." },
+  { title: "L'heure d'Athly a sonné ⚡", body: "Les champions s'entraînent même quand ils n'en ont pas envie. Toi aussi." },
+  { title: "Ta streak te parle 🏆", body: "Tu te souviens de ta fierté d'hier ? Refais ça aujourd'hui." },
+  { title: "Go, champion 🚀", body: "La douleur d'aujourd'hui, c'est la force de demain. Lance une séance !" },
+  { title: "Niveau suivant en vue 🎯", body: "Une séance = de l'XP = un rang de plus. L'équation est simple." },
+  { title: "On t'attend en salle 🏋️", body: "Chaque jour d'entraînement est une promesse tenue à toi-même." },
 ];
 
 const MESSAGES_VIOLET = [
-  { title: "Tu dors encore ?", body: "Ta streak s'arrête dans quelques heures. Juste pour info." },
+  { title: "Tu dors encore ? 👀", body: "Ton streak meurt dans quelques heures. Juste pour info." },
   { title: "Intéressant...", body: "Tu avais le temps de scroller, mais pas de squatter. Logique." },
-  { title: "Tes muscles ont appelé", body: "Ils ont raccroché. Déçus. C'était ton moment." },
+  { title: "Tes muscles ont appelé 😤", body: "Ils ont raccroché. Déçus. C'était ton moment." },
   { title: "La streak de tes rivaux...", body: "Elle, elle n'a pas pris de jour de repos. Coïncidence ?" },
-  { title: "On dirait quelqu'un qui abandonne", body: "Athly ne juge pas. Athly observe. Athly se souvient." },
+  { title: "On dirait quelqu'un qui abandonne", body: "Athly ne juge pas. Athly observe. Athly se souvient. 🙄" },
   { title: "Statistiquement parlant...", body: "Tu regretteras de ne pas t'être entraîné aujourd'hui. Simple constat." },
-  { title: "Le canapé a gagné ?", body: "Demain, revanche. Mais il reste encore ce soir." },
+  { title: "Le canapé a gagné ? 🛋️", body: "Demain, revanche. Mais il reste ce soir." },
 ];
 
-// Handler enregistré uniquement là où le module est disponible (voir plus haut).
-if (Notifications) {
+// expo-notifications n'existe pas sur web — on n'enregistre le handler que sur mobile
+if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowAlert: true,
@@ -67,7 +56,7 @@ if (Notifications) {
 }
 
 export async function setupNotificationChannels() {
-  if (!Notifications || Platform.OS !== 'android') return;
+  if (Platform.OS === 'web' || Platform.OS !== 'android') return;
   await Promise.all([
     Notifications.setNotificationChannelAsync(CHANNEL_ORANGE_ID, {
       name: 'Rappels Motivation',
@@ -97,7 +86,7 @@ export async function setupNotificationChannels() {
 }
 
 export async function requestNotificationPermissions() {
-  if (!Notifications) return false;
+  if (Platform.OS === 'web') return false;
   const { status } = await Notifications.requestPermissionsAsync();
   return status === 'granted';
 }
@@ -110,7 +99,7 @@ export async function requestNotificationPermissions() {
  * bloquante pour le reste de l'app).
  */
 export async function getExpoPushToken() {
-  if (!Notifications) return null;
+  if (Platform.OS === 'web') return null;
   try {
     const { status: existing } = await Notifications.getPermissionsAsync();
     let status = existing;
@@ -145,7 +134,7 @@ function pickDailyOccurrence(previous) {
 }
 
 export async function fireTestNotification(type) {
-  if (!Notifications) return;
+  if (Platform.OS === 'web') return;
   const isOrange = type === 'orange';
   const msg = pickRandom(isOrange ? MESSAGES_ORANGE : MESSAGES_VIOLET);
   await Notifications.scheduleNotificationAsync({
@@ -171,7 +160,7 @@ export async function fireTestNotification(type) {
  * propre contenu -> plus d'effet "perroquet".
  */
 export async function scheduleDailyReminder(hour = 18, minute = 0, count = DAILY_BATCH_SIZE) {
-  if (!Notifications) return null;
+  if (Platform.OS === 'web') return null;
 
   // Nettoie systématiquement toute planification précédente avant d'en créer
   // une nouvelle, pour éviter l'accumulation de rappels dupliqués en arrière-plan.
@@ -231,7 +220,7 @@ export async function scheduleDailyReminder(hour = 18, minute = 0, count = DAILY
  * jamais les notifications en attente.
  */
 export async function ensureDailyRemindersScheduled(hour = 18, minute = 0) {
-  if (!Notifications) return;
+  if (Platform.OS === 'web') return;
   try {
     const raw = await AsyncStorage.getItem(DAILY_NOTIF_IDS_KEY);
     const stored = raw ? JSON.parse(raw) : null;
@@ -247,7 +236,7 @@ export async function ensureDailyRemindersScheduled(hour = 18, minute = 0) {
 }
 
 export async function cancelDailyReminder() {
-  if (!Notifications) return;
+  if (Platform.OS === 'web') return;
   try {
     const raw = await AsyncStorage.getItem(DAILY_NOTIF_IDS_KEY);
     const stored = raw ? JSON.parse(raw) : null;
@@ -263,7 +252,7 @@ export async function cancelDailyReminder() {
 // stock des rappels quotidiens gérés ci-dessus.
 
 async function fireImmediate({ title, body, channelId, data }) {
-  if (!Notifications) return null;
+  if (Platform.OS === 'web') return null;
   return Notifications.scheduleNotificationAsync({
     content: {
       title,
@@ -278,8 +267,8 @@ async function fireImmediate({ title, body, channelId, data }) {
 
 export async function notifyBirthday(firstName) {
   return fireImmediate({
-    title: `Joyeux anniversaire ${firstName} !`,
-    body: 'Un coffre et un trophée t\'attendent dans l\'app.',
+    title: `🎂 Joyeux Anniversaire ${firstName} !`,
+    body: 'Ton coffre et ton trophée t\'attendent !',
     channelId: CHANNEL_BIRTHDAY_ID,
     data: { type: 'birthday' },
   });
@@ -287,7 +276,7 @@ export async function notifyBirthday(firstName) {
 
 export async function notifyChestAvailable() {
   return fireImmediate({
-    title: 'Effort récompensé',
+    title: '📦 Nouvel effort récompensé !',
     body: 'Un coffre est prêt à être ouvert.',
     channelId: CHANNEL_EVENTS_ID,
     data: { type: 'chest_available' },
@@ -296,8 +285,8 @@ export async function notifyChestAvailable() {
 
 export async function notifyFriendInvite(pseudo) {
   return fireImmediate({
-    title: 'Nouvelle demande d\'ami',
-    body: `${pseudo} veut devenir ton ami sur Athly.`,
+    title: '⚡ Nouvelle invitation',
+    body: `${pseudo} veut devenir ton ami sur Athly. Accepte l'invitation !`,
     channelId: CHANNEL_EVENTS_ID,
     data: { type: 'friend_invite', pseudo },
   });
@@ -305,8 +294,8 @@ export async function notifyFriendInvite(pseudo) {
 
 export async function notifyShake(pseudo) {
   return fireImmediate({
-    title: 'Bouge-toi !',
-    body: `${pseudo} t'a secoué. Ne casse pas la streak du groupe.`,
+    title: '🚨 BOUGE-TOI !',
+    body: `${pseudo} t'a secoué. Ne casse pas la Streak du groupe !`,
     channelId: CHANNEL_EVENTS_ID,
     data: { type: 'shake', pseudo },
   });
