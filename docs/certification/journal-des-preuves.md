@@ -1,0 +1,66 @@
+# Journal des preuves
+
+## 2026-12-14 : mise en place du suivi (#55)
+
+J'ai créé 16 étiquettes, 4 jalons et les issues #55 à #78 (24). Elles sont rangées dans le projet privé "Athly - Pilotage".
+J'ai ajouté les modèles d'issues et de PR dans `.github/` et le modèle de décision dans `docs/decisions/`.
+
+Preuves :
+- [Issues](https://github.com/ClemLy/Athly/issues) : `gh issue list --state all`
+- [Jalons](https://github.com/ClemLy/Athly/milestones) : `gh api repos/ClemLy/Athly/milestones`
+- [Étiquettes](https://github.com/ClemLy/Athly/labels) : `gh label list`
+- [Projet](https://github.com/users/ClemLy/projects/1) : `gh project view 1 --owner ClemLy`
+
+## 2026-12-14 : backlog des fonctionnalités et planning (#79 à #88)
+
+J'ai relu le code pour lister ce qui manque à l'application : 3 anomalies (#79 à #81), 5 évolutions (#82 à #86) et 11 idées à valider avec les utilisateurs référents.
+Les jalons sont fixés au 14/02 (M0), 30/04 (M1), 30/06 (M2) et 13/08/2027 (M3), suivis dans #87.
+
+Preuves : [issues](https://github.com/ClemLy/Athly/issues), [jalons](https://github.com/ClemLy/Athly/milestones), [#87](https://github.com/ClemLy/Athly/issues/87).
+
+## 2026-12-14 : périmètre du planning (#87)
+
+J'ai sorti #77, #79, #82, #83 et #85 du planning et réduit #76 à un test de fumée. L'échéance de M2 est fixée au 07/07/2027.
+
+Preuves : [#87](https://github.com/ClemLy/Athly/issues/87), [#76](https://github.com/ClemLy/Athly/issues/76), [jalons](https://github.com/ClemLy/Athly/milestones).
+
+## 2026-12-14 : mise à jour des dépendances (#57)
+
+J'ai mis à jour les dépendances du back et du front, et adapté la préparation des tests du back aux nouvelles versions.
+
+`npm audit --omit=dev` après mise à jour : aucune alerte dans le back, aucune alerte critique ni haute dans le front.
+
+Tests (`npm test`) : back 536 sur 536 sous Node 24 et Node 20, front 250 sur 250. Lint du back et build de la PWA sans erreur. La CI reste à vérifier après le push.
+
+Preuve : [#57](https://github.com/ClemLy/Athly/issues/57).
+
+## 2026-12-14 : audit des dépendances dans la CI (#56)
+
+Sur `develop`, l'étape d'audit passe dans les deux jobs depuis la mise à jour de #57 (`gh run view 49303016710`).
+
+J'ai aligné le front sur le seuil du back (`high`), planifié l'audit chaque lundi et fait tourner les deux jobs quand `ci.yml` change.
+
+Vérifications en local :
+
+- `npx npm@10 audit --omit=dev --audit-level=high` : code 0 dans le back et le front
+- `actionlint .github/workflows/ci.yml` : aucune erreur
+- `npm test` : front 250 sur 250, back 536 sur 536 au second passage. Au premier, un test a dépassé le délai de 30 s (#88)
+
+La CI passe sur `develop` après la fusion ([exécution](https://github.com/ClemLy/Athly/actions/runs/49311982973)). Reste à vérifier : l'exécution planifiée depuis `main`.
+
+Preuve : [#56](https://github.com/ClemLy/Athly/issues/56).
+
+## 2026-12-14 : configuration de Dependabot (#58)
+
+J'ai ajouté `.github/dependabot.yml` : npm pour `back/` et `front/`, actions GitHub, chaque lundi à 08h00 UTC, PR vers `develop`. Les mises à jour mineures et les correctifs sont groupés par dossier, les majeures restent séparées, 5 PR ouvertes au maximum. Pour Expo, React, React Native et les paquets dont le SDK Expo fixe la version, seuls les correctifs sont proposés.
+
+Vérifications en local :
+
+- validation avec le schéma `https://json.schemastore.org/dependabot-2.0.json` (bibliothèque Python `jsonschema`) : aucune erreur
+- `gh label list` : les étiquettes du fichier existent
+- `npx expo install --check` dans `front/` : dépendances à jour. Liste des paquets ignorés établie d'après `expo/bundledNativeModules.json`
+- `npm test` : front 250 sur 250, back 536 sur 536 au dernier passage. Des passages précédents en local ont échoué (délais dépassés, deux arrêts de Node), suivi dans #88. La CI de `develop` passe la suite ([exécution](https://github.com/ClemLy/Athly/actions/runs/49311982973))
+
+Reste à vérifier sur GitHub : Dependabot ne lit ce fichier que sur `main`. Aucune PR n'a encore été ouverte.
+
+Preuve : [#58](https://github.com/ClemLy/Athly/issues/58).

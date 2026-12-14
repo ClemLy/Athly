@@ -1,0 +1,44 @@
+name: Risque
+description: Un risque à suivre
+labels: [type-risque]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Ne pas décrire ici de faille exploitable.
+    validations:
+      required: true
+  - type: dropdown
+    id: probabilite
+    attributes:
+      label: Probabilité
+      options:
+        - faible
+        - moyenne
+        - forte
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      options:
+        - faible
+        - moyen
+        - fort
+    validations:
+      required: true
+  - type: input
+    id: indicateur
+    attributes:
+      label: Indicateur
+      description: Ce qui montre que le risque se rapproche
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: Plan de réponse
+    validations:
+      required: true

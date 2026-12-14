@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useCallback, useMemo, useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useWorkoutState } from '../hooks';
 import { useWorkoutLogs } from './WorkoutLogsContext';
 import { useQuests } from './QuestContext';
+import { useUser } from './UserContext';
 import { buildLogFromWorkout, findNewPRsInLog } from '../services';
 
 // Context global pour la séance en cours.
@@ -16,13 +18,99 @@ import { buildLogFromWorkout, findNewPRsInLog } from '../services';
 
 const WorkoutInProgressContext = createContext(null);
 
+// ─── Reprise de séance ────────────────────────────────────────────────────────
+// La séance en cours est sauvegardée en continu sur l'appareil. Si l'app est
+// fermée en pleine séance (iOS ferme les PWA en arrière-plan, batterie vide,
+// rechargement), elle peut être reprise là où elle s'était arrêtée, avec le
+// bon chronomètre. Au-delà de 12 h, la sauvegarde est considérée abandonnée.
+const RESUME_KEY = 'athly:workout:inprogress:v1';
+const MAX_RESUME_AGE_MS = 12 * 60 * 60 * 1000;
+
 export function WorkoutInProgressProvider({ children }) {
   const bundle = useWorkoutState({});
   const workoutLogs = useWorkoutLogs();
   const questContext = useQuests();
+  // Poids du corps (profil) : sert au volume et à l'XP de la calisthénie
+  const { user } = useUser();
+  const bodyweightKg = Number(user?.poids) || undefined;
 
-  const loadWorkout = useCallback((workout) => {
+  const [startedAt, setStartedAt] = useState(null);
+  const [lobbyId, setLobbyId] = useState(null);
+  const [resumable, setResumable] = useState(null); // { state, startedAt, lobbyId, savedAt }
+  const [restoreChecked, setRestoreChecked] = useState(false);
+  const startedAtRef = useRef(null);
+  startedAtRef.current = startedAt;
+
+  // Lecture de la sauvegarde au lancement
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(RESUME_KEY);
+        const saved = raw ? JSON.parse(raw) : null;
+        const valid = saved
+          && saved.state
+          && Array.isArray(saved.state.exercises)
+          && saved.state.exercises.length > 0
+          && Date.now() - (saved.startedAt || 0) < MAX_RESUME_AGE_MS;
+        if (!cancelled && valid) setResumable(saved);
+        else if (raw) await AsyncStorage.removeItem(RESUME_KEY);
+      } catch (_) {
+        // Sauvegarde illisible : on repart proprement
+      } finally {
+        if (!cancelled) setRestoreChecked(true);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Sauvegarde continue tant qu'une séance est en cours
+  useEffect(() => {
+    if (!startedAt || bundle.state.status === 'finished') return undefined;
+    if (!Array.isArray(bundle.state.exercises) || bundle.state.exercises.length === 0) return undefined;
+    const t = setTimeout(() => {
+      AsyncStorage.setItem(RESUME_KEY, JSON.stringify({
+        state: bundle.state,
+        startedAt,
+        lobbyId,
+        savedAt: Date.now(),
+      })).catch(() => {});
+    }, 400);
+    return () => clearTimeout(t);
+  }, [bundle.state, startedAt, lobbyId]);
+
+  const clearSaved = useCallback(() => {
+    AsyncStorage.removeItem(RESUME_KEY).catch(() => {});
+  }, []);
+
+  const resumeWorkout = useCallback(() => {
+    if (!resumable) return null;
+    bundle.dispatch({ type: 'SET_WORKOUT', payload: resumable.state });
+    setStartedAt(resumable.startedAt);
+    setLobbyId(resumable.lobbyId || null);
+    const info = { lobbyId: resumable.lobbyId || null };
+    setResumable(null);
+    return info;
+  }, [resumable, bundle.dispatch]);
+
+  const discardResumable = useCallback(() => {
+    setResumable(null);
+    clearSaved();
+  }, [clearSaved]);
+
+  const resetWorkout = useCallback(() => {
+    bundle.actions.reset();
+    setStartedAt(null);
+    setLobbyId(null);
+    clearSaved();
+  }, [bundle.actions, clearSaved]);
+
+  const loadWorkout = useCallback((workout, options = {}) => {
     if (!workout) return;
+    // Une nouvelle séance remplace toute séance interrompue non reprise
+    setResumable(null);
+    setStartedAt(Date.now());
+    setLobbyId(options.lobbyId || null);
     bundle.dispatch({
       type: 'SET_WORKOUT',
       payload: {
@@ -33,6 +121,7 @@ export function WorkoutInProgressProvider({ children }) {
         notes: workout.notes || '',
         status: workout.status || 'in_progress',
         durationSeconds: workout.durationSeconds || 0,
+        warmupPlan: Array.isArray(workout.warmupPlan) && workout.warmupPlan.length ? workout.warmupPlan : null,
       },
     });
   }, [bundle.dispatch]);
@@ -53,11 +142,16 @@ export function WorkoutInProgressProvider({ children }) {
     const stateSnapshot = bundle.state;
     const log = buildLogFromWorkout({
       ...stateSnapshot,
+      bodyweightKg,
       notes: (options && options.notes) || stateSnapshot.notes || '',
       durationSeconds: (options && options.durationSeconds != null)
         ? options.durationSeconds
         : (stateSnapshot.durationSeconds || 0),
     }, workoutLogs.items); // prevLogs pour calcul streak + multiplicateur XP
+
+    // Lien avec la séance enregistrée par le serveur : évite toute confusion
+    // lors d'une récupération d'historique (historyRecovery.service.js).
+    if (stateSnapshot.id) log.serverWorkoutId = String(stateSnapshot.id);
 
     // Anti-cheat 5 min : séance forcée trop courte → 0 XP + flag shortSession
     if (options && options.shortSession) {
@@ -77,6 +171,8 @@ export function WorkoutInProgressProvider({ children }) {
     } catch (e) {
       // Si AsyncStorage casse on continue : l'utilisateur ne doit pas être bloqué.
     }
+    // La séance est enregistrée dans l'historique : plus rien à reprendre
+    clearSaved();
 
     // Détecte si l'anti-cheat quotidien a annulé l'XP (max 2 séances XP/jour).
     const dailyCapReached = log.xpEarned > 0 && savedLog.xpEarned === 0;
@@ -114,17 +210,24 @@ export function WorkoutInProgressProvider({ children }) {
       newPRs,
       dailyCapReached,
     };
-  }, [bundle.state, bundle.actions, workoutLogs, questContext]);
+  }, [bundle.state, bundle.actions, workoutLogs, questContext, clearSaved, bodyweightKg]);
 
   const value = useMemo(() => ({
     ...bundle,
     actions: {
       ...bundle.actions,
       finalize: finalizeWithLog,
+      reset: resetWorkout,
     },
     loadWorkout,
     addExerciseToWorkout,
-  }), [bundle, finalizeWithLog, loadWorkout, addExerciseToWorkout]);
+    startedAt,
+    resumable,
+    restoreChecked,
+    resumeWorkout,
+    discardResumable,
+  }), [bundle, finalizeWithLog, resetWorkout, loadWorkout, addExerciseToWorkout,
+    startedAt, resumable, restoreChecked, resumeWorkout, discardResumable]);
 
   return (
     <WorkoutInProgressContext.Provider value={value}>

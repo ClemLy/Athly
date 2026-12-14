@@ -1,0 +1,32 @@
+name: Décision ou arbitrage
+description: Un choix à faire entre plusieurs options
+labels: [type-decision]
+body:
+  - type: textarea
+    id: contexte
+    attributes:
+      label: Contexte
+      description: Le problème, l'écart constaté, ses conséquences
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+    validations:
+      required: true
+  - type: textarea
+    id: impacts
+    attributes:
+      label: Impacts
+      description: Délai, coût et risque de chaque option
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Décision
+  - type: textarea
+    id: consequences
+    attributes:
+      label: Conséquences
