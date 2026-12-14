@@ -23,3 +23,13 @@ Preuves : [issues](https://github.com/ClemLy/Athly/issues), [jalons](https://git
 J'ai sorti #77, #79, #82, #83 et #85 du planning et réduit #76 à un test de fumée. L'échéance de M2 est fixée au 07/07/2027.
 
 Preuves : [#87](https://github.com/ClemLy/Athly/issues/87), [#76](https://github.com/ClemLy/Athly/issues/76), [jalons](https://github.com/ClemLy/Athly/milestones).
+
+## 2026-12-14 : mise à jour des dépendances (#57)
+
+J'ai mis à jour les dépendances du back et du front, et adapté la préparation des tests du back aux nouvelles versions.
+
+`npm audit --omit=dev` après mise à jour : aucune alerte dans le back, aucune alerte critique ni haute dans le front.
+
+Tests (`npm test`) : back 536 sur 536 sous Node 24 et Node 20, front 250 sur 250. Lint du back et build de la PWA sans erreur. La CI reste à vérifier après le push.
+
+Preuve : [#57](https://github.com/ClemLy/Athly/issues/57).
