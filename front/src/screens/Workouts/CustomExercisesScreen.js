@@ -18,8 +18,6 @@ import {
 } from '../../constants/exerciseFilters';
 import { ConfirmModal } from '../../components/common';
 import { InfoModal } from '../../components/common';
-import { getErrorMessage } from '../../utils/errorMessages';
-import { SkeletonRows } from '../../components/common/Skeleton';
 
 export default function CustomExercisesScreen({ navigation }) {
   const { items, loading, remove } = useCustomExercises();
@@ -40,7 +38,7 @@ export default function CustomExercisesScreen({ navigation }) {
     const item = deleteTarget;
     setDeleteTarget(null);
     try { await remove(item.id); } catch (e) {
-      setErrorInfo(getErrorMessage(e, 'La suppression n\'a pas abouti. Réessaie dans un instant.'));
+      setErrorInfo(e && e.message ? e.message : 'Suppression impossible');
     }
   }, [deleteTarget, remove]);
 
@@ -50,7 +48,7 @@ export default function CustomExercisesScreen({ navigation }) {
     const secondary = secondaryMusclesLabels(item);
     const equipment = primaryEquipmentLabel(item);
     return (
-      <TouchableOpacity accessibilityRole="button"
+      <TouchableOpacity
         style={styles.card}
         onPress={() => onEdit(item)}
         onLongPress={() => onDelete(item)}
@@ -70,10 +68,10 @@ export default function CustomExercisesScreen({ navigation }) {
           {equipment ? <Text style={styles.equip}>{equipment}</Text> : null}
         </View>
         <View style={styles.actions}>
-          <TouchableOpacity accessibilityLabel="Modifier" accessibilityRole="button" onPress={() => onEdit(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity onPress={() => onEdit(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Ionicons name="create-outline" size={20} color={Colors.textSecondary} />
           </TouchableOpacity>
-          <TouchableOpacity accessibilityLabel="Supprimer" accessibilityRole="button" onPress={() => onDelete(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={styles.actionDelete}>
+          <TouchableOpacity onPress={() => onDelete(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={styles.actionDelete}>
             <Ionicons name="trash-outline" size={20} color={Colors.error} />
           </TouchableOpacity>
         </View>
@@ -82,19 +80,21 @@ export default function CustomExercisesScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <TouchableOpacity accessibilityLabel="Retour" accessibilityRole="button" onPress={() => navigation && navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+        <TouchableOpacity onPress={() => navigation && navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Ionicons name="chevron-back" size={26} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Mes exercices</Text>
-        <TouchableOpacity accessibilityLabel="Ajouter" accessibilityRole="button" onPress={onAdd} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+        <TouchableOpacity onPress={onAdd} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Ionicons name="add" size={28} color={Colors.primary} />
         </TouchableOpacity>
       </View>
 
       {loading ? (
-        <SkeletonRows count={5} avatar={44} style={styles.skeleton} label="Chargement de tes exercices" />
+        <View style={styles.empty}>
+          <Text style={styles.emptyText}>Chargement…</Text>
+        </View>
       ) : items.length === 0 ? (
         <View style={styles.empty}>
           <Ionicons name="library-outline" size={42} color={Colors.textMuted} />
@@ -102,7 +102,7 @@ export default function CustomExercisesScreen({ navigation }) {
           <Text style={styles.emptyText}>
             Crée tes propres exercices pour les retrouver dans le builder et les séances.
           </Text>
-          <TouchableOpacity accessibilityRole="button" style={styles.emptyBtn} onPress={onAdd} activeOpacity={0.85}>
+          <TouchableOpacity style={styles.emptyBtn} onPress={onAdd} activeOpacity={0.85}>
             <Ionicons name="add" size={18} color="#fff" />
             <Text style={styles.emptyBtnText}>Créer un exercice</Text>
           </TouchableOpacity>
@@ -140,7 +140,6 @@ export default function CustomExercisesScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  skeleton: { paddingHorizontal: 16, paddingTop: 12 },
   safe: { flex: 1, backgroundColor: Colors.background },
   header: {
     flexDirection: 'row',

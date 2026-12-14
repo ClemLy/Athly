@@ -1,5 +1,6 @@
 const Workout = require("../models/Workout");
 const User = require("../models/User");
+const { levelFromXP } = require("../utils/levelHelpers");
 const { addItemAtomic } = require("./inventory.service");
 const { checkAndUnlockTitles } = require("../controllers/title.controller");
 
@@ -10,51 +11,6 @@ const { checkAndUnlockTitles } = require("../controllers/title.controller");
 // comme l'ouverture des coffres.
 const CHEST_MINUTES_THRESHOLD = 120;
 const MIN_LEVEL_FOR_CHEST_DROP = 11;
-
-// Durée maximale prise en compte pour une séance (6 h). La durée vient du
-// chronomètre client : sans plafond, un client modifié pourrait déclarer une
-// séance de plusieurs jours et encaisser des dizaines de coffres d'un coup.
-const MAX_COUNTED_DURATION_SECONDS = 6 * 3600;
-
-// Seuls ces champs peuvent être fournis par le client à la création d'un
-// brouillon. Tout le reste (propriétaire, statut, XP, date…) est fixé par le serveur.
-const DRAFT_FIELDS = ["name", "exercises", "notes", "durationSeconds"];
-
-async function saveExerciseRecords(userId, workout) {
-  const exerciseService = require("./exercise.service");
-  for (const ex of workout.exercises || []) {
-    const series = (ex.sets || [])
-      .filter((st) => st && st.completed && !st.warmup && (Number(st.reps) || 0) > 0)
-      .map((st) => ({ poids: Math.max(0, Number(st.weight) || 0), repetitions: Number(st.reps) || 0 }));
-    if (!series.length || !ex.name) continue;
-    try {
-      await exerciseService.createRecord(userId, { workout: workout._id, exerciceNom: String(ex.name).slice(0, 120), series });
-    } catch (_) {
-      // best-effort : un record raté ne doit jamais bloquer la fin de séance
-    }
-  }
-}
-
-function pick(source, fields) {
-  const out = {};
-  for (const f of fields) {
-    if (source && source[f] !== undefined) out[f] = source[f];
-  }
-  return out;
-}
-
-function notFound() {
-  const err = new Error("Cette séance est introuvable.");
-  err.statusCode = 404;
-  err.code = "WORKOUT_NOT_FOUND";
-  return err;
-}
-
-function clampDuration(seconds) {
-  const n = Number(seconds);
-  if (!Number.isFinite(n) || n < 0) return 0;
-  return Math.min(Math.floor(n), MAX_COUNTED_DURATION_SECONDS);
-}
 
 /**
  * Accumule atomiquement les minutes de séance et attribue les CHEST_KEY
@@ -114,7 +70,7 @@ class WorkoutService {
    */
   async getWorkoutById(userId, workoutId) {
     const workout = await Workout.findOne({ _id: workoutId, user: userId });
-    if (!workout) throw notFound();
+    if (!workout) throw new Error("Séance introuvable.");
     return workout;
   }
 
@@ -123,7 +79,7 @@ class WorkoutService {
    */
   async deleteWorkout(userId, workoutId) {
     const result = await Workout.findOneAndDelete({ _id: workoutId, user: userId });
-    if (!result) throw notFound();
+    if (!result) throw new Error("Impossible de supprimer : séance introuvable.");
     return result;
   }
 
@@ -131,12 +87,10 @@ class WorkoutService {
    * Crée une séance vide (draft) pour l'utilisateur
    */
   async createDraft(userId, initial = {}) {
-    // L'ordre compte : les champs serveur sont posés APRÈS les champs client,
-    // un body { user, status: 'finished' } ne peut donc rien écraser.
     const workout = await Workout.create({
-      ...pick(initial, DRAFT_FIELDS),
       user: userId,
       status: 'draft',
+      ...initial,
     });
     return workout;
   }
@@ -146,18 +100,12 @@ class WorkoutService {
    */
   async updateDraft(userId, workoutId, patch = {}) {
     const workout = await Workout.findOne({ _id: workoutId, user: userId });
-    if (!workout) throw notFound();
-    if (['finished', 'completed'].includes(workout.status)) {
-      const err = new Error("Cette séance est déjà terminée.");
-      err.statusCode = 409;
-      err.code = "WORKOUT_ALREADY_FINISHED";
-      throw err;
-    }
+    if (!workout) throw new Error('Séance introuvable');
 
     // autoriser uniquement certains champs
     if (patch.exercises) workout.exercises = patch.exercises;
     if (patch.notes !== undefined) workout.notes = patch.notes;
-    if (patch.durationSeconds !== undefined) workout.durationSeconds = clampDuration(patch.durationSeconds);
+    if (patch.durationSeconds !== undefined) workout.durationSeconds = patch.durationSeconds;
 
     // toujours recalculer les totaux côté serveur pour garder cohérence
     workout.computeTotals();
@@ -170,34 +118,8 @@ class WorkoutService {
    */
   async completeWorkout(userId, workoutId) {
     const workout = await Workout.findOne({ _id: workoutId, user: userId });
-    if (!workout) throw notFound();
+    if (!workout) throw new Error('Séance introuvable');
 
-    // Déjà finalisée via /finalize (flux normal du front, qui appelle ensuite
-    // /complete en fire-and-forget) : simple marquage, l'XP a déjà été comptée.
-    if (workout.status === 'finished' || workout.status === 'completed') {
-      if (workout.status === 'finished') {
-        await Workout.updateOne(
-          { _id: workout._id, status: 'finished' },
-          { $set: { status: 'completed', completedAt: new Date() } },
-        );
-        workout.status = 'completed';
-      }
-      return {
-        workout,
-        stats: {
-          xp: 0,
-          alreadyFinalized: true,
-          totalVolume: workout.totalVolume,
-          setsCompleted: workout.setsCompleted,
-          durationSeconds: workout.durationSeconds,
-          userXP: null,
-          userLevel: null,
-          newlyUnlockedTitles: [],
-        },
-      };
-    }
-
-    await workout.claimClosure('completed');
     workout.computeTotals();
 
     const validatedExerciseCount = Array.isArray(workout.exercises)
@@ -215,13 +137,14 @@ class WorkoutService {
       const start = workout.createdAt ? new Date(workout.createdAt) : new Date();
       workout.durationSeconds = Math.max(0, Math.floor((new Date() - start) / 1000));
     }
-    // L'XP du compte n'est plus ajoutée ici : elle vient de l'app (sync-xp,
-    // puis la sauvegarde du compte). L'ajouter en plus comptait chaque séance
-    // deux fois (voir user.service.js → recomputeXpFromBackup).
-    workout.serverXpAdded = false;
     await workout.save();
 
     const user = await User.findById(userId);
+    if (user) {
+      user.xp = (user.xp || 0) + xp;
+      user.level = levelFromXP(user.xp);
+      await user.save();
+    }
 
     // Titres (Section X) : cumul de séries + conditions événementielles
     // (night owl, loup solitaire...). Best-effort, ne bloque jamais la
@@ -262,34 +185,30 @@ class WorkoutService {
    */
   async finalizeWorkout(userId, workoutId, options = {}) {
     const workout = await Workout.findOne({ _id: workoutId, user: userId });
-    if (!workout) throw notFound();
+    if (!workout) throw new Error('Séance introuvable');
 
     const result = await workout.finalize(options);
 
-    // Durée effective : on prend la valeur du client si fournie, sinon celle du
-    // document, toujours plafonnée (voir MAX_COUNTED_DURATION_SECONDS).
-    const duration = clampDuration(
-      typeof options.durationSeconds === 'number'
-        ? options.durationSeconds
-        : (workout.durationSeconds || 0),
-    );
+    // Durée effective : on prend la valeur du client si fournie, sinon celle du document
+    const duration = typeof options.durationSeconds === 'number'
+      ? options.durationSeconds
+      : (workout.durationSeconds || 0);
 
     // ── Anti-cheat temporel ──────────────────────────────────────────────────
     // duration = 0 est traité comme une durée invalide/inconnue → 0 XP.
     let xp = result.xp;
-    const isShort = options.shortSession === true || duration < 300;
-    // La durée réelle et le statut "trop courte" sont enregistrés : ils
-    // décident si la séance compte pour le groupe de streak.
-    await Workout.updateOne({ _id: workout._id }, { $set: { durationSeconds: duration, shortSession: isShort, serverXpAdded: false } });
-    if (isShort) {
+    if (options.shortSession === true || duration < 300) {
       xp = 0;
     } else if (duration < 900) {
       xp = Math.round(xp / 10);
     }
 
-    // XP du compte : non ajoutée ici (même raison que completeWorkout). La
-    // valeur `xp` reste renvoyée à titre indicatif.
     const user = await User.findById(userId);
+    if (user) {
+      user.xp = (user.xp || 0) + xp;
+      user.level = levelFromXP(user.xp);
+      await user.save();
+    }
 
     // ── Coffres à l'effort ───────────────────────────────────────────────────
     // Seules les séances légitimes (non short-session, durée >= 300 s)
@@ -309,10 +228,6 @@ class WorkoutService {
         // ignore
       }
     }
-
-    // Records personnels (profil, classement des records entre amis) : une
-    // entrée par exercice, séries d'échauffement et tenues chronométrées exclues.
-    if (!isShort) await saveExerciseRecords(userId, workout);
 
     return {
       workout,

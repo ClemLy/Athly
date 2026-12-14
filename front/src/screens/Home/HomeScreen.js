@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Animated,
-  useWindowDimensions,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,8 +17,10 @@ import { useUser } from '../../context/UserContext';
 import {
   computeStreak,
   recommendNextMuscleGroup,
+  aggregateGlobal,
   xpToLevel,
 } from '../../services';
+import { findMuscleGroup } from '../../constants/exerciseFilters';
 import {
   TEMPLATES,
   instantiateWorkout,
@@ -27,27 +28,21 @@ import {
 } from '../../data/workoutTemplates';
 
 import EmptyHomeState from '../../components/home/EmptyHomeState';
-import ResumeWorkoutCard from '../../components/workouts/ResumeWorkoutCard';
 import HeroSessionCard from '../../components/home/HeroSessionCard';
-import WeekCard from '../../components/home/WeekCard';
+import QuickStatsRow from '../../components/home/QuickStatsRow';
+import StreakBadge from '../../components/profile/StreakBadge';
 import DailyQuestsCard from '../../components/home/DailyQuestsCard';
 import RecoveryRitualsCard from '../../components/home/RecoveryRitualsCard';
-import { SkeletonGroup, Skeleton } from '../../components/common/Skeleton';
-import { usePractice } from '../../hooks/usePractice';
 import TutorialOverlay from '../../components/tutorial/TutorialOverlay';
 import { useTutorial, useTutorialTarget } from '../../context/TutorialContext';
 import { useDevSettings } from '../../hooks';
 import { MOCK_TUTORIAL_LOGS } from '../../data/mockTutorialStats';
-import { formatWeight, plural } from '../../utils/format';
-import { weekDays, weekTotals, recommendationReason, greeting, todayLabel } from '../../data/homeInsights';
-import { estimateMinutes } from '../../data/workoutPreview';
 
 // Écran d'accueil. Bascule entre EmptyHomeState (compte vierge) et état actif
 // (séance recommandée + stats semaine + récents) selon `logs.length`.
 // Anim de fade au premier rendu pour éviter le flash empty→active.
 //
 export default function HomeScreen({ navigation }) {
-  const { practice } = usePractice();
   const { sessionLogs: logs, activityLogs, loading, totalXP } = useWorkoutLogs();
   const { forceShowRituals, reload: reloadDevSettings } = useDevSettings();
 
@@ -60,15 +55,10 @@ export default function HomeScreen({ navigation }) {
 
   // Réconciliation du flag "tutoriel terminé" avec le backend (cohérence
   // inter-appareils) : si le serveur dit "déjà fait", on ne re-déclenche pas.
-  const { user, refetch: refetchUser } = useUser();
+  const { user } = useUser();
   useEffect(() => {
     if (user) reconcileWithServer(!!user.hasCompletedOnboarding);
   }, [user, reconcileWithServer]);
-  // Le profil (pseudo, onboarding) peut ne pas être encore chargé à l'ouverture.
-  useEffect(() => {
-    if (!user) refetchUser();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Injection de données fantômes pendant le Chapitre 1 pour que le spotlight
   // puisse pointer les éléments actifs (level chip, hero, stats, quêtes, rituel).
@@ -116,11 +106,9 @@ export default function HomeScreen({ navigation }) {
   useFocusEffect(
     useCallback(() => {
       if (!bootstrapped) return;
-      // Garde inter-appareils : attendre le profil serveur avant de décider.
-      // Sans ce garde, une connexion sur un nouvel appareil (ou un navigateur
-      // vidé) relançait le tutoriel avant que le profil n'arrive, même pour un
-      // compte qui l'a déjà terminé.
-      if (!user || user.hasCompletedOnboarding) return;
+      // Garde inter-appareils : ne pas auto-lancer si le backend confirme que
+      // le tutoriel a déjà été fait (même si le flag local n'est pas encore là).
+      if (user && user.hasCompletedOnboarding) return;
       if (!hasCompleted && activeChapterId === null) {
         const timer = setTimeout(() => startChapter('dashboard'), 600);
         return () => clearTimeout(timer);
@@ -148,13 +136,12 @@ export default function HomeScreen({ navigation }) {
   const workoutLogs = useMemo(() => activeLogs.filter((l) => l.type !== 'ritual'), [activeLogs]);
   const recommendedGroup = useMemo(() => recommendNextMuscleGroup(workoutLogs), [workoutLogs]);
   const recommendedTemplate = useMemo(
-    () => findTemplateForGroup(recommendedGroup, practice) || TEMPLATES[0],
-    [recommendedGroup, practice],
+    () => findTemplateForGroup(recommendedGroup) || TEMPLATES[0],
+    [recommendedGroup],
   );
+  const weekly = useMemo(() => aggregateGlobal(workoutLogs, 'week'), [workoutLogs]);
   const streak = useMemo(() => computeStreak(activeLogs), [activeLogs]);
-  const { level, progress: levelProgress } = useMemo(() => xpToLevel(activeXP), [activeXP]);
-  const week = useMemo(() => weekDays(workoutLogs), [workoutLogs]);
-  const weekly = useMemo(() => weekTotals(workoutLogs, week), [workoutLogs, week]);
+  const { level } = useMemo(() => xpToLevel(activeXP), [activeXP]);
   const recentLogs = useMemo(() => workoutLogs.slice(0, 3), [workoutLogs]);
 
   const todayKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
@@ -167,20 +154,22 @@ export default function HomeScreen({ navigation }) {
     [loading, activeLogs, todayKey],
   );
 
-  const recommendedReason = useMemo(
-    () => recommendationReason(workoutLogs, recommendedGroup),
-    [workoutLogs, recommendedGroup],
-  );
-  const pseudo = user ? String(user.pseudo || user.name || '').trim() : '';
-  const narrow = useWindowDimensions().width < 360;
+  const recommendedReason = useMemo(() => {
+    if (!workoutLogs || workoutLogs.length === 0) {
+      return 'On démarre par une séance Push pour bien lancer ton programme.';
+    }
+    const groupLabel = (findMuscleGroup(recommendedGroup) || {}).label || 'ce groupe';
+    return `${groupLabel} n'a pas été suffisamment travaillé récemment. On rééquilibre.`;
+  }, [workoutLogs, recommendedGroup]);
 
   // ─── Navigation ──────────────────────────────────────────────────────────
   const startRecommended = useCallback(() => {
     if (!recommendedTemplate) return;
     const workout = instantiateWorkout(recommendedTemplate);
     if (!workout) return;
-    // Pas besoin de loadWorkout ici : WorkoutScreen détecte route.params.workout
-    // et appelle loadWorkout via son propre useEffect.
+    // Pas besoin de loadWorkout ici : WorkoutScreen, à l'intérieur du WorkoutStack,
+    // détecte route.params.workout et appelle loadWorkout via son propre useEffect.
+    // (Le provider WorkoutInProgressContext est scopé au WorkoutStack.)
     if (navigation) {
       navigation.navigate('Séances', { screen: 'Workout', params: { workout } });
     }
@@ -197,11 +186,11 @@ export default function HomeScreen({ navigation }) {
   const isFirstTime = !loading && workoutLogs.length === 0 && !hasRitualToday;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safe}>
       {isTutorialDashboard && (
         <View style={styles.mockBanner}>
           <Ionicons name="flask-outline" size={12} color={Colors.gold} />
-          <Text style={styles.mockBannerText}>Données de démonstration, elles disparaissent à la fin du chapitre</Text>
+          <Text style={styles.mockBannerText}>Données de démonstration - disparaîtront à la fin du chapitre</Text>
         </View>
       )}
       <ScrollView
@@ -213,49 +202,28 @@ export default function HomeScreen({ navigation }) {
 
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.dateLine}>{todayLabel()}</Text>
-            <Text style={[styles.greeting, narrow && styles.greetingNarrow]} numberOfLines={1} accessibilityRole="header">
-              {pseudo ? `${greeting()}, ${pseudo}` : greeting()}
+            <Text style={styles.greeting}>Bonjour</Text>
+            <Text style={styles.tagline}>
+              {isFirstTime ? 'Prêt à commencer ?' : 'Continue sur ta lancée'}
             </Text>
           </View>
           {!isFirstTime && !loading ? (
-            <View ref={levelChipRef} onLayout={onLevelChipLayout} collapsable={false}>
+            <View style={styles.headerRight} ref={levelChipRef} onLayout={onLevelChipLayout} collapsable={false}>
               <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={`Niveau ${level}, ${Math.round(levelProgress * 100)} % vers le niveau ${level + 1}. Voir les stats`}
                 style={styles.levelChip}
                 onPress={goToStats}
                 activeOpacity={0.85}
               >
-                <View style={styles.levelChipRow}>
-                  <Text style={styles.levelChipKicker}>NIV.</Text>
-                  <Text style={styles.levelChipValue}>{level}</Text>
-                </View>
-                <View style={styles.levelTrack}>
-                  <View style={[styles.levelFill, { width: `${Math.max(6, Math.round(levelProgress * 100))}%` }]} />
-                </View>
+                <Text style={styles.levelChipKicker}>NIV.</Text>
+                <Text style={styles.levelChipValue}>{level}</Text>
               </TouchableOpacity>
+              {streak > 0 ? <StreakBadge streak={streak} compact /> : null}
             </View>
           ) : null}
         </View>
 
-        <ResumeWorkoutCard
-          style={styles.resumeCard}
-          onResume={({ lobbyId }) => navigation.navigate('Séances', {
-            screen: 'Workout',
-            params: lobbyId ? { lobbyId } : {},
-          })}
-        />
-
         <Animated.View style={{ opacity }}>
-          {loading ? (
-            <SkeletonGroup style={styles.skeleton} label="Chargement de ton accueil">
-              <Skeleton h={190} r={22} />
-              <Skeleton h={128} r={18} />
-              <Skeleton w={130} h={14} />
-              <Skeleton h={150} r={18} />
-            </SkeletonGroup>
-          ) : isFirstTime ? (
+          {loading ? null : isFirstTime ? (
             <EmptyHomeState
               onStart={startRecommended}
               onBrowseTemplates={goToTemplates}
@@ -264,25 +232,22 @@ export default function HomeScreen({ navigation }) {
             <View style={styles.activeBlock}>
               <View ref={heroRef} onLayout={onHeroLayout} collapsable={false}>
                 <HeroSessionCard
-                  title="Recommandée pour toi"
+                  title="Séance recommandée"
                   templateName={recommendedTemplate ? recommendedTemplate.name : 'Séance'}
                   reason={recommendedReason}
                   exerciseCount={recommendedTemplate ? recommendedTemplate.buildExercises().length : 0}
-                  durationMin={recommendedTemplate ? estimateMinutes(recommendedTemplate.buildExercises()) : 0}
+                  durationMin={recommendedTemplate ? recommendedTemplate.estimatedDurationMin : 0}
                   groupId={recommendedGroup}
                   onStart={startRecommended}
-                  onBrowse={goToTemplates}
                 />
               </View>
 
               <View style={styles.section} ref={quickStatsRef} onLayout={onQuickStatsLayout} collapsable={false}>
-                <WeekCard
-                  days={week}
-                  sessions={weekly.sessions}
-                  volume={weekly.volume}
+                <Text style={styles.sectionTitle}>Cette semaine</Text>
+                <QuickStatsRow
+                  sessions={weekly.totalSessions}
+                  volume={weekly.totalVolume}
                   streak={streak}
-                  trainedToday={hasWorkoutToday}
-                  onPress={goToStats}
                 />
               </View>
 
@@ -293,7 +258,7 @@ export default function HomeScreen({ navigation }) {
 
               {(!hasWorkoutToday || hasRitualToday || forceShowRituals) && !loading ? (
                 <View style={styles.section} ref={ritualRef} onLayout={onRitualLayout} collapsable={false}>
-                  <Text style={styles.sectionTitle}>Récupération active</Text>
+                  <Text style={styles.sectionTitle}>Récupération Active</Text>
                   <RecoveryRitualsCard />
                 </View>
               ) : null}
@@ -302,7 +267,7 @@ export default function HomeScreen({ navigation }) {
                 <View style={styles.section}>
                   <View style={styles.sectionHeaderRow}>
                     <Text style={styles.sectionTitle}>Récents</Text>
-                    <TouchableOpacity accessibilityRole="button" onPress={goToStats} activeOpacity={0.8}>
+                    <TouchableOpacity onPress={goToStats} activeOpacity={0.8}>
                       <Text style={styles.sectionLink}>Tout voir</Text>
                     </TouchableOpacity>
                   </View>
@@ -317,6 +282,15 @@ export default function HomeScreen({ navigation }) {
                   </View>
                 </View>
               ) : null}
+
+              <TouchableOpacity
+                style={styles.secondaryCta}
+                onPress={goToTemplates}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="library-outline" size={18} color={Colors.textSecondary} />
+                <Text style={styles.secondaryCtaText}>Choisir une autre séance</Text>
+              </TouchableOpacity>
             </View>
           )}
         </Animated.View>
@@ -350,7 +324,7 @@ function RecentLogRow({ log, isLast }) {
       <View style={styles.recentContent}>
         <Text style={styles.recentName} numberOfLines={1}>{log.name || 'Séance'}</Text>
         <Text style={styles.recentMeta}>
-          {dateLabel} • {formatWeight(log.totalVolume)} • {plural(Number(log.setsCompleted) || 0, 'série')}
+          {dateLabel} • {Math.round(Number(log.totalVolume) || 0)} kg • {Number(log.setsCompleted) || 0} sets
         </Text>
       </View>
       <Text style={styles.recentXP}>+{Math.round(Number(log.xpEarned) || 0)} XP</Text>
@@ -359,7 +333,6 @@ function RecentLogRow({ log, isLast }) {
 }
 
 const styles = StyleSheet.create({
-  resumeCard: { marginBottom: 16 },
   safe: { flex: 1, backgroundColor: Colors.backgroundDeep },
   mockBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
@@ -385,39 +358,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 22,
   },
-  headerLeft: { flex: 1, marginRight: 12 },
-  dateLine: {
-    color: Colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 4,
+  headerLeft: { flex: 1 },
+  headerRight: {
+    alignItems: 'flex-end',
+    gap: 8,
   },
   greeting: {
     color: Colors.textPrimary,
-    fontSize: 28,
-    fontWeight: '900',
+    fontSize: 30,
+    fontWeight: '800',
     letterSpacing: 0.2,
   },
-  greetingNarrow: { fontSize: 23 },
+  tagline: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    marginTop: 4,
+  },
   levelChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: 'rgba(110, 106, 240, 0.15)',
     borderColor: 'rgba(110, 106, 240, 0.45)',
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingTop: 7,
-    paddingBottom: 8,
-    borderRadius: 14,
-    minWidth: 76,
+    paddingVertical: 7,
+    borderRadius: 20,
   },
-  levelChipRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  levelTrack: {
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    marginTop: 6,
-    overflow: 'hidden',
-  },
-  levelFill: { height: '100%', borderRadius: 2, backgroundColor: Colors.secondaryAccent },
   levelChipKicker: {
     color: Colors.secondaryAccent,
     fontSize: 10,
@@ -432,7 +398,6 @@ const styles = StyleSheet.create({
   },
 
   activeBlock: {},
-  skeleton: { gap: 16 },
   section: {
     marginTop: 24,
   },
@@ -496,4 +461,19 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
 
+  secondaryCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.cardDeep,
+    paddingVertical: 14,
+    borderRadius: 14,
+    marginTop: 18,
+  },
+  secondaryCtaText: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '700',
+    marginLeft: 8,
+  },
 });

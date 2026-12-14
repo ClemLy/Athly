@@ -6,7 +6,7 @@
     "scheme": "athly",
     "orientation": "portrait",
     "icon": "./assets/favicon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "splash": {
       "image": "./assets/favicon.png",
       "resizeMode": "contain",
@@ -27,36 +27,25 @@
       "bundler": "metro",
       "favicon": "./assets/favicon.png",
       "icon": "./assets/favicon.png",
-      "name": "Athly",
+      "name": "Athly — Mobile Fitness Gamification",
       "shortName": "Athly",
-      "description": "Suis tes séances de musculation, gagne de l'XP, débloque des trophées et progresse avec tes amis.",
-      "backgroundColor": "#0D1018",
-      "themeColor": "#0D1018",
+      "description": "Application de fitness gamifiée — XP, streaks, quêtes quotidiennes",
+      "backgroundColor": "#080910",
+      "themeColor": "#8B5CF6",
       "display": "standalone",
       "orientation": "portrait",
       "startUrl": "/",
-      "lang": "fr",
-      "output": "single"
+      "lang": "fr"
     },
     "plugins": [
       "expo-secure-store",
-      "expo-notifications",
-      "expo-status-bar",
-      "expo-web-browser",
-      [
-        "./plugins/withAndroidStorageSize",
-        {
-          "sizeMB": 64
-        }
-      ]
+      "expo-notifications"
     ],
     "extra": {
       "eas": {
         "projectId": "77fe42fb-95cc-4e79-a150-84228c79e672"
       }
     },
-    "owner": "clemly",
-    "backgroundColor": "#0D1018",
-    "description": "Suis tes séances de musculation, gagne de l'XP, débloque des trophées et progresse avec tes amis."
+    "owner": "clemly"
   }
 }

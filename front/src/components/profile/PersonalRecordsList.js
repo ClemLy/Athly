@@ -17,13 +17,8 @@ import { Colors, MUSCLE_GROUP_COLORS } from '../../constants/theme';
 //     mis en avant) — personnalisable ("Aucun record mis en avant" côté soi,
 //     "Aucun record pour l'instant" côté ami).
 //   - onPressItem : (record) => void  → navigation vers ExerciseStatsScreen
-//   - emptyHint / emptyActionLabel / onEmptyAction : explication et bouton de
-//     l'état vide (uniquement sur son propre profil, pour choisir ses records).
 //
-export default function PersonalRecordsList({
-  records = [], onPressItem, emptyLabel = 'Aucun record mis en avant',
-  emptyHint = null, emptyActionLabel = null, onEmptyAction = null,
-}) {
+export default function PersonalRecordsList({ records = [], onPressItem, emptyLabel = 'Aucun record mis en avant' }) {
   const hasAny = records.some((r) => r.hasData);
 
   if (records.length === 0) {
@@ -31,18 +26,6 @@ export default function PersonalRecordsList({
       <View style={styles.empty}>
         <Ionicons name="trophy-outline" size={32} color={Colors.textMuted} />
         <Text style={styles.emptyTitle}>{emptyLabel}</Text>
-        {emptyHint ? <Text style={styles.emptyText}>{emptyHint}</Text> : null}
-        {onEmptyAction && emptyActionLabel ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.emptyBtn}
-            onPress={onEmptyAction}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="add" size={16} color={Colors.primary} />
-            <Text style={styles.emptyBtnText}>{emptyActionLabel}</Text>
-          </TouchableOpacity>
-        ) : null}
       </View>
     );
   }
@@ -77,10 +60,7 @@ function RecordRow({ record, isLast, onPress }) {
   const tone = MUSCLE_GROUP_COLORS[record.group] || Colors.secondaryAccent;
   const disabled = !record.hasData;
   return (
-    <TouchableOpacity accessibilityRole="button"
-      accessibilityLabel={record.hasData
-        ? `${record.name}, record ${record.prWeight} kilos${record.prEstimate1RM != null ? `, maximum estimé ${record.prEstimate1RM} kilos` : ''}`
-        : `${record.name}, pas encore de record`}
+    <TouchableOpacity
       style={[styles.row, isLast && styles.rowLast]}
       onPress={onPress}
       activeOpacity={disabled ? 1 : 0.85}
@@ -149,7 +129,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   group: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
     marginTop: 2,
   },
@@ -163,8 +143,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   valueSub: {
-    color: Colors.textSecondary,
-    fontSize: 11,
+    color: Colors.textMuted,
+    fontSize: 10,
     marginTop: 1,
   },
   valueEmpty: {
@@ -189,23 +169,10 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   emptyText: {
-    color: Colors.textSecondary,
-    fontSize: 13,
+    color: Colors.textMuted,
+    fontSize: 12,
     textAlign: 'center',
     marginTop: 6,
-    lineHeight: 18,
+    lineHeight: 17,
   },
-  emptyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 14,
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: `${Colors.primary}55`,
-    backgroundColor: `${Colors.primary}14`,
-  },
-  emptyBtnText: { color: Colors.primary, fontSize: 14, fontWeight: '800' },
 });

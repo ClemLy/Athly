@@ -4,14 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/theme';
 import { getMyRecords } from '../../services';
 import { updateRecordsShowcase } from '../../services';
-import { BUILTIN_CATALOG } from '../../data/exerciseCatalog';
-import { indexExercise, searchExercises, normalizeText } from '../../data/exerciseSearch';
-import { SkeletonRows } from '../common/Skeleton';
-
-const CATALOG_BY_NAME = new Map(BUILTIN_CATALOG.map((e) => [normalizeText(e.name), e]));
 
 const MAX_SHOWCASED = 6;
 
+function normalize(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
 
 // ─── RecordsShowcasePicker ─────────────────────────────────────────────────────
 // Sélection de jusqu'à 6 records d'exercices à mettre en avant sur le profil
@@ -43,18 +41,11 @@ export default function RecordsShowcasePicker({ visible, current = [], onSaved, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
-  // Même recherche que partout (muscle, matériel, fautes de frappe) : chaque
-  // record est rattaché à son exercice du catalogue quand il existe.
-  const index = useMemo(() => records.map((r) => {
-    const ex = CATALOG_BY_NAME.get(normalizeText(r.exercice)) || {};
-    return indexExercise({ ...ex, name: r.exercice, record: r });
-  }), [records]);
-
-  const filtered = useMemo(
-    () => searchExercises(index, query).map((e) => e.record),
-    [index, query],
-  );
-  const muscleOf = (name) => CATALOG_BY_NAME.get(normalizeText(name))?.targetMuscle;
+  const filtered = useMemo(() => {
+    const q = normalize(query.trim());
+    if (!q) return records;
+    return records.filter((r) => normalize(r.exercice).includes(q));
+  }, [records, query]);
 
   const toggle = (name) => {
     setSelected((prev) => {
@@ -88,13 +79,13 @@ export default function RecordsShowcasePicker({ visible, current = [], onSaved, 
               <Text style={styles.title}>Records mis en avant</Text>
               <Text style={styles.subtitle}>{selected.length}/{MAX_SHOWCASED} sélectionnés</Text>
             </View>
-            <TouchableOpacity accessibilityLabel="Fermer" accessibilityRole="button" onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={22} color={Colors.textMuted} />
             </TouchableOpacity>
           </View>
 
           {loading ? (
-            <SkeletonRows count={4} avatar={36} style={styles.loadingBox} label="Chargement de tes records" />
+            <View style={styles.loadingBox}><ActivityIndicator size="small" color={Colors.primary} /></View>
           ) : records.length === 0 ? (
             <View style={styles.emptyBox}>
               <Ionicons name="trophy-outline" size={32} color={Colors.textMuted} />
@@ -111,17 +102,10 @@ export default function RecordsShowcasePicker({ visible, current = [], onSaved, 
                   style={styles.searchInput}
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="Nom, muscle ou matériel…"
+                  placeholder="Chercher parmi tes records…"
                   placeholderTextColor={Colors.textMuted}
                   autoCapitalize="none"
-                  autoCorrect={false}
-                  accessibilityLabel="Chercher parmi tes records"
                 />
-                {query ? (
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Effacer la recherche" onPress={() => setQuery('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                    <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
-                  </TouchableOpacity>
-                ) : null}
               </View>
 
               <FlatList
@@ -130,12 +114,12 @@ export default function RecordsShowcasePicker({ visible, current = [], onSaved, 
                 keyboardShouldPersistTaps="handled"
                 style={styles.list}
                 contentContainerStyle={{ paddingBottom: 8 }}
-                ListEmptyComponent={<Text style={[styles.emptyTxt, { marginTop: 24 }]}>{`Aucun de tes records ne correspond à « ${query.trim()} ».`}</Text>}
+                ListEmptyComponent={<Text style={styles.emptyTxt}>Aucun exercice ne correspond.</Text>}
                 renderItem={({ item }) => {
                   const active = selected.includes(item.exercice);
                   const disabled = !active && selected.length >= MAX_SHOWCASED;
                   return (
-                    <TouchableOpacity accessibilityRole="button"
+                    <TouchableOpacity
                       style={[styles.row, active && styles.rowActive]}
                       onPress={() => toggle(item.exercice)}
                       disabled={disabled}
@@ -145,12 +129,7 @@ export default function RecordsShowcasePicker({ visible, current = [], onSaved, 
                         <Text style={[styles.rowName, disabled && styles.rowNameDisabled]} numberOfLines={1}>
                           {item.exercice}
                         </Text>
-                        <Text style={styles.rowValue}>
-                          {item.maxPoids > 0
-                            ? `${String(item.maxPoids).replace('.', ',')} kg × ${item.maxReps}`
-                            : `${item.maxReps} reps`}
-                          {muscleOf(item.exercice) ? `  ·  ${muscleOf(item.exercice)}` : ''}
-                        </Text>
+                        <Text style={styles.rowValue}>{item.maxPoids} kg × {item.maxReps}</Text>
                       </View>
                       <Ionicons
                         name={active ? 'checkbox' : 'square-outline'}
@@ -162,7 +141,7 @@ export default function RecordsShowcasePicker({ visible, current = [], onSaved, 
                 }}
               />
 
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
                 style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
                 onPress={handleSave}
                 disabled={saving}
@@ -217,10 +196,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)',
-    borderRadius: 12, paddingHorizontal: 12, height: 48,
+    borderRadius: 12, paddingHorizontal: 12, height: 44,
     marginBottom: 10,
   },
-  searchInput: { flex: 1, color: Colors.textPrimary, fontSize: 15 },
+  searchInput: { flex: 1, color: Colors.textPrimary, fontSize: 14 },
   list: { flex: 1 },
   row: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -240,7 +219,7 @@ const styles = StyleSheet.create({
   },
   saveBtnDisabled: { opacity: 0.6 },
   saveBtnTxt: { color: '#fff', fontSize: 15, fontWeight: '700', letterSpacing: 0.2 },
-  loadingBox: { paddingVertical: 16 },
+  loadingBox: { paddingVertical: 40, alignItems: 'center' },
   emptyBox: { alignItems: 'center', paddingVertical: 30, gap: 8 },
   emptyTitle: { color: Colors.textPrimary, fontSize: 14, fontWeight: '700', marginTop: 6 },
   emptyTxt: { color: Colors.textMuted, fontSize: 12.5, textAlign: 'center', lineHeight: 18, paddingHorizontal: 12 },

@@ -1,26 +1,27 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Colors } from '../../constants/theme';
-import { PERIODS } from '../../services/periodStats';
 
-// Choix de la période (7 jours / 4 semaines / 12 mois) en pastilles, plus
-// discret que les onglets Performance / Historique au-dessus : on distingue
-// d'un coup d'œil « où je suis » (onglet) et « quel filtre » (période).
-export default function PeriodSegmentedControl({ value, onChange }) {
+const ITEMS = [
+  { id: 'week', label: 'Semaine' },
+  { id: 'month', label: 'Mois' },
+  { id: 'all', label: 'Tout' },
+];
+
+// Segmented control pour basculer Semaine / Mois / Tout. Pure UI, contrôlé par parent.
+export default function PeriodSegmentedControl({ value = 'month', onChange }) {
   return (
-    <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Période">
-      {PERIODS.map((p) => {
-        const active = p.id === value;
+    <View style={styles.wrap}>
+      {ITEMS.map((item) => {
+        const active = item.id === value;
         return (
           <TouchableOpacity
-            key={p.id}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: active }}
-            onPress={() => onChange && onChange(p.id)}
-            style={[styles.pill, active && styles.pillActive]}
-            activeOpacity={0.8}
+            key={item.id}
+            onPress={() => onChange && onChange(item.id)}
+            style={[styles.item, active && styles.itemActive]}
+            activeOpacity={0.85}
           >
-            <Text style={[styles.label, active && styles.labelActive]}>{p.label}</Text>
+            <Text style={[styles.label, active && styles.labelActive]}>{item.label}</Text>
           </TouchableOpacity>
         );
       })}
@@ -29,20 +30,30 @@ export default function PeriodSegmentedControl({ value, onChange }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8 },
-  pill: {
+  wrap: {
+    flexDirection: 'row',
+    backgroundColor: Colors.cardDeep,
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 16,
+  },
+  item: {
     flex: 1,
-    height: 38,
-    borderRadius: 19,
+    paddingVertical: 9,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
   },
-  pillActive: {
-    backgroundColor: `${Colors.primary}1F`,
-    borderColor: `${Colors.primary}80`,
+  itemActive: {
+    backgroundColor: Colors.primary,
   },
-  label: { color: Colors.textSecondary, fontSize: 14, fontWeight: '600' },
-  labelActive: { color: Colors.primary, fontWeight: '800' },
+  label: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  labelActive: {
+    color: '#fff',
+    fontWeight: '700',
+  },
 });

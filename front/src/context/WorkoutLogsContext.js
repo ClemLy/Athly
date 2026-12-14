@@ -1,9 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AppState } from 'react-native';
-import { listLogs, addLog, removeLog, totalCumulativeXP, addRitualLog, addBonusXpLog, logsCloud } from '../services';
+import { listLogs, addLog, removeLog, totalCumulativeXP, addRitualLog, addBonusXpLog } from '../services';
 import { syncXp, retryPendingXpSync } from '../services';
-import { maintainHistory } from '../services/historyRecovery.service';
-import { getErrorMessage } from '../utils/errorMessages';
 
 // Context global pour l'historique des séances finalisées (logs).
 // Source de vérité unique pour StatsScreen, ExerciseStatsScreen, ProfileScreen.
@@ -20,26 +18,13 @@ export function WorkoutLogsProvider({ children }) {
     setLoading(true);
     setError(null);
     try {
-      let list = await listLogs();
+      const list = await listLogs();
       setItems(list);
-      // Historique sauvegardé dans le compte : sur un nouvel appareil (rien en
-      // local), on attend sa restauration (silhouettes) plutôt que d'afficher
-      // "Prêt à démarrer" à un habitué. Sinon l'écran s'affiche tout de suite
-      // et se met à jour si un autre appareil a ajouté des séances.
-      if (list.length > 0) setLoading(false);
-      const merged = await logsCloud.pullAndMerge();
-      // Sauvegarde joignable : séances perdues avant elle, doublons, XP déjà
-      // gagnée sur le compte (voir historyRecovery.service.js).
-      const recovered = merged ? await maintainHistory() : false;
-      if (merged?.changed || recovered) {
-        list = await listLogs();
-        setItems(list);
-      }
       // Check-up de cohérence au démarrage (Section X) : pousse le total XP
       // local vers le backend, fire-and-forget — voir xpSync.service.js.
       syncXp(totalCumulativeXP(list));
     } catch (e) {
-      setError(getErrorMessage(e, 'Tes données n\'ont pas pu être chargées.'));
+      setError(e && e.message ? e.message : 'Erreur de chargement');
     } finally {
       setLoading(false);
     }
@@ -57,12 +42,6 @@ export function WorkoutLogsProvider({ children }) {
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (appState.current.match(/inactive|background/) && nextState === 'active') {
         retryPendingXpSync(totalCumulativeXP(items));
-        // Retour au premier plan : séances faites sur un autre appareil, et
-        // envoi de ce qui n'a pas pu partir hors ligne.
-        logsCloud.pullAndMerge().then(async (merged) => {
-          const recovered = merged ? await maintainHistory() : false;
-          if (merged?.changed || recovered) setItems(await listLogs());
-        });
       }
       appState.current = nextState;
     });

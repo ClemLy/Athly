@@ -22,10 +22,6 @@ import {
 import AddExerciseSheet from '../../components/workouts/AddExerciseSheet';
 import { useSavedWorkouts } from '../../context/SavedWorkoutsContext';
 import InfoModal from '../../components/common/InfoModal';
-import { getErrorMessage } from '../../utils/errorMessages';
-import WarmupPlanner from '../../components/workouts/WarmupPlanner';
-import { groupsOfExercises } from '../../data/warmups';
-import { catalogEntryFor, isCalisthenics } from '../../data/exerciseCatalog';
 
 // Construction manuelle d'une séance.
 // L'utilisateur :
@@ -62,7 +58,7 @@ function ExerciseRow({ exercise, index, onRemove, onSetsChange, onRepsChange }) 
           </Text>
           {equipment ? <Text style={styles.exoEquip}>{equipment}</Text> : null}
         </View>
-        <TouchableOpacity accessibilityLabel="Fermer" accessibilityRole="button"
+        <TouchableOpacity
           onPress={() => onRemove(index)}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={styles.exoRemove}
@@ -73,9 +69,9 @@ function ExerciseRow({ exercise, index, onRemove, onSetsChange, onRepsChange }) 
 
       <View style={styles.exoTargets}>
         <View style={styles.targetField}>
-          <Text style={styles.targetLabel}>Séries</Text>
+          <Text style={styles.targetLabel}>Sets</Text>
           <View style={styles.stepper}>
-            <TouchableOpacity accessibilityLabel="Retirer" accessibilityRole="button"
+            <TouchableOpacity
               style={styles.stepperBtn}
               onPress={() => onSetsChange(index, Math.max(1, setsCount - 1))}
               activeOpacity={0.7}
@@ -83,7 +79,7 @@ function ExerciseRow({ exercise, index, onRemove, onSetsChange, onRepsChange }) 
               <Ionicons name="remove" size={18} color={Colors.textPrimary} />
             </TouchableOpacity>
             <Text style={styles.stepperValue}>{setsCount}</Text>
-            <TouchableOpacity accessibilityLabel="Ajouter" accessibilityRole="button"
+            <TouchableOpacity
               style={styles.stepperBtn}
               onPress={() => onSetsChange(index, Math.min(20, setsCount + 1))}
               activeOpacity={0.7}
@@ -124,7 +120,6 @@ export default function ManualWorkoutCreatorScreen({ navigation, route }) {
 
   const [name, setName] = useState(editWorkout?.name ?? '');
   const [exercises, setExercises] = useState(editWorkout?.exercises ?? []);
-  const [warmupPlan, setWarmupPlan] = useState(editWorkout?.warmup ?? null);
   const [sheetVisible, setSheetVisible] = useState(false);
   const [saving, setSaving] = useState(false);
   const [infoModal, setInfoModal] = useState(null); // { title, body, onCloseNav? }
@@ -187,7 +182,7 @@ export default function ManualWorkoutCreatorScreen({ navigation, route }) {
     setSaving(true);
     try {
       if (editWorkout?.id) {
-        await updateSavedWorkout(editWorkout.id, { name: trimmed, description: '', exercises, warmup: warmupPlan });
+        await updateSavedWorkout(editWorkout.id, { name: trimmed, description: '', exercises });
         setInfoModal({
           title: 'Séance mise à jour',
           body: `"${trimmed}" a été modifiée.`,
@@ -198,7 +193,6 @@ export default function ManualWorkoutCreatorScreen({ navigation, route }) {
           name: trimmed,
           description: '',
           exercises,
-          warmup: warmupPlan,
           isManual: true,
         });
         setInfoModal({
@@ -208,11 +202,11 @@ export default function ManualWorkoutCreatorScreen({ navigation, route }) {
         });
       }
     } catch (e) {
-      setInfoModal({ title: 'Enregistrement impossible', body: getErrorMessage(e, 'Tes modifications n\'ont pas pu être enregistrées. Réessaie dans un instant.') });
+      setInfoModal({ title: 'Erreur', body: e && e.message ? e.message : 'Sauvegarde impossible' });
     } finally {
       setSaving(false);
     }
-  }, [name, exercises, warmupPlan, editWorkout, createSavedWorkout, updateSavedWorkout, navigation]);
+  }, [name, exercises, editWorkout, createSavedWorkout, updateSavedWorkout, navigation]);
 
   const closeInfoModal = useCallback(() => {
     const shouldGoBack = infoModal?.onCloseNav;
@@ -221,13 +215,13 @@ export default function ManualWorkoutCreatorScreen({ navigation, route }) {
   }, [infoModal, navigation]);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.header}>
-          <TouchableOpacity accessibilityLabel="Retour" accessibilityRole="button"
+          <TouchableOpacity
             onPress={() => navigation && navigation.goBack()}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
@@ -284,7 +278,7 @@ export default function ManualWorkoutCreatorScreen({ navigation, route }) {
               ))
             )}
 
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
               style={styles.addBtn}
               onPress={() => setSheetVisible(true)}
               activeOpacity={0.85}
@@ -294,20 +288,11 @@ export default function ManualWorkoutCreatorScreen({ navigation, route }) {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.field}>
-            <WarmupPlanner
-              plan={warmupPlan}
-              onChange={setWarmupPlan}
-              groups={groupsOfExercises(exercises)}
-              cali={exercises.length > 0 && exercises.every((ex) => isCalisthenics(catalogEntryFor(ex) || ex))}
-            />
-          </View>
-
           <View style={styles.footerSpacer} />
         </ScrollView>
 
         <View style={styles.footer}>
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
             style={[styles.saveBtn, (saving || exercises.length === 0 || !name.trim()) && styles.saveBtnDisabled]}
             onPress={handleSave}
             disabled={saving || exercises.length === 0 || !name.trim()}
@@ -467,7 +452,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -476,15 +460,12 @@ const styles = StyleSheet.create({
   targetField: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 1,
-    minWidth: 0,
   },
   targetLabel: {
     color: Colors.textSecondary,
     fontSize: 12,
     fontWeight: '600',
-    marginRight: 8,
-    flexShrink: 1,
+    marginRight: 10,
   },
   stepper: {
     flexDirection: 'row',
@@ -512,11 +493,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     textAlign: 'center',
-    paddingVertical: 0,
+    paddingVertical: 6,
     paddingHorizontal: 0,
     borderRadius: 10,
-    width: 56,
-    height: 32,
+    minWidth: 56,
   },
 
   addBtn: {

@@ -1,12 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   listCustomExercises,
-  customExercisesCloud,
   addCustomExercise,
   updateCustomExercise,
   removeCustomExercise,
 } from '../services';
-import { getErrorMessage } from '../utils/errorMessages';
 
 // Context global pour les exercices personnalisés.
 // - Charge la liste depuis AsyncStorage au montage
@@ -26,12 +24,8 @@ export function CustomExercisesProvider({ children }) {
     try {
       const list = await listCustomExercises();
       setItems(list);
-      // Nouvel appareil : rien en local, on attend la sauvegarde du compte.
-      if (list.length > 0) setLoading(false);
-      const merged = await customExercisesCloud.pullAndMerge();
-      if (merged?.changed) setItems(await listCustomExercises());
     } catch (e) {
-      setError(getErrorMessage(e, 'Tes données n\'ont pas pu être chargées.'));
+      setError(e && e.message ? e.message : 'Erreur de chargement');
     } finally {
       setLoading(false);
     }

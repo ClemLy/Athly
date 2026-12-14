@@ -13,9 +13,6 @@ const SetSchema = new mongoose.Schema(
   {
     weight: { type: Number, default: 0 },
     reps: { type: Number, default: 0 },
-    // Tenue chronométrée (gainage, skills) et série d'échauffement
-    seconds: { type: Number, min: 0, max: 3600 },
-    warmup: { type: Boolean },
     completed: { type: Boolean, default: false },
     timestamp: { type: Date },
   },
@@ -50,12 +47,6 @@ const WorkoutSchema = new mongoose.Schema(
     notes: { type: String, default: "" },
     status: { type: String, enum: ["draft", "in_progress", "finished", "completed"], default: "in_progress" },
     completedAt: { type: Date },
-    // Séance validée en moins de 5 min (0 XP) : ne compte ni pour la série
-    // personnelle ni pour le groupe de streak.
-    shortSession: { type: Boolean, default: false },
-    // false : finalisée après la correction du double comptage (l'XP n'a pas
-    // été ajoutée au compte côté serveur). Absent : séance plus ancienne.
-    serverXpAdded: { type: Boolean },
   },
   { timestamps: true }
 );
@@ -82,45 +73,9 @@ WorkoutSchema.methods.computeTotals = function () {
   return { totalVolume, setsCompleted };
 };
 
-const FINAL_STATUSES = ["finished", "completed"];
-
-// Une "vraie" séance du jour : terminée, d'au moins 5 min, non marquée trop
-// courte. Même règle que la série personnelle côté app (shortSession exclue).
-const MIN_COUNTED_SECONDS = 300;
-const COUNTED_SESSION_FILTER = {
-  status: { $in: FINAL_STATUSES },
-  shortSession: { $ne: true },
-  durationSeconds: { $gte: MIN_COUNTED_SECONDS },
-};
-function countsAsSession(w) {
-  return FINAL_STATUSES.includes(w.status) && w.shortSession !== true && (w.durationSeconds || 0) >= MIN_COUNTED_SECONDS;
-}
-
-/**
- * Réserve atomiquement la clôture de la séance : passe le statut à `nextStatus`
- * UNIQUEMENT si la séance n'est pas déjà terminée. Deux appels simultanés (double
- * tap, retry réseau) : un seul gagne, l'autre reçoit une erreur 409 — l'XP et
- * les coffres ne peuvent jamais être attribués deux fois pour la même séance.
- */
-WorkoutSchema.methods.claimClosure = async function (nextStatus) {
-  const res = await this.constructor.updateOne(
-    { _id: this._id, status: { $nin: FINAL_STATUSES } },
-    { $set: { status: nextStatus } },
-  );
-  if (!res || res.modifiedCount !== 1) {
-    const err = new Error("Cette séance est déjà terminée.");
-    err.statusCode = 409;
-    err.code = "WORKOUT_ALREADY_FINISHED";
-    throw err;
-  }
-  this.status = nextStatus;
-};
-
 // Instance method : calcule XP brut (avant anti-cheat) et finalise la séance.
 // L'anti-cheat temporel et le calcul du niveau sont appliqués dans workout.service.js.
 WorkoutSchema.methods.finalize = async function (options = {}) {
-  await this.claimClosure("finished");
-
   // Recalculer toujours côté serveur
   const { totalVolume, setsCompleted } = this.computeTotals();
 
@@ -148,6 +103,3 @@ WorkoutSchema.methods.finalize = async function (options = {}) {
 WorkoutSchema.index({ user: 1, status: 1, date: -1 });
 
 module.exports = mongoose.model("Workout", WorkoutSchema);
-module.exports.FINAL_STATUSES = FINAL_STATUSES;
-module.exports.COUNTED_SESSION_FILTER = COUNTED_SESSION_FILTER;
-module.exports.countsAsSession = countsAsSession;

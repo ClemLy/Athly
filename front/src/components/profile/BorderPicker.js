@@ -11,14 +11,15 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/theme';
-import { SHAPE_DEFS, COLOR_DEFS, ColorPreview, ShapePreview, FrameStage } from './AvatarFrame';
+import { SHAPE_DEFS, COLOR_DEFS, ColorPreview, ShapePreview } from './AvatarFrame';
+import AvatarFrame from './AvatarFrame';
 
 // ─── Item components (memoized) ───────────────────────────────────────────────
 
 const ShapeItem = React.memo(function ShapeItem({ shape, previewColor, selected, locked, onPress }) {
   const safeColor = previewColor !== 'none' ? previewColor : 'bronze';
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <TouchableOpacity
       style={[styles.item, selected && styles.itemSelected]}
       onPress={() => !locked && onPress(shape.id)}
       activeOpacity={locked ? 1 : 0.75}
@@ -48,7 +49,7 @@ const ShapeItem = React.memo(function ShapeItem({ shape, previewColor, selected,
 
 const ColorItem = React.memo(function ColorItem({ colorDef, selected, locked, onPress }) {
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <TouchableOpacity
       style={[styles.item, selected && styles.itemSelected]}
       onPress={() => !locked && onPress(colorDef.id)}
       activeOpacity={locked ? 1 : 0.75}
@@ -148,22 +149,22 @@ export default function BorderPicker({
           <View style={styles.previewSection}>
             <View style={styles.previewCard}>
               {/*
-                Zone fixe : la carte garde la même hauteur quelle que soit la
-                forme, et les ornements (couronne, ailes…) ne débordent jamais.
-                Le fallback (colorId='none') garde l'apparence du cercle simple.
+                Pass userInitial so AvatarFrame renders the letter as SVG <Text> at
+                (cx,cy) — perfectly centred for every shape. The ghost circle is gone:
+                no more borderRadius/borderColor wrapper passed as children.
+                The fallback View (for colorId='none') keeps a plain circle appearance.
               */}
-              <FrameStage
+              <AvatarFrame
                 shapeId={previewShape}
                 colorId={previewColor}
                 size={72}
-                width={128}
-                height={118}
                 userInitial={(userInitial || 'A').slice(0, 1).toUpperCase()}
               >
+                {/* Shown only when colorId='none' (AvatarFrame returns <>children</>) */}
                 <View style={styles.previewAvatarFallback}>
                   <Text style={styles.previewInitial}>{(userInitial || 'A').slice(0, 1).toUpperCase()}</Text>
                 </View>
-              </FrameStage>
+              </AvatarFrame>
               <View style={styles.previewInfo}>
                 <Text style={styles.previewLabel}>
                   {SHAPE_DEFS.find((s) => s.id === previewShape)?.name || 'Cercle'}
@@ -249,7 +250,7 @@ export default function BorderPicker({
 
         <View style={styles.header}>
           <Text style={styles.title}>Personnalisation</Text>
-          <TouchableOpacity accessibilityLabel="Fermer" accessibilityRole="button"
+          <TouchableOpacity
             onPress={onClose}
             style={styles.closeBtn}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -313,9 +314,9 @@ const styles = StyleSheet.create({
 
   previewSection: { alignItems: 'center', marginBottom: 20 },
   previewCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
+    flexDirection: 'row', alignItems: 'center', gap: 18,
     backgroundColor: 'rgba(255,255,255,0.04)',
-    borderRadius: 18, paddingVertical: 8, paddingHorizontal: 12,
+    borderRadius: 18, paddingVertical: 16, paddingHorizontal: 24,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', width: '100%',
   },
   // Fallback shown only when colorId='none' (AvatarFrame returns children as-is).

@@ -15,7 +15,7 @@ export const TUTORIAL_CHAPTERS = [
   // ─── CHAPITRE 1 : Le Dashboard ─────────────────────────────────────────────
   {
     id: 'dashboard',
-    title: 'L\'accueil',
+    title: 'Le Dashboard',
     subtitle: 'Chapitre 1',
     icon: 'home-outline',
     tabName: 'Accueil',
@@ -28,32 +28,32 @@ export const TUTORIAL_CHAPTERS = [
       },
       {
         key: 'header_level',
-        title: 'Ton niveau en temps réel',
+        title: 'Ton Niveau en Temps Réel',
         body: "Cette puce affiche ton niveau actuel, calculé à partir de ton XP cumulé. Chaque séance terminée te fait progresser.",
         targetKey: 'home_level_chip', position: 'bottom', scrollY: 0,
       },
       {
         key: 'hero_session',
-        title: 'Séance recommandée',
+        title: 'Séance Recommandée',
         body: "Athly analyse ton historique et te suggère le groupe musculaire le moins travaillé. Appuie sur 'Démarrer' pour lancer la séance.",
         targetKey: 'home_herosession', position: 'bottom', scrollY: 0,
       },
       {
         key: 'quick_stats',
-        title: 'Ta semaine',
-        body: "Ta semaine en un coup d'œil : les jours où tu t'es entraîné, tes séances, ton volume et ta série en cours.",
+        title: 'Stats de la Semaine',
+        body: "Séances, volume total et streak quotidienne : tes chiffres de la semaine en un coup d'œil.",
         targetKey: 'home_quickstats', position: 'bottom', scrollY: 180,
       },
       {
         key: 'quests',
-        title: 'Quêtes du jour',
+        title: 'Quêtes Quotidiennes',
         body: "Accomplis tes 3 quêtes du jour pour gagner de l'XP bonus. Complète-les toutes pour déclencher le bonus de combo !",
         targetKey: 'home_quests', position: 'top', scrollY: 380,
       },
       {
         key: 'home_ritual',
-        title: 'Récupération active',
-        body: "Les jours sans séance, choisis un rituel de récupération : mobilité, marche, respiration, automassage ou lecture. Va jusqu'au bout pour gagner de l'XP et garder ta série active.",
+        title: 'Récupération Active',
+        body: "Les jours sans séance, cette carte propose un rituel de récupération (étirements, respiration, yoga…). Complète-le pour gagner 20 XP et maintenir ta streak.",
         targetKey: 'home_ritual', position: 'top', scrollY: 560,
       },
     ],
@@ -69,37 +69,37 @@ export const TUTORIAL_CHAPTERS = [
     steps: [
       {
         key: 'workout_intro',
-        title: "Ton espace entraînement",
-        body: "Ici tu retrouves tes séances enregistrées et les séances prêtes à lancer.",
+        title: "Ton Espace Entraînement",
+        body: "Ici tu retrouves tes séances sauvegardées et les templates prêts à l'emploi.",
         targetKey: null, position: 'center', scrollY: 0,
       },
       {
         key: 'workout_header',
-        title: 'Créer une séance',
+        title: 'Créer une Séance',
         body: "Le bouton '+' crée une séance sur-mesure avec le Workout Builder.",
         targetKey: 'workout_header_actions', position: 'bottom', scrollY: 0,
       },
       {
         key: 'workout_start',
-        title: 'Lancer une séance prête',
-        body: "Appuie sur une séance prête pour la lancer directement : tous les exercices sont déjà en place.",
+        title: 'Lancer un Template',
+        body: "Appuie sur n'importe quel template pour le lancer directement. La séance démarre avec tous les exercices pré-configurés.",
         targetKey: null, position: 'center', scrollY: null,
       },
       {
         key: 'workout_sets',
-        title: 'Valider tes séries',
+        title: 'Valider tes Séries',
         body: "Dans une séance active, entre le poids et les répétitions, puis coche pour valider. Chaque série rapporte de l'XP !",
         targetKey: null, position: 'center', scrollY: null,
       },
       {
         key: 'workout_anticheat',
-        title: 'Seules les vraies séances comptent',
-        body: "Athly récompense l'effort réel : une séance de moins de 5 minutes ne rapporte aucun XP. Tu peux quand même l'enregistrer, mais seules les séances complètes comptent pour ta streak.",
+        title: 'Séances Sérieuses Uniquement',
+        body: "Athly récompense l'effort réel : une séance de moins de 5 minutes ne rapporte aucun XP. Tu peux quand même l'enregistrer - mais seules les séances complètes comptent pour ta streak.",
         targetKey: null, position: 'center', scrollY: null,
       },
       {
         key: 'workout_complete',
-        title: 'Terminer la séance',
+        title: 'Terminer la Séance',
         body: "Appuie sur 'Terminer' pour calculer ton XP, détecter tes records et mettre à jour ta progression.",
         targetKey: null, position: 'center', scrollY: null,
       },
@@ -109,7 +109,7 @@ export const TUTORIAL_CHAPTERS = [
   // ─── CHAPITRE 3 : Le Profil & la Vitrine ───────────────────────────────────
   {
     id: 'profile',
-    title: 'Profil et vitrine',
+    title: 'Profil & Vitrine',
     subtitle: 'Chapitre 3',
     icon: 'person-outline',
     tabName: 'ProfileTab',
@@ -117,31 +117,31 @@ export const TUTORIAL_CHAPTERS = [
     steps: [
       {
         key: 'profile_intro',
-        title: "Ton profil d'athlète",
+        title: "Ton Profil d'Athlète",
         body: "Chaque séance te fait gagner de l'XP. Monte de niveau pour débloquer des cadres, formes et thèmes exclusifs.",
         targetKey: null, position: 'center', scrollY: 0,
       },
       {
         key: 'profile_herocard',
-        title: 'Carte de niveau',
-        body: "La barre de progression indique ta position entre le niveau actuel et le suivant. Ton rang évolue au fil des niveaux : Novice, Initié, Athlète, Compétiteur, Warrior, et bien plus.",
+        title: 'Carte de Niveau',
+        body: "La barre de progression indique ta position entre le niveau actuel et le suivant. Ton rang évolue : Novice → Initié → Athlète → Warrior →…",
         targetKey: 'profile_herocard', position: 'bottom', scrollY: 0,
       },
       {
         key: 'profile_frame',
-        title: 'Tes raccourcis',
-        body: "Ouvre ta salle des trophées, la progression des rangs, tes titres ou change le cadre de ton avatar. Chaque carte t'indique où tu en es.",
+        title: 'Personnaliser ton Cadre',
+        body: "Ces boutons te permettent de changer ton cadre (formes, couleurs), consulter la Roadmap des rangs et visiter la Salle des Trophées.",
         targetKey: 'profile_quickactions', position: 'bottom', scrollY: 0,
       },
       {
         key: 'profile_vitrine',
-        title: 'Ta vitrine de trophées',
+        title: 'Ta Vitrine de Trophées',
         body: "Ces 3 slots affichent tes trophées préférés. Appuie sur un slot vide pour choisir dans la Salle des Trophées.",
         targetKey: 'profile_vitrine', position: 'top', scrollY: 260,
       },
       {
         key: 'profile_titles',
-        title: 'Tes titres',
+        title: 'Tes Titres RPG',
         body: "Via le bouton 'Titres', équipe un titre affiché sous ton pseudo. 17 titres se débloquent en accomplissant des défis (records, séances Multi, entraide…).",
         targetKey: null, position: 'center', scrollY: 0,
       },
@@ -151,7 +151,7 @@ export const TUTORIAL_CHAPTERS = [
   // ─── CHAPITRE 4 : La Salle des Trophées ────────────────────────────────────
   {
     id: 'trophies',
-    title: 'Salle des trophées',
+    title: 'Salle des Trophées',
     subtitle: 'Chapitre 4',
     icon: 'trophy-outline',
     tabName: 'ProfileTab',
@@ -159,25 +159,25 @@ export const TUTORIAL_CHAPTERS = [
     steps: [
       {
         key: 'trophies_intro',
-        title: 'La salle des trophées',
+        title: 'La Salle des Trophées',
         body: "60 trophées à débloquer, répartis en 9 catégories : Héritage, Force, Exploration, Secret, Corps, Régularité, Social, Spécial et Collection.",
         targetKey: null, position: 'center', scrollY: 0,
       },
       {
         key: 'trophies_filters',
-        title: 'Filtrer par catégorie',
-        body: "Fais défiler les onglets 'Force', 'Endurance', 'Social & Multi', 'Coffres et raretés' et 'Spécial' pour filtrer les trophées. Les trophées verrouillés montrent leur condition.",
+        title: 'Filtrer par Catégorie',
+        body: "Fais défiler les onglets 'Force', 'Endurance', 'Social & Multi', 'Coffres & Raretés' et 'Spécial' pour filtrer les trophées. Les trophées verrouillés montrent leur condition.",
         targetKey: 'trophies_filters', position: 'bottom', scrollY: 0,
       },
       {
         key: 'trophies_ultimate',
-        title: 'Le trophée ultime',
+        title: 'Le Trophée Ultime',
         body: "Le 'Souverain Absolu' se débloque automatiquement quand les 60 autres trophées sont obtenus. Un accomplissement absolu.",
         targetKey: 'trophies_ultimate', position: 'bottom', scrollY: 0,
       },
       {
         key: 'trophies_pin',
-        title: 'Mettre en vitrine',
+        title: 'Mettre en Vitrine',
         body: "Appuie sur n'importe quel trophée débloqué puis choisis 'Mettre en avant sur le profil'. Jusqu'à 3 trophées simultanément dans ta vitrine.",
         targetKey: null, position: 'center', scrollY: null,
       },
@@ -187,7 +187,7 @@ export const TUTORIAL_CHAPTERS = [
   // ─── CHAPITRE 5 : Inventaire, Coffres & Raretés ────────────────────────────
   {
     id: 'inventory',
-    title: 'Coffres et raretés',
+    title: 'Coffres & Raretés',
     subtitle: 'Chapitre 5',
     icon: 'cube-outline',
     tabName: 'ProfileTab',
@@ -201,19 +201,19 @@ export const TUTORIAL_CHAPTERS = [
       },
       {
         key: 'inventory_chest',
-        title: 'Des coffres à l\'effort',
+        title: 'Coffres à l\'Effort',
         body: "Tu gagnes un coffre toutes les 2 h de séance cumulées (débloqué au rang Initié, niveau 11). Ouvre-le pour tirer un objet au hasard.",
         targetKey: 'inventory_chest', position: 'bottom', scrollY: 0,
       },
       {
         key: 'inventory_rarities',
-        title: '5 raretés',
+        title: '5 Raretés',
         body: "Du Commun (gris) au Légendaire (orange), en passant par Rare (bleu) et Épique (violet) : plus c'est rare, plus l'objet est puissant.",
         targetKey: null, position: 'center', scrollY: null,
       },
       {
         key: 'inventory_unique',
-        title: 'Le Rouge Sang, rareté unique',
+        title: 'Le Rouge Sang Unique',
         body: "La rareté ultime : les cosmétiques Uniques Rouge Sang (cadre, couleur, thème) se méritent par des exploits rares et se réclament ici. Le prestige absolu.",
         targetKey: null, position: 'center', scrollY: null,
       },
@@ -223,7 +223,7 @@ export const TUTORIAL_CHAPTERS = [
   // ─── CHAPITRE 6 : Social, Groupes & Multi ──────────────────────────────────
   {
     id: 'social',
-    title: 'Amis, groupes et Multi',
+    title: 'Amis, Groupes & Multi',
     subtitle: 'Chapitre 6',
     icon: 'people-outline',
     tabName: 'SocialTab',
@@ -231,43 +231,43 @@ export const TUTORIAL_CHAPTERS = [
     steps: [
       {
         key: 'social_intro',
-        title: 'Progresse en meute',
+        title: 'Progresse en Meute',
         body: "Athly est bien plus fort à plusieurs. Ajoute tes amis, compare-toi, et entraîne-toi en équipe.",
         targetKey: null, position: 'center', scrollY: 0,
       },
       {
         key: 'social_segments',
-        title: 'Amis, classement, groupe',
+        title: 'Amis, Classement, Groupe',
         body: "Ces trois onglets réunissent ton réseau : tes amis, les classements (XP et records par exercice), et ton Groupe de Streak.",
         targetKey: 'social_segments', position: 'bottom', scrollY: 0,
       },
       {
         key: 'social_add',
-        title: 'Ajouter un ami',
-        body: "Chaque joueur a un tag unique (ex : Player#1234). Appuie sur l'icône en haut à droite et saisis le tag de ton ami pour lui envoyer une demande.",
+        title: 'Ajouter un Ami',
+        body: "Chaque joueur a un tag unique façon Discord (ex: Player#1234). Saisis-le pour envoyer une demande, après un aperçu de son profil.",
         targetKey: null, position: 'center', scrollY: null,
       },
       {
         key: 'social_group',
-        title: 'Groupes de streak et météo',
-        body: "Forme un groupe de 5 amis maximum : si tout le monde fait sa séance du jour, la streak collective grimpe. Chaque membre affiche son statut : séance faite, en pleine séance ou pas encore entraîné.",
+        title: 'Groupes de Streak & Météo',
+        body: "Formez un groupe (5 max) : si TOUS validez votre journée, la streak collective grimpe. La Météo des séances montre en direct qui est Prêt, Actif ou a Validé.",
         targetKey: null, position: 'center', scrollY: null,
       },
       {
         key: 'social_shame',
-        title: 'Hall of Shame et secousses',
+        title: 'Hall of Shame & Secouer',
         body: "Si la streak de groupe casse, le dernier Briseur s'affiche dans le Hall of Shame. Le bouton 'Secouer' envoie une notif troll aux retardataires pour les motiver.",
         targetKey: null, position: 'center', scrollY: null,
       },
       {
         key: 'social_friendship_titles',
-        title: "Titres d'amitié",
+        title: "Titres d'Amitié",
         body: "Chaque jour de streak de groupe validé à plusieurs renforce ton lien avec chaque coéquipier. De 'Nouveaux Partenaires' à 'Âmes Sœurs de Muscle' au niveau 5 maximum, un Titre d'Amitié affiche l'histoire que vous avez construite ensemble.",
         targetKey: null, position: 'center', scrollY: null,
       },
       {
         key: 'social_multi',
-        title: 'Le mode Multi',
+        title: 'Le Mode Multi',
         body: "Invite des amis dans un Lobby Multi : vous démarrez la séance ensemble, chacun sur son écran. Terminer à plusieurs débloque un bonus d'XP de groupe (+15% à 2, jusqu'à +50% à 5).",
         targetKey: null, position: 'center', scrollY: null,
       },
@@ -277,7 +277,7 @@ export const TUTORIAL_CHAPTERS = [
   // ─── CHAPITRE 7 : Les Statistiques ─────────────────────────────────────────
   {
     id: 'stats',
-    title: 'Les statistiques',
+    title: 'Les Statistiques',
     subtitle: 'Chapitre 7',
     icon: 'stats-chart-outline',
     tabName: 'Stats',
@@ -286,38 +286,38 @@ export const TUTORIAL_CHAPTERS = [
     steps: [
       {
         key: 'stats_intro',
-        title: 'Tes stats, ton miroir',
+        title: 'Tes Stats, Ton Miroir',
         body: "Cet écran agrège toutes tes performances. Pour te montrer à quoi ça ressemble, on a injecté de vraies fausses données !",
         targetKey: null, position: 'center', scrollY: 0,
       },
       {
         key: 'stats_kpis',
-        title: 'Tes chiffres clés',
-        body: "Séances, volume soulevé et temps d'entraînement sur la période choisie, avec l'évolution par rapport à la période d'avant. Change la période avec 7 jours / 4 semaines / 12 mois.",
+        title: 'KPIs Clés',
+        body: "Séances, sets validés et volume total pour la période sélectionnée. Change la période avec les boutons Semaine / Mois / Tout.",
         targetKey: 'stats_kpis', position: 'bottom', scrollY: 60,
       },
       {
+        key: 'stats_weight',
+        title: 'Suivi de Poids',
+        body: "Le graphique double courbe suit ton poids réel vers ton objectif. Appuie sur 'Ajouter une pesée' pour l'actualiser et garder un suivi au top.",
+        targetKey: 'stats_weight_chart', position: 'bottom', scrollY: 60,
+      },
+      {
         key: 'stats_volume',
-        title: 'Graphique de volume',
-        body: "Chaque barre, c'est le volume soulevé sur un jour, une semaine ou un mois. Appuie sur une barre pour voir son détail.",
+        title: 'Graphique de Volume',
+        body: "Ce graphique en barres montre la progression de ton volume d'entraînement semaine par semaine. Plus les barres montent, plus tu progresses.",
         targetKey: 'stats_volume_chart', position: 'top', scrollY: 180,
       },
       {
         key: 'stats_muscle',
-        title: 'Muscles travaillés',
-        body: "La part de chaque groupe musculaire dans ton volume. Si un groupe est délaissé, un conseil te le signale.",
+        title: 'Répartition Musculaire',
+        body: "Ce camembert révèle quels groupes musculaires tu travailles le plus. Un athlète complet équilibre tous les groupes.",
         targetKey: 'stats_muscle_chart', position: 'top', scrollY: 380,
       },
       {
-        key: 'stats_weight',
-        title: 'Suivi du poids',
-        body: "Ton poids actuel, ton évolution et le chemin restant jusqu'à ton objectif. Appuie sur « Pesée » pour ajouter une mesure.",
-        targetKey: 'stats_weight_chart', position: 'top', scrollY: 60,
-      },
-      {
         key: 'stats_history',
-        title: "L'historique des séances",
-        body: "L'onglet Historique regroupe chaque séance avec le détail de tes séries. Appuie sur un jour du calendrier pour retrouver ses séances.",
+        title: "L'Historique des Séances",
+        body: "L'onglet 'Historique' regroupe chaque séance avec sa date, son volume et ses sets. Le tutoriel bascule automatiquement sur cet onglet.",
         targetKey: 'stats_tab_history', position: 'bottom', scrollY: 0,
         autoAction: 'switchToHistory',
       },
@@ -327,7 +327,7 @@ export const TUTORIAL_CHAPTERS = [
   // ─── CHAPITRE 8 : Réglages ──────────────────────────────────────────────────
   {
     id: 'settings',
-    title: 'Réglages et compte',
+    title: 'Réglages & Compte',
     subtitle: 'Chapitre 8',
     icon: 'settings-outline',
     tabName: 'ProfileTab',
@@ -335,26 +335,26 @@ export const TUTORIAL_CHAPTERS = [
     steps: [
       {
         key: 'settings_intro',
-        title: 'Réglages et compte',
+        title: 'Réglages & Compte',
         body: "Personnalise tes unités, modifie ton profil et explore les thèmes visuels débloqués avec ta progression.",
         targetKey: null, position: 'center', scrollY: 0,
       },
       {
         key: 'settings_themes',
-        title: 'Thèmes de profil',
+        title: 'Thèmes de Profil',
         body: "Choisis un thème pour personnaliser la couleur d'accent. Les thèmes avancés (Warrior, Élite, Légende…) nécessitent le niveau correspondant.",
         targetKey: 'settings_themes', position: 'bottom', scrollY: 200,
       },
       {
         key: 'settings_roadmap',
-        title: 'Progression des rangs',
-        body: "Depuis ton profil, la carte Rangs montre les récompenses visuelles de chaque palier : cadres, formes et effets animés.",
+        title: 'Roadmap des Rangs',
+        body: "Accède à la Roadmap (bouton Roadmap sur ton profil) pour voir toutes les récompenses visuelles à chaque palier : cadres, formes et effets animés.",
         targetKey: null, position: 'center', scrollY: null,
       },
       {
         key: 'settings_done',
         title: 'Tu es prêt, Athlète !',
-        body: "Tu connais maintenant tout Athly. À toi de jouer : chaque série te rapproche du niveau suivant.",
+        body: "Tu maîtrises désormais Athly. Lance-toi - chaque set te rapproche du sommet. Bonne chance !",
         targetKey: null, position: 'center', scrollY: null,
         isLast: true,
       },

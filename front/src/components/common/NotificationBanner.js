@@ -52,8 +52,6 @@ export default function NotificationBanner({ message, type = 'error' }) {
 
   return (
     <Animated.View
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
       style={[
         styles.container,
         { opacity, transform: [{ translateY }], backgroundColor: v.bg, borderColor: v.border },
@@ -96,8 +94,8 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '500',
-    lineHeight: 20,
+    lineHeight: 18,
   },
 });

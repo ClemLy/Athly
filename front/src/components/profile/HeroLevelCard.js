@@ -3,12 +3,18 @@ import { View, Text, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/theme';
 import { xpToLevel, getRank } from '../../services';
-import AvatarFrame, { getFrameBleed } from './AvatarFrame';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { titleIcon } from '../../data/titleIcons';
+import AvatarFrame, { getFrameFootprint } from './AvatarFrame';
 
 const AVATAR_SIZE = 90;
-const AVATAR_SLOT = 108; // espace réservé à l'avatar (avatarWrap)
+// Empreinte max tolérée avant de réduire le cadre. Volontairement plus grande
+// que l'espace réservé (avatarWrap, 108×108) : le contenu peut légèrement
+// déborder de cette réserve sans jamais toucher le nom en dessous (marge
+// avatarWrap.marginBottom), et la plupart des formes (jusqu'à Divin/Couronne)
+// rentrent déjà sous ce seuil sans la moindre réduction. Seules les formes
+// les plus extrêmes (Ailes, Croc de Dragon) sont légèrement réduites —
+// beaucoup moins qu'avec un seuil calé strictement sur 108, qui les faisait
+// paraître minuscules.
+const MAX_FRAME_FOOTPRINT = 132;
 
 export default function HeroLevelCard({
   name = 'Athlète',
@@ -21,7 +27,6 @@ export default function HeroLevelCard({
   profileTheme = null,  // PROFILE_THEMES entry — overrides visual rank when set
   titleLabel = null,    // Titre équipé (Section X) — libellé résolu côté appelant
   titleColor = Colors.textMuted, // Couleur de rareté du titre équipé
-  titleId = null,       // Identifiant du titre (choix de son icône)
 }) {
   const { level, currentInLevel, neededForNext, progress } = useMemo(
     () => xpToLevel(totalXP),
@@ -41,20 +46,13 @@ export default function HeroLevelCard({
   }, [profileTheme, realRank]);
 
   const pct = Math.max(0, Math.min(1, progress || 0));
-  const remainingXP = Math.max(0, neededForNext - currentInLevel);
-  const reducedMotion = useReducedMotion();
 
-  // L'avatar garde toujours sa taille : on réserve plutôt la place des
-  // ornements qui dépassent (couronne, rayons…) au-dessus et en dessous.
-  const frameSpace = useMemo(() => {
-    const { R, top, bottom } = getFrameBleed(shapeId, colorId, AVATAR_SIZE);
-    const overTop = Math.max(0, R + top - AVATAR_SLOT / 2);
-    const overBottom = Math.max(0, R + bottom - AVATAR_SLOT / 2);
-    return {
-      // Le padding de la carte (22) absorbe déjà une partie du débord haut.
-      marginTop: Math.max(0, overTop - 14),
-      marginBottom: Math.max(22, overBottom + 12),
-    };
+  // Réduit proportionnellement les cadres dont l'empreinte réelle dépasse
+  // l'espace réservé sur la carte, plutôt que de laisser déborder.
+  const frameScale = useMemo(() => {
+    const { totalW, totalH } = getFrameFootprint(shapeId, colorId, AVATAR_SIZE);
+    const maxDim = Math.max(totalW, totalH);
+    return maxDim > MAX_FRAME_FOOTPRINT ? MAX_FRAME_FOOTPRINT / maxDim : 1;
   }, [shapeId, colorId]);
 
   const hasGlow     = profileTheme && profileTheme.id !== 'auto' ? profileTheme.hasGlow    : level >= 71;
@@ -66,10 +64,10 @@ export default function HeroLevelCard({
   const hasShimmer = realRank.shimmer;
   const isGod      = profileTheme && profileTheme.id !== 'auto' ? profileTheme.bgVariant === 'god' : level >= 200;
 
-  // Shimmer pulse pour Légende / Athly God (coupé si "Réduire les animations")
-  const shimmerAnim = useRef(new Animated.Value(1)).current;
+  // Shimmer pulse pour Légende / Athly God
+  const shimmerAnim = useRef(new Animated.Value(0.4)).current;
   useEffect(() => {
-    if (!hasShimmer || reducedMotion) { shimmerAnim.setValue(1); return undefined; }
+    if (!hasShimmer) return undefined;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(shimmerAnim, { toValue: 1, duration: 900, useNativeDriver: true }),
@@ -78,7 +76,7 @@ export default function HeroLevelCard({
     );
     loop.start();
     return () => loop.stop();
-  }, [hasShimmer, reducedMotion, shimmerAnim]);
+  }, [hasShimmer, shimmerAnim]);
 
   const cardStyle = [
     styles.card,
@@ -106,7 +104,7 @@ export default function HeroLevelCard({
     <View style={cardStyle}>
 
       {/* ── Avatar ── */}
-      <View style={[styles.avatarWrap, frameSpace]}>
+      <View style={styles.avatarWrap}>
         {/* glowHalo only when no frame — the SVG frame provides its own glow ring */}
         {hasGlow && !hasFrame && (
           <View style={[styles.glowHalo, { backgroundColor: rank.glowColor || rank.color }]} />
@@ -116,20 +114,25 @@ export default function HeroLevelCard({
           The children View is kept as fallback for colorId='none' (no-frame case)
           where avatarStyle carries the neon-ring border and glow shadow.
         */}
-        <AvatarFrame shapeId={shapeId} colorId={colorId} size={AVATAR_SIZE} userInitial={(initial || 'U').slice(0, 1).toUpperCase()}>
-          <View style={avatarStyle}>
-            <Text style={styles.avatarText}>{(initial || 'U').slice(0, 1).toUpperCase()}</Text>
-          </View>
-        </AvatarFrame>
+        <View style={{ transform: [{ scale: frameScale }] }}>
+          <AvatarFrame shapeId={shapeId} colorId={colorId} size={AVATAR_SIZE} userInitial={(initial || 'U').slice(0, 1).toUpperCase()}>
+            <View style={avatarStyle}>
+              <Text style={styles.avatarText}>{(initial || 'U').slice(0, 1).toUpperCase()}</Text>
+            </View>
+          </AvatarFrame>
+        </View>
+        <View style={[styles.levelChip, { backgroundColor: rank.color }]}>
+          <Text style={styles.levelChipText}>{level}</Text>
+        </View>
       </View>
 
       {/* ── Nom + badge shimmer ── */}
       <View style={styles.nameRow}>
         <Text style={styles.name} numberOfLines={1}>{name || 'Athlète'}</Text>
         {hasShimmer && (
-          <Animated.View style={[styles.shimmerBadge, { opacity: shimmerAnim }]}>
-            <Ionicons name="sparkles" size={16} color={rank.color} />
-          </Animated.View>
+          <Animated.Text style={[styles.shimmerBadge, { color: rank.color, opacity: shimmerAnim }]}>
+            {' '}✦
+          </Animated.Text>
         )}
       </View>
 
@@ -139,7 +142,7 @@ export default function HeroLevelCard({
           styles.titleBadge,
           { backgroundColor: `${titleColor}1F`, borderColor: `${titleColor}70`, shadowColor: titleColor },
         ]}>
-          <Ionicons name={titleIcon(titleId)} size={12} color={titleColor} style={{ marginRight: 5 }} />
+          <Ionicons name="sparkles" size={10} color={titleColor} style={{ marginRight: 4 }} />
           <Text style={[styles.titleBadgeText, { color: titleColor }]} numberOfLines={1}>{titleLabel}</Text>
         </View>
       )}
@@ -148,8 +151,8 @@ export default function HeroLevelCard({
       <Text style={[styles.rankName, { color: rank.color }]}>{rank.name}</Text>
 
       {/* ── Niveau central ── */}
-      <View style={styles.levelBlock} accessible accessibilityLabel={`Niveau ${level}`}>
-        <Text style={styles.levelLabel}>Niveau</Text>
+      <View style={styles.levelBlock}>
+        <Text style={styles.levelLabel}>NIVEAU</Text>
         <Text style={[
           styles.levelNumber,
           { color: hasGlow ? rank.color : Colors.textPrimary },
@@ -160,13 +163,7 @@ export default function HeroLevelCard({
       </View>
 
       {/* ── Barre de progression ── */}
-      <View
-        style={styles.barTrack}
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel="Progression vers le niveau suivant"
-        accessibilityValue={{ min: 0, max: neededForNext, now: currentInLevel }}
-      >
+      <View style={styles.barTrack}>
         <View style={[
           styles.barFill,
           { width: `${pct * 100}%`, backgroundColor: rank.color },
@@ -179,17 +176,10 @@ export default function HeroLevelCard({
         ]} />
       </View>
       <View style={styles.xpRow}>
-        {level < 200 ? (
-          <>
-            <Text style={styles.xpCurrent}>
-              {currentInLevel.toLocaleString('fr-FR')}
-              <Text style={styles.xpOf}> / {neededForNext.toLocaleString('fr-FR')} XP</Text>
-            </Text>
-            <Text style={styles.xpNext}>{remainingXP.toLocaleString('fr-FR')} XP avant le niveau {level + 1}</Text>
-          </>
-        ) : (
-          <Text style={[styles.xpNext, { color: rank.color }]}>Niveau maximum atteint</Text>
-        )}
+        <Text style={styles.xpCurrent}>{currentInLevel.toLocaleString('fr-FR')} XP</Text>
+        {level < 200
+          ? <Text style={styles.xpNext}>{neededForNext.toLocaleString('fr-FR')} pour Niv.{level + 1}</Text>
+          : <Text style={[styles.xpNext, { color: rank.color }]}>NIVEAU MAXIMUM</Text>}
       </View>
 
       <View style={styles.divider} />
@@ -209,7 +199,7 @@ export default function HeroLevelCard({
 function Stat({ icon, label, value, color }) {
   return (
     <View style={styles.stat}>
-      <Ionicons name={icon} size={14} color={color} accessibilityElementsHidden importantForAccessibility="no" />
+      <Ionicons name={icon} size={14} color={color} />
       <Text style={styles.statValue} numberOfLines={1}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
@@ -232,7 +222,10 @@ const styles = StyleSheet.create({
     height: 108,
     alignItems: 'center',
     justifyContent: 'center',
-    // Ajustée dynamiquement (frameSpace) selon le débord des ornements.
+    // Un peu plus que l'ancienne valeur (14) : les cadres les plus ornés
+    // peuvent légèrement dépasser de la réserve 108×108 (voir
+    // MAX_FRAME_FOOTPRINT) — cette marge absorbe ce débord sans jamais
+    // toucher le nom affiché juste en dessous.
     marginBottom: 22,
   },
   glowHalo: {
@@ -257,6 +250,25 @@ const styles = StyleSheet.create({
     fontSize: 36,
     fontWeight: '800',
   },
+  levelChip: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    minWidth: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: Colors.secondaryAccent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#0D0D16',
+    paddingHorizontal: 6,
+  },
+  levelChipText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '900',
+  },
 
   // ── Nom ──────────────────────────────────────────────────────────────────────
   nameRow: {
@@ -269,7 +281,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   shimmerBadge: {
-    marginLeft: 6,
+    fontSize: 20,
+    fontWeight: '900',
   },
   titleBadge: {
     flexDirection: 'row',
@@ -287,14 +300,14 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   titleBadgeText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
 
   // ── Rang ──────────────────────────────────────────────────────────────────────
   rankName: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 2.2,
     textTransform: 'uppercase',
@@ -310,8 +323,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   levelLabel: {
-    color: Colors.textSecondary,
-    fontSize: 11,
+    color: Colors.textMuted,
+    fontSize: 10,
     fontWeight: '800',
     letterSpacing: 2.8,
     textTransform: 'uppercase',
@@ -345,19 +358,13 @@ const styles = StyleSheet.create({
   },
   xpCurrent: {
     color: Colors.textPrimary,
-    fontSize: 13,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  xpOf: {
-    color: Colors.textSecondary,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
   },
   xpNext: {
-    color: Colors.textSecondary,
-    fontSize: 13,
+    color: Colors.textMuted,
+    fontSize: 11,
     fontWeight: '500',
-    fontVariant: ['tabular-nums'],
   },
 
   // ── Séparateur ───────────────────────────────────────────────────────────────
@@ -381,14 +388,13 @@ const styles = StyleSheet.create({
   },
   statValue: {
     color: Colors.textPrimary,
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '800',
     marginTop: 4,
-    fontVariant: ['tabular-nums'],
   },
   statLabel: {
-    color: Colors.textSecondary,
-    fontSize: 12,
+    color: Colors.textMuted,
+    fontSize: 10,
     marginTop: 2,
     textAlign: 'center',
     letterSpacing: 0.3,

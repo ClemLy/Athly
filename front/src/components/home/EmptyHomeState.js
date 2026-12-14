@@ -26,7 +26,7 @@ export default function EmptyHomeState({ onStart, onBrowseTemplates }) {
         <Text style={styles.subtitle}>
           Lance ta première séance pour débloquer ton tableau de bord.
         </Text>
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
           style={styles.cta}
           onPress={onStart}
           activeOpacity={0.85}
@@ -52,7 +52,7 @@ export default function EmptyHomeState({ onStart, onBrowseTemplates }) {
       </View>
 
       {onBrowseTemplates ? (
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
           style={styles.secondaryLink}
           onPress={onBrowseTemplates}
           activeOpacity={0.85}
