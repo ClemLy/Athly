@@ -17,3 +17,9 @@ J'ai relu le code pour lister ce qui manque à l'application : 3 anomalies (#79 
 Les jalons sont fixés au 14/02 (M0), 30/04 (M1), 30/06 (M2) et 13/08/2027 (M3), suivis dans #87.
 
 Preuves : [issues](https://github.com/ClemLy/Athly/issues), [jalons](https://github.com/ClemLy/Athly/milestones), [#87](https://github.com/ClemLy/Athly/issues/87).
+
+## 2026-12-14 : périmètre du planning (#87)
+
+J'ai sorti #77, #79, #82, #83 et #85 du planning et réduit #76 à un test de fumée. L'échéance de M2 est fixée au 07/07/2027.
+
+Preuves : [#87](https://github.com/ClemLy/Athly/issues/87), [#76](https://github.com/ClemLy/Athly/issues/76), [jalons](https://github.com/ClemLy/Athly/milestones).
