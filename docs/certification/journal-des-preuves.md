@@ -46,6 +46,21 @@ Vérifications en local :
 - `actionlint .github/workflows/ci.yml` : aucune erreur
 - `npm test` : front 250 sur 250, back 536 sur 536 au second passage. Au premier, un test a dépassé le délai de 30 s (#88)
 
-Reste à vérifier sur GitHub : l'exécution de la CI après le push et l'exécution planifiée depuis `main`.
+La CI passe sur `develop` après la fusion ([exécution](https://github.com/ClemLy/Athly/actions/runs/49311982973)). Reste à vérifier : l'exécution planifiée depuis `main`.
 
 Preuve : [#56](https://github.com/ClemLy/Athly/issues/56).
+
+## 2026-12-14 : configuration de Dependabot (#58)
+
+J'ai ajouté `.github/dependabot.yml` : npm pour `back/` et `front/`, actions GitHub, chaque lundi à 08h00 UTC, PR vers `develop`. Les mises à jour mineures et les correctifs sont groupés par dossier, les majeures restent séparées, 5 PR ouvertes au maximum. Pour Expo, React, React Native et les paquets dont le SDK Expo fixe la version, seuls les correctifs sont proposés.
+
+Vérifications en local :
+
+- validation avec le schéma `https://json.schemastore.org/dependabot-2.0.json` (bibliothèque Python `jsonschema`) : aucune erreur
+- `gh label list` : les étiquettes du fichier existent
+- `npx expo install --check` dans `front/` : dépendances à jour. Liste des paquets ignorés établie d'après `expo/bundledNativeModules.json`
+- `npm test` : front 250 sur 250, back 536 sur 536 au dernier passage. Des passages précédents en local ont échoué (délais dépassés, deux arrêts de Node), suivi dans #88. La CI de `develop` passe la suite ([exécution](https://github.com/ClemLy/Athly/actions/runs/49311982973))
+
+Reste à vérifier sur GitHub : Dependabot ne lit ce fichier que sur `main`. Aucune PR n'a encore été ouverte.
+
+Preuve : [#58](https://github.com/ClemLy/Athly/issues/58).
