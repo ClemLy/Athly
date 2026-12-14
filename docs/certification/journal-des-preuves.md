@@ -33,3 +33,19 @@ J'ai mis à jour les dépendances du back et du front, et adapté la préparatio
 Tests (`npm test`) : back 536 sur 536 sous Node 24 et Node 20, front 250 sur 250. Lint du back et build de la PWA sans erreur. La CI reste à vérifier après le push.
 
 Preuve : [#57](https://github.com/ClemLy/Athly/issues/57).
+
+## 2026-12-14 : audit des dépendances dans la CI (#56)
+
+Sur `develop`, l'étape d'audit passe dans les deux jobs depuis la mise à jour de #57 (`gh run view 49303016710`).
+
+J'ai aligné le front sur le seuil du back (`high`), planifié l'audit chaque lundi et fait tourner les deux jobs quand `ci.yml` change.
+
+Vérifications en local :
+
+- `npx npm@10 audit --omit=dev --audit-level=high` : code 0 dans le back et le front
+- `actionlint .github/workflows/ci.yml` : aucune erreur
+- `npm test` : front 250 sur 250, back 536 sur 536 au second passage. Au premier, un test a dépassé le délai de 30 s (#88)
+
+Reste à vérifier sur GitHub : l'exécution de la CI après le push et l'exécution planifiée depuis `main`.
+
+Preuve : [#56](https://github.com/ClemLy/Athly/issues/56).
