@@ -10,3 +10,10 @@ Preuves :
 - [Jalons](https://github.com/ClemLy/Athly/milestones) : `gh api repos/ClemLy/Athly/milestones`
 - [Étiquettes](https://github.com/ClemLy/Athly/labels) : `gh label list`
 - [Projet](https://github.com/users/ClemLy/projects/1) : `gh project view 1 --owner ClemLy`
+
+## 2026-12-14 : backlog des fonctionnalités et planning (#79 à #88)
+
+J'ai relu le code pour lister ce qui manque à l'application : 3 anomalies (#79 à #81), 5 évolutions (#82 à #86) et 11 idées à valider avec les utilisateurs référents.
+Les jalons sont fixés au 14/02 (M0), 30/04 (M1), 30/06 (M2) et 13/08/2027 (M3), suivis dans #87.
+
+Preuves : [issues](https://github.com/ClemLy/Athly/issues), [jalons](https://github.com/ClemLy/Athly/milestones), [#87](https://github.com/ClemLy/Athly/issues/87).
