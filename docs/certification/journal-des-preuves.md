@@ -116,11 +116,27 @@ J'ai ajouté à `neutraliser-staging.js` une étape facultative qui fixe un mot 
 
 Essais sur le serveur local 8.0.40 avec des données fictives : le hash enregistré vérifie le mot de passe de test, la base source reste inchangée, un mot de passe de moins de 8 caractères est refusé. L'index est recréé sur `athly_staging` et sur une base nommée explicitement, rien ne change au second passage, `athly`, `test` et une URI qui ne correspond pas à la base demandée sont refusées, des codes en double bloquent la recréation.
 
-J'ai écrit le squelette du [cahier de recettes](../recette/cahier-de-recettes.md) : 28 cas, aucun joué.
+J'ai écrit le squelette du [cahier de recettes](../recette/cahier-de-recettes.md) : 32 cas, aucun joué.
 
 Prévu, non fait : la restauration et les contrôles sur la base de répétition.
 
 
 ## 2026-12-15 : premiers cas du cahier de recettes sur la répétition (#71)
 
-J'ai joué sur l'environnement de répétition (commit cf4fc14, base restaurée de la sauvegarde du jour) la connexion avec un compte existant, l'affichage de l'accueil, des séances, des stats, du social et du profil, et j'ai vérifié que le site n'appelle que l'API de répétition. 7 cas, 6 OK et 1 anomalie, renseignés dans le [cahier de recettes](../recette/cahier-de-recettes.md). L'anomalie : « Récents » affiche une entrée au libellé `[DEBUG:XP]`, issue [#114](https://github.com/ClemLy/Athly/issues/114). Les 27 autres cas ne sont pas joués. Aucune capture n'est jointe à ces 7 cas.
+J'ai joué sur l'environnement de répétition (commit cf4fc14, base restaurée de la sauvegarde du jour) la connexion avec un compte existant, l'affichage de l'accueil, des séances, des stats, du social et du profil, et j'ai vérifié que le site n'appelle que l'API de répétition. 7 cas, 6 OK et 1 anomalie, renseignés dans le [cahier de recettes](../recette/cahier-de-recettes.md). L'anomalie : « Récents » affiche une entrée au libellé `[DEBUG:XP]`, issue [#114](https://github.com/ClemLy/Athly/issues/114). Les 31 autres cas ne sont pas joués. Aucune capture n'est jointe à ces 7 cas.
+
+## 2026-12-15 : parcours de séance sur la répétition (#71)
+
+J'ai joué sur l'environnement de répétition (commit 1fa71fc, base restaurée de la sauvegarde du jour) une séance Jambes : 2 séries de squat à 60 kg x 10, fin à moins de 5 minutes (l'application prévient qu'aucune XP ni série ne sera comptée), puis fin à 5 min 23 s (+508 XP, dont 500 de la quête Forgeron, niveau supérieur atteint). La quête Titan de l'Acier ne se déclenche pas à 1,2 t, le record de squat à 60 kg s'affiche, et après un rechargement complet l'XP est cohérente avec celle d'avant. Le compte reste connecté après rechargement ; la séance en cours après rechargement n'est pas testée. Pour SEA-02, l'XP après coup n'est pas vérifiée.
+
+8 cas joués, 7 OK et 1 anomalie, renseignés dans le [cahier de recettes](../recette/cahier-de-recettes.md) (SEA-02, SEA-04, XP-01, QUE-01, REC-01, PER-01, PER-02, AFF-06). Anomalie : sur l'écran de fin, le compteur affiche « +0 XP » avant de monter à « +508 », issue [#116](https://github.com/ClemLy/Athly/issues/116). J'ai ajouté au cahier quatre cas : connexion avec un email sans compte (CON-05), route protégée sans jeton (CON-06) et avec jeton invalide (CON-07), fermeture des 14 routes de test (ROU-02, #60). Aucune capture n'est jointe.
+
+## 2026-12-15 : connexion, jetons et routes de test sur la répétition (#71, #60)
+
+J'ai joué sur l'environnement de répétition (commit 1fa71fc) : un email sans compte renvoie 401 `INVALID_CREDENTIALS` (CON-05), une route protégée renvoie 401 sans jeton (CON-06) et avec un jeton invalide (CON-07, code d'erreur exact non relevé), un email mal formé renvoie 400 `VALIDATION_ERROR` (CON-08, cas ajouté). Les routes de test répondent 404 sur la répétition (ROU-01).
+
+ROU-02 est partiel : les 14 routes POST sous `/api/debug` répondent 404 `NOT_FOUND` sans jeton. Le test avec un jeton valide n'est pas fait.
+
+Non testé : la production. ROU-01 et ROU-02 ne disent rien de l'API de production.
+
+6 cas joués, 5 OK et 1 partiel. Le cahier compte 49 cas : 18 OK, 1 partiel, 2 anomalies, 28 non joués (comptage par script des lignes du tableau).

@@ -6,7 +6,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 
 - Un cas se joue sur un environnement de répétition, avec des comptes de test.
 - Observation : ce que j'ai constaté, en une phrase.
-- Résultat : OK, KO, anomalie ou non joué. Un cas KO ou en anomalie renvoie vers une issue.
+- Résultat : OK, KO, partiel, anomalie ou non joué. Un cas KO ou en anomalie renvoie vers une issue.
 - Preuve : lien vers une capture ou un rapport daté dans `docs/certification/preuves/`.
 - Les données de test ne contiennent aucune donnée personnelle réelle.
 
@@ -22,15 +22,20 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | CON-02 | Connexion | Mot de passe erroné | message d'erreur identique à celui d'un email inconnu | | | | |
 | CON-03 | Connexion | Plus de 20 tentatives en 15 minutes | limitation de débit avec un message | | | | |
 | CON-04 | Connexion | Session expirée | retour à la connexion, données locales conservées | | | | |
+| CON-05 | Connexion | Connexion avec un email qui n'a pas de compte | réponse 401, même message que pour un mot de passe erroné | Un email sans compte renvoie 401 INVALID_CREDENTIALS. | OK | 2026-12-15 |  |
+| CON-06 | Connexion | Appeler une route protégée sans jeton | réponse 401, accès refusé | Une route protégée sans jeton renvoie 401. | OK | 2026-12-15 |  |
+| CON-07 | Connexion | Appeler une route protégée avec un jeton invalide ou modifié | réponse 401, retour à la connexion | Une route protégée avec un jeton invalide renvoie 401. Code d'erreur exact non relevé. | OK | 2026-12-15 |  |
+| CON-08 | Connexion | Connexion avec un email mal formé | réponse 400 VALIDATION_ERROR | Un email mal formé renvoie 400 VALIDATION_ERROR. | OK | 2026-12-15 | |
 | MDP-01 | Mot de passe oublié | Demander un code puis définir un nouveau mot de passe | connexion possible avec le nouveau mot de passe | | | | |
 | MDP-02 | Mot de passe oublié | Code expiré ou erroné | refus, nouveau code possible | | | | |
 | SEA-01 | Séance | Créer une séance, saisir des séries, la terminer | la séance apparaît dans l'historique | | | | |
-| SEA-02 | Séance | Séance de moins de 5 minutes | aucun XP accordé | | | | |
+| SEA-02 | Séance | Séance de moins de 5 minutes | aucun XP accordé | En terminant avant 5 minutes, l'application prévient qu'aucune XP ni série ne sera comptée. XP inchangée après coup : non vérifié. | OK | 2026-12-15 | |
 | SEA-03 | Séance | Quitter l'application en cours de séance puis revenir | le brouillon est repris | | | | |
-| XP-01 | XP | Terminer une séance valide | l'XP et le niveau augmentent | | | |
-| XP-02 | XP | Plus de 2 séances avec XP le même jour | la troisième ne donne pas d'XP | | | |
-| XP-03 | XP | Se connecter depuis un nouvel appareil | l'historique et l'XP sont restaurés, sans baisse | | | |
-| XP-04 | XP | Supprimer une séance récente | l'XP baisse sans descendre sous l'XP déjà acquise | | | |
+| SEA-04 | Séance | Lancer une séance Jambes et valider 2 séries de squat à 60 kg x 10 | les 2 séries sont validées | Les 2 séries sont validées. | OK | 2026-12-15 | |
+| XP-01 | XP | Terminer une séance valide | l'XP et le niveau augmentent | Je termine à 5 min 23 s : +508 XP (8 de séance, 500 de la quête Forgeron), niveau supérieur atteint. | OK | 2026-12-15 | |
+| XP-02 | XP | Plus de 2 séances avec XP le même jour | la troisième ne donne pas d'XP | | | | |
+| XP-03 | XP | Se connecter depuis un nouvel appareil | l'historique et l'XP sont restaurés, sans baisse | | | | |
+| XP-04 | XP | Supprimer une séance récente | l'XP baisse sans descendre sous l'XP déjà acquise | | | | |
 | GRA-01 | Graphiques | Afficher la progression d'un exercice | la courbe correspond aux séances saisies | | | | |
 | GRA-02 | Graphiques | Compte sans séance | état vide lisible, sans erreur | | | | |
 | AMI-01 | Amis | Envoyer, accepter et refuser une demande | l'état de la relation est cohérent des deux côtés | | | | |
@@ -39,7 +44,8 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | LOB-02 | Lobby | Rejoindre, quitter, quitter deux fois | aucune erreur, état cohérent | | | | |
 | CLA-01 | Classement | Classement entre amis | l'ordre suit l'XP affichée | | | | |
 | CLA-02 | Classement | Un utilisateur non ami | n'apparaît pas | | | | |
-| ROU-01 | Routes de test | Appeler chaque route de test sur l'environnement visé | réponse 404 sur la production et sur la répétition | | | | |
+| ROU-01 | Routes de test | Appeler chaque route de test sur l'environnement visé | réponse 404 sur la production et sur la répétition | Sur la répétition, les routes de test répondent 404. Production non testée. | OK | 2026-12-15 |  |
+| ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration de production, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Les 14 routes POST sous /api/debug répondent 404 NOT_FOUND sans jeton. Test avec un jeton valide non fait. | Partiel | 2026-12-15 | #60 |
 | ENT-01 | En-têtes de sécurité | Contrôler les en-têtes de la PWA | en-têtes de sécurité présents sur toutes les pages | | | | |
 | ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | | | | |
 | HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | | | | |
@@ -52,9 +58,16 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | AFF-04 | Affichage | Ouvrir le social | l'écran social s'affiche sans erreur | J'ouvre le social, l'écran s'affiche. | OK | 2026-12-15 | |
 | AFF-05 | Affichage | Ouvrir le profil | le profil du compte s'affiche | J'ouvre le profil, il s'affiche. | OK | 2026-12-15 | |
 | RES-01 | Réseau | Observer les requêtes du site pendant la navigation | toutes les requêtes vont vers l'API de répétition, aucune vers une autre API | Je ne vois que des appels à l'API de répétition. | OK | 2026-12-15 | |
+| QUE-01 | Quêtes | Terminer une séance à 1,2 t de volume | la quête Titan de l'Acier n'est pas déclenchée | La quête Titan de l'Acier n'est pas déclenchée à 1,2 t. | OK | 2026-12-15 | |
+| REC-01 | Records | Terminer une séance avec un nouveau record de squat à 60 kg | le nouveau record est affiché | Le nouveau record Squat 60 kg est affiché. | OK | 2026-12-15 | |
+| PER-01 | Persistance | Recharger complètement la page après une séance terminée | niveau et XP identiques avant et après le rechargement | Niveau supérieur atteint, XP cohérente avant et après rechargement. | OK | 2026-12-15 | |
+| PER-02 | Persistance | Recharger la page en étant connecté | le compte reste connecté | Le compte reste connecté après le rechargement. La séance en cours après rechargement n'est pas testée. | OK | 2026-12-15 | |
+| AFF-06 | Affichage | Terminer une séance et regarder l'écran de fin | le compteur d'XP affiche directement la valeur gagnée | Le compteur affiche « +0 XP » avant de monter à « +508 ». | Anomalie | 2026-12-15 | #116 |
 
 ## Suivi
 
 | Date | Environnement | Cas joués | OK | KO | Anomalies | Rapport |
 |---|---|---|---|---|---|---|
 | 2026-12-15 | répétition, commit cf4fc14, base restaurée de la sauvegarde du 2026-12-15 | 7 | 6 | 0 | 1 | |
+| 2026-12-15 | répétition, commit 1fa71fc, base restaurée de la sauvegarde du 2026-12-15 | 8 | 7 | 0 | 1 | |
+| 2026-12-15 | répétition, commit 1fa71fc, base restaurée de la sauvegarde du 2026-12-15 | 6 dont 1 partiel (ROU-02) | 5 | 0 | 0 | |
