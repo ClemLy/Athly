@@ -172,3 +172,15 @@ J'ai joué XP-03 sur l'environnement de répétition (pointe de develop 31c9a89)
 Ce résultat confirme que la baisse de 3 XP de XP-04 est enregistrée côté serveur.
 
 Le cahier compte 51 cas : 23 OK, 1 partiel (XP-04), 2 anomalies, 25 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : classement sur la répétition (#71)
+
+J'ai joué deux cas sur l'environnement de répétition (pointe de develop 31c9a89), tous deux partiels.
+
+CLA-01 : le classement entre amis de la semaine s'affiche avec l'utilisateur et ses amis, classé par XP. Le montant d'XP de la semaine de l'utilisateur est à vérifier : il ne correspond pas aux séances du jour.
+
+CLA-02 : un compte avec une demande d'ami en attente n'apparaît pas dans le classement. Les autres cas de non-amis ne sont pas testés.
+
+AMI-01 n'est pas joué : les amis actuels viennent de l'outil de debug, le parcours réel demande un second compte de test.
+
+Le cahier compte 51 cas : 23 OK, 3 partiels (XP-04, CLA-01, CLA-02), 2 anomalies, 23 non joués (comptage par script des lignes du tableau).

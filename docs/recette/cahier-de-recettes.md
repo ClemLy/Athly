@@ -39,12 +39,12 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | XP-04 | XP | Supprimer une séance récente | l'XP baisse sans descendre sous l'XP déjà acquise | Supprimer la séance du jour sans XP laisse l'XP inchangée. Supprimer la séance du jour avec 3 XP baisse l'XP d'exactement 3, le niveau reste le même, et cette baisse est enregistrée côté serveur (confirmé par XP-03). Le nombre de séances baisse de 1 à chaque suppression. Le plancher n'est pas en jeu pour ce compte : « sans descendre sous l'XP déjà acquise » reste à démontrer avec `plancher-xp.js` sur une copie. | Partiel | 2026-12-15 |  |
 | GRA-01 | Graphiques | Afficher la progression d'un exercice | la courbe correspond aux séances saisies | | | | |
 | GRA-02 | Graphiques | Compte sans séance | état vide lisible, sans erreur | | | | |
-| AMI-01 | Amis | Envoyer, accepter et refuser une demande | l'état de la relation est cohérent des deux côtés | | | | |
+| AMI-01 | Amis | Envoyer, accepter et refuser une demande | l'état de la relation est cohérent des deux côtés | Non joué : les amis actuels viennent de l'outil de debug, le parcours réel demande un second compte de test. | non joué |  |  |
 | AMI-02 | Amis | Retirer un ami | il disparaît des deux listes | | | | |
 | LOB-01 | Lobby | Créer un salon et inviter un ami | l'ami voit l'invitation | | | | |
 | LOB-02 | Lobby | Rejoindre, quitter, quitter deux fois | aucune erreur, état cohérent | | | | |
-| CLA-01 | Classement | Classement entre amis | l'ordre suit l'XP affichée | | | | |
-| CLA-02 | Classement | Un utilisateur non ami | n'apparaît pas | | | | |
+| CLA-01 | Classement | Classement entre amis | l'ordre suit l'XP affichée | Le classement entre amis de la semaine s'affiche avec l'utilisateur et ses amis, classé par XP. Le montant d'XP de la semaine de l'utilisateur est à vérifier : il ne correspond pas aux séances du jour. | Partiel | 2026-12-15 |  |
+| CLA-02 | Classement | Un utilisateur non ami | n'apparaît pas | Un compte avec une demande d'ami en attente n'apparaît pas dans le classement. Les autres cas de non-amis ne sont pas testés. | Partiel | 2026-12-15 |  |
 | ROU-01 | Routes de test | Appeler chaque route de test sur l'environnement visé | réponse 404 sur la production et sur la répétition | Sur la répétition, les routes de test répondent 404. Production non testée. | OK | 2026-12-15 |  |
 | ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration de production, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Les 14 routes POST sous /api/debug répondent 404 NOT_FOUND sans jeton et avec un jeton valide. Production non testée. | OK | 2026-12-15 | #60 |
 | ENT-01 | En-têtes de sécurité | Contrôler les en-têtes de la PWA | en-têtes de sécurité présents sur toutes les pages | | | | |
@@ -77,3 +77,4 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | 2026-12-15 | répétition, commit f9355e9, base restaurée de la sauvegarde du 2026-12-15 | 1 | 1 | 0 | 0 | |
 | 2026-12-15 | répétition, base restaurée de la sauvegarde du 2026-12-15 | 1 dont 1 partiel (XP-04) | 0 | 0 | 0 | |
 | 2026-12-15 | répétition, pointe de develop 31c9a89, base restaurée de la sauvegarde du 2026-12-15 | 1 | 1 | 0 | 0 | |
+| 2026-12-15 | répétition, pointe de develop 31c9a89, base restaurée de la sauvegarde du 2026-12-15 | 2 dont 2 partiels (CLA-01, CLA-02) | 0 | 0 | 0 | |
