@@ -77,3 +77,13 @@ Le test montre que la synchronisation peut faire baisser l'XP, et que le calcul 
 
 Reste à faire : la sauvegarde de production et l'essai de restauration avec cette archive.
 
+## 2026-12-15 : XP à la synchronisation (#109)
+
+J'ai corrigé le calcul de `xpFloor` (seul le dernier ajout du serveur est retranché) et l'XP du compte vaut maintenant le maximum entre la somme de l'historique et `xpFloor`, avant le plafond d'ancienneté. J'ai supprimé le seuil de 200 XP et 2 % sur l'entrée de complément de l'application. La décision 0001 est acceptée.
+
+Tests : back 543 sur 543, front 252 sur 252, lint du back sans erreur. Six tests ajoutés au back (historique complet, partiel, dernière séance comptée deux fois, nouvel appareil, suppression d'une séance récente et d'une ancienne), plus un test du plafond et un test front sur l'entrée de complément. Trois tests existants changent de valeur.
+
+Prévu, non fait : réparation des `xpFloor` déjà enregistrés (scripts de simulation écrits, jamais lancés sur des données réelles).
+
+Preuve : [rapport](preuves/2026-12-15-plancher-xp.md), [#109](https://github.com/ClemLy/Athly/issues/109).
+
