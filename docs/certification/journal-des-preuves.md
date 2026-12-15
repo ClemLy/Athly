@@ -150,3 +150,9 @@ J'ai ajouté et joué deux cas : déconnexion puis reconnexion (CON-09) et régl
 Non testé : l'API de production. Je lancerai moi-même la commande de vérification, elle n'a pas encore été exécutée. #60 reste ouverte pour cette raison.
 
 Le cahier compte 51 cas : 21 OK, 2 anomalies, 28 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : limite d'XP du jour sur la répétition (#71)
+
+J'ai joué XP-02 sur l'environnement de répétition (commit f9355e9) : avec trois séances de plus de 5 minutes le même jour, les deux premières donnent de l'XP et la troisième affiche +0 XP avec le message de limite du jour. L'XP et le niveau sont identiques après rechargement. Le cas est OK.
+
+Le cahier compte 51 cas : 22 OK, 2 anomalies, 27 non joués (comptage par script des lignes du tableau).
