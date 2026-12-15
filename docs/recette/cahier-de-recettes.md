@@ -65,6 +65,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | PER-02 | Persistance | Recharger la page en étant connecté | le compte reste connecté | Le compte reste connecté après le rechargement. La séance en cours après rechargement n'est pas testée. | OK | 2026-12-15 | |
 | AFF-06 | Affichage | Terminer une séance et regarder l'écran de fin | le compteur d'XP affiche directement la valeur gagnée | Le compteur affiche « +0 XP » avant de monter à « +508 ». | Anomalie | 2026-12-15 | #116 |
 | AFF-07 | Affichage | Ouvrir les réglages sur la répétition | les réglages n'affichent aucun outil de debug | Les réglages n'affichent aucun outil de debug. | OK | 2026-12-15 | |
+| AFF-08 | Affichage | Rejouer AFF-01 après la correction de #114 | « Récents » n'affiche aucune entrée de test | | non joué | | #114 |
 
 ## Suivi
 

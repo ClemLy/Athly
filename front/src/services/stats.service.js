@@ -1,4 +1,5 @@
 import { createCloudCollection } from './cloudCollection';
+import { isDebugLog, withoutDebugLogs } from '../utils/debugLogs';
 import * as bigStorage from '../utils/bigStorage';
 import { bodyweightFactorFor, trackingFor } from '../data/exerciseCatalog';
 import { resolveMuscleGroup, normalizeId } from '../constants/exerciseFilters';
@@ -33,7 +34,8 @@ async function readAll() {
 
 // Historique sauvegardé dans le compte (voir cloudCollection.js) : chaque
 // écriture est répercutée sur le serveur, y compris les suppressions.
-export const logsCloud = createCloudCollection({ kind: 'logs', storageKey: STORAGE_KEY, sortKey: (l) => l.date });
+// Les entrées des outils de test restent sur l'appareil (voir utils/debugLogs.js).
+export const logsCloud = createCloudCollection({ kind: 'logs', storageKey: STORAGE_KEY, sortKey: (l) => l.date, localOnly: isDebugLog });
 
 async function writeAll(items) {
   await bigStorage.setJson(STORAGE_KEY, items);
@@ -656,6 +658,11 @@ export function totalCumulativeXP(logs) {
   return logs.reduce((acc, l) => acc + (Number(l.xpEarned) || 0), 0);
 }
 
+// Total envoyé au serveur : sans l'XP des entrées des outils de test.
+export function totalSyncableXP(logs) {
+  return totalCumulativeXP(withoutDebugLogs(logs));
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // Engagement & Récap (phase Polish)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -831,6 +838,7 @@ function makeDebugLog(xpEarned, dayOffset = 0, logName = '[DEBUG:XP]') {
     id: genId(),
     date: d.toISOString(),
     name: logName,
+    debug: true,
     exercises: [],
     totalVolume: 0,
     setsCompleted: 0,
@@ -921,6 +929,7 @@ function makeRepsDebugLog(dayOffset, reps) {
     id: genId(),
     date: d.toISOString(),
     name: '[DEBUG:REPS]',
+    debug: true,
     exercises: [{
       name: 'Simulation',
       isCompound: true,

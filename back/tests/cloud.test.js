@@ -157,6 +157,56 @@ describe('Cloud API — sauvegarde du compte', () => {
       expect(res.body.xp).toBe(120);
     });
 
+    describe('entrées des outils de test', () => {
+      const debugLog = (id, name, xp) => ({ ...log(id, xp), name });
+
+      it("une entrée envoyée par un ancien client n'est ni enregistrée ni comptée", async () => {
+        const res = await sync('logs', {
+          puts: [log('log-a', 120), debugLog('log-d1', '[DEBUG:XP]', 5000), debugLog('log-d2', '[DEBUG:SESSION]', 150)],
+        });
+        expect(res.statusCode).toBe(200);
+        expect(res.body.saved).toBe(1);
+        expect(res.body.ignored).toBe(2);
+        expect(await CloudItem.countDocuments({ clientId: { $in: ['log-d1', 'log-d2'] } })).toBe(0);
+        expect((await me()).xp).toBe(120);
+      });
+
+      it("le marqueur debug est reconnu même avec un autre libellé", async () => {
+        await sync('logs', { puts: [log('log-a', 120), { ...log('log-d3', 900), name: 'Séance', debug: true }] });
+        expect(await CloudItem.countDocuments({ clientId: 'log-d3' })).toBe(0);
+        expect((await me()).xp).toBe(120);
+      });
+
+      it("un libellé voisin n'est pas ignoré", async () => {
+        await sync('logs', { puts: [debugLog('log-e', '[DEBUG:AUTRE]', 200)] });
+        expect(await CloudItem.countDocuments({ clientId: 'log-e' })).toBe(1);
+        expect((await me()).xp).toBe(200);
+      });
+
+      it("une entrée déjà enregistrée ne compte pas dans l'XP et n'est pas renvoyée", async () => {
+        await CloudItem.create([
+          { user: (await me())._id, kind: 'logs', clientId: 'log-a', data: log('log-a', 120) },
+          { user: (await me())._id, kind: 'logs', clientId: 'log-d4', data: debugLog('log-d4', '[DEBUG:REPS]', 700) },
+        ]);
+        await sync('logs', { puts: [log('log-b', 80)] });
+        expect((await me()).xp).toBe(200);
+        const back = await list('logs');
+        expect(back.body.items.map((i) => i.id).sort()).toEqual(['log-a', 'log-b']);
+      });
+
+      it("le plancher d'XP reste appliqué", async () => {
+        await User.updateOne({ email: 'cloud@test.fr' }, { $set: { xp: 5000 } });
+        await sync('logs', { puts: [log('log-a', 100), debugLog('log-d5', '[DEBUG:XP]', 9000)] });
+        expect((await me()).xp).toBe(5000);
+      });
+
+      it("les autres types de sauvegarde ne sont pas filtrés", async () => {
+        const res = await sync('prefs', { puts: [{ id: 'profileTheme', name: '[DEBUG:XP]' }] });
+        expect(res.body.saved).toBe(1);
+        expect(res.body.ignored).toBe(0);
+      });
+    });
+
     it("ignore une XP négative et applique le plafond d'ancienneté", async () => {
       await sync('logs', { puts: [log('log-a', -5000), log('log-b', 999999)] });
       const { XP_CEILING_PER_DAY } = require('../services/user.service');

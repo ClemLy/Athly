@@ -184,3 +184,18 @@ CLA-02 : un compte avec une demande d'ami en attente n'apparaît pas dans le cla
 AMI-01 n'est pas joué : les amis actuels viennent de l'outil de debug, le parcours réel demande un second compte de test.
 
 Le cahier compte 51 cas : 23 OK, 3 partiels (XP-04, CLA-01, CLA-02), 2 anomalies, 23 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : entrées de test hors synchronisation et hors affichage (#114)
+
+J'ai marqué les entrées des outils de test (`debug: true`, en plus des quatre libellés exacts pour les anciennes). L'application ne les envoie plus au compte, ne les reprend plus à la récupération et ne les affiche ni dans « Récents », ni dans les séances, ni dans les séries. Le serveur ignore celles qu'un ancien client envoie, ne les renvoie pas et les exclut de la somme d'XP de l'historique ; le plancher d'XP est inchangé. L'XP locale de l'appareil qui les a créées continue de les compter.
+
+J'ai écrit `back/scripts/mongo/nettoyer-entrees-debug.js` : dry-run par défaut, un seul compte, base nommée explicitement, archive du jour vérifiée avant d'écrire, entrées marquées `deleted: true` et `data: null`, XP du compte non modifiée. Essayé sur un serveur local 8.0.40 avec des données fictives : comptage en dry-run, marquage, seconde passe sans effet, refus de `athly` et `test`, d'une URI d'une autre base, d'un compte inconnu, d'une archive absente et d'une empreinte différente. Rien n'a été lancé contre une base du cluster.
+
+Tests : back 549 sur 549 (`npm test`), front 265 sur 265 (`npx jest --runInBand`), lint du back sans erreur. Six tests ajoutés au back, treize tests au front. Le front n'a pas de commande de lint.
+
+Décision 0001 complétée : effet du nettoyage sur l'XP et le niveau, deux options à trancher.
+
+Prévu, non fait : le script sur `athly_staging`, le rejeu d'AFF-01 (AFF-08, non joué) après déploiement.
+
+Preuve : [décision 0001](../decisions/0001-xp-a-la-synchronisation.md), [#114](https://github.com/ClemLy/Athly/issues/114).
+

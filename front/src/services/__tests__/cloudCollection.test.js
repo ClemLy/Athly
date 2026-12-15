@@ -77,6 +77,26 @@ describe('mergeRemote', () => {
   });
 });
 
+describe('mergeRemote avec des éléments locaux seulement', () => {
+  const localOnly = (x) => x.debug === true;
+  const remote = [
+    { id: 'r1', data: { id: 'r1', date: '2026-10-03' }, deleted: false },
+    { id: 'rd', data: { id: 'rd', date: '2026-10-02', debug: true }, deleted: false },
+  ];
+
+  it("ne reprend pas du serveur un élément local seulement", () => {
+    const { items } = mergeRemote([], remote, {}, (x) => x.date, localOnly);
+    expect(items.map((x) => x.id)).toEqual(['r1']);
+  });
+
+  it("garde l'élément local sans l'envoyer au serveur", () => {
+    const local = [{ id: 'd1', date: '2026-10-04', debug: true }, { id: 'old', date: '2026-09-01' }];
+    const { items, backfill } = mergeRemote(local, [], {}, (x) => x.date, localOnly);
+    expect(items.map((x) => x.id)).toEqual(['d1', 'old']);
+    expect(Object.keys(backfill)).toEqual(['old']);
+  });
+});
+
 describe('createCloudCollection', () => {
   const make = () => createCloudCollection({ kind: 'logs', storageKey: KEY, sortKey: (x) => x.date });
 
@@ -89,6 +109,19 @@ describe('createCloudCollection', () => {
     await c.flush();
     expect(mockPost).toHaveBeenCalledWith('/cloud/logs/sync', { puts: [{ id: 'a', date: '2026-10-01' }], dels: [] });
     expect(await pending()).toEqual({});
+  });
+
+  it("n'envoie pas un élément local seulement, même déjà en file", async () => {
+    const c = createCloudCollection({ kind: 'logs', storageKey: KEY, localOnly: (x) => x.debug === true });
+    await AsyncStorage.setItem(pendingKeyFor('logs'), JSON.stringify({
+      d1: { op: 'put', item: { id: 'd1', debug: true } },
+    }));
+    await c.writeLocal([{ id: 'd1', debug: true }, { id: 'a' }]);
+    await c.flush();
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith('/cloud/logs/sync', { puts: [{ id: 'a' }], dels: [] });
+    expect(await pending()).toEqual({});
+    expect(JSON.parse(await AsyncStorage.getItem(KEY)).map((x) => x.id)).toEqual(['d1', 'a']);
   });
 
   it('garde la file intacte si le serveur est injoignable', async () => {
