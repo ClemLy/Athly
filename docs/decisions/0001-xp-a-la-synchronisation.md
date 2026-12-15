@@ -56,7 +56,7 @@ Les outils de test de l'application créent des entrées d'historique aux libell
 
 Règles appliquées avec #114 :
 
-- L'application ne les envoie plus et ne les reprend plus à la récupération. Elles restent dans le stockage local de l'appareil.
+- L'application ne les envoie plus et ne les reprend plus à la récupération. Elles restent dans le stockage local de l'appareil, sans compter dans l'XP affichée.
 - Le serveur ignore celles qu'un ancien client envoie, ne les renvoie pas et les exclut de la somme de l'historique.
 - L'application ne les affiche ni dans l'historique, ni dans les séries, ni dans les totaux de séances.
 
@@ -65,7 +65,8 @@ Effet sur un compte qui en a déjà de sauvegardées :
 - La somme de l'historique baisse de leur XP au prochain recalcul, ou au passage du script de nettoyage.
 - `xpFloor` n'est pas modifié. Si `xpFloor` dépasse la nouvelle somme, l'XP du compte reste à `xpFloor` : ni l'XP ni le niveau ne baissent, et l'XP des entrées de test reste comptée par le plancher. Sinon l'XP baisse jusqu'à la somme.
 - Le nombre de séances et les séries baissent du nombre d'entrées retirées.
-- L'appareil qui a créé les entrées garde leur XP dans son total local. Un nouvel appareil ne les voit pas, donc affiche une XP plus basse tant que le plancher ne la rattrape pas.
+- L'XP affichée par l'application ne compte plus ces entrées, sur l'appareil qui les a créées comme sur un nouvel appareil : elle égale l'XP du compte côté serveur.
+- Tant que la somme de l'historique reste sous `xpFloor`, l'XP du compte reste à `xpFloor` : une nouvelle séance n'augmente pas l'XP avant que la somme le dépasse. Si `xpFloor` contient de l'XP de test, il en va de même pour cette part.
 
 Deux options à trancher pour l'XP des comptes concernés :
 

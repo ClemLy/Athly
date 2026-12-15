@@ -200,6 +200,18 @@ describe('Cloud API — sauvegarde du compte', () => {
         expect((await me()).xp).toBe(5000);
       });
 
+      it("une grosse entrée déjà enregistrée ne s'ajoute pas au plancher", async () => {
+        const id = (await me())._id;
+        await User.updateOne({ _id: id }, { $set: { xp: 6800, xpFloor: 6800 } });
+        await CloudItem.create([
+          { user: id, kind: 'logs', clientId: 'log-a', data: log('log-a', 2000) },
+          { user: id, kind: 'logs', clientId: 'log-d6', data: debugLog('log-d6', '[DEBUG:XP]', 5000) },
+        ]);
+        const res = await request(app).post('/api/users/me/sync-xp').set('Authorization', `Bearer ${token}`).send({ xp: 11800 });
+        expect(res.statusCode).toBe(200);
+        expect(res.body.xp).toBe(6800);
+      });
+
       it("les autres types de sauvegarde ne sont pas filtrés", async () => {
         const res = await sync('prefs', { puts: [{ id: 'profileTheme', name: '[DEBUG:XP]' }] });
         expect(res.body.saved).toBe(1);

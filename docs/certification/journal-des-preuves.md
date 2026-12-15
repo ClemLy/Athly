@@ -199,3 +199,15 @@ Prévu, non fait : le script sur `athly_staging`, le rejeu d'AFF-01 (AFF-08, non
 
 Preuve : [décision 0001](../decisions/0001-xp-a-la-synchronisation.md), [#114](https://github.com/ClemLy/Athly/issues/114).
 
+## 2026-12-15 : XP affichée comptait encore les entrées de test (#114)
+
+Après le déploiement du correctif sur la répétition, l'XP affichée dépassait celle du serveur d'un montant égal à l'XP de l'ancienne entrée de test. Cause : l'application calculait l'écart d'XP du compte sans les entrées de test, mais son total affiché les comptait encore quand elles restaient dans le stockage local. L'entrée de complément et l'entrée de test s'ajoutaient donc.
+
+J'ai fait calculer l'XP affichée sans ces entrées (`totalSyncableXP`), comme l'XP envoyée au serveur. J'ai ajouté trois tests front (appareil qui garde l'entrée, appareil au stockage vide, plancher inférieur à la somme) et un test back (grosse entrée déjà enregistrée, plancher inchangé). Les outils de test d'XP et de niveau ne modifient plus l'XP affichée.
+
+Constat lié : tant que la somme de l'historique reste sous `xpFloor`, une nouvelle séance n'augmente pas l'XP du compte. Issue [#124](https://github.com/ClemLy/Athly/issues/124).
+
+Prévu, non fait : rejouer le cas sur la répétition après déploiement.
+
+Preuve : [décision 0001](../decisions/0001-xp-a-la-synchronisation.md), [#114](https://github.com/ClemLy/Athly/issues/114).
+
