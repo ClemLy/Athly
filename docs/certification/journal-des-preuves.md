@@ -101,3 +101,11 @@ J'ai restauré l'archive réelle sur le serveur local 8.0.40 : 108 documents, 0 
 Reste à faire : décider si la base `test` mérite une archive.
 
 Preuve : [rapport](preuves/2026-12-15-repetition-restauration-8-0.md), [#64](https://github.com/ClemLy/Athly/issues/64).
+
+## 2026-12-15 : restauration vers une base de répétition (#64)
+
+J'ai écrit `back/scripts/mongo/restaurer-staging.sh` et `neutraliser-staging.js` : restauration d'une archive vers la base `athly_staging` avec `--nsFrom` et `--nsTo`, effacement des jetons de notification, comptage. Le script refuse toute autre base, en particulier `athly` et `test`.
+
+Essai sur le serveur local 8.0.40 avec des données fictives : 25 documents restaurés, jetons effacés, comptes identiques ; URI visant `athly` ou `test` refusée ; archive absente refusée ; la base source reste inchangée. Le script contrôle la connexion avec `mongosh` avant la restauration et ajoute `serverSelectionTimeoutMS` et `connectTimeoutMS` à 15 s dans l'URI : un hôte qui ne répond pas arrête le script en 15,3 s, un port fermé en 0,3 s, sans afficher l'hôte ni les identifiants. Il refuse `ATHLY_STAGING`, `Athly_Staging`, un nom avec espace avant ou après, `athly`, `test` et un nom encodé en pourcentage.
+
+Prévu, non fait : la restauration sur le cluster et la création du service de répétition.
