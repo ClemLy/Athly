@@ -223,3 +223,15 @@ Prévu, non fait : le nettoyage des entrées déjà sauvegardées (script écrit
 
 Preuve : [cahier de recettes](../recette/cahier-de-recettes.md), [#114](https://github.com/ClemLy/Athly/issues/114).
 
+## 2026-12-15 : nettoyage des entrées de test, option 2 (#124)
+
+Option 2 de la décision 0001 retenue : l'XP des entrées de test est retranchée du plancher du seul compte concerné, au moment de la bascule, sur la copie restaurée. La décision est mise à jour.
+
+J'ai ajouté `OPTION_XP=2` à `back/scripts/mongo/nettoyer-entrees-debug.js`. L'XP des entrées nettoyées est retranchée de `xpFloor` sans descendre sous zéro. L'XP du compte devient le maximum entre la somme des vraies séances et le nouveau plancher, sans dépasser l'XP actuelle, avec niveau et rang recalculés. Sans l'option, le script ne touche pas à l'XP. Dry-run par défaut, une seule passe efficace, refus de `athly`, `test`, d'une URI d'une autre base, d'une option inconnue, d'un compte inconnu, d'une archive du jour absente ou modifiée.
+
+J'ai écrit `back/scripts/mongo/essai-nettoyer-entrees-debug.sh`, qui monte un serveur local sur des données fictives. Résultat : 22 vérifications réussies, 0 en échec (`bash back/scripts/mongo/essai-nettoyer-entrees-debug.sh`). Lint du back sans erreur.
+
+Prévu, non fait : le script sur `athly_staging` puis sur la base de la nouvelle API, avec `OPTION_XP=2`.
+
+Preuve : [décision 0001](../decisions/0001-xp-a-la-synchronisation.md), [#124](https://github.com/ClemLy/Athly/issues/124).
+
