@@ -64,3 +64,16 @@ Vérifications en local :
 Reste à vérifier sur GitHub : Dependabot ne lit ce fichier que sur `main`. Aucune PR n'a encore été ouverte.
 
 Preuve : [#58](https://github.com/ClemLy/Athly/issues/58).
+
+## 2026-12-14 : fusion dans la mauvaise branche
+
+La PR [#94](https://github.com/ClemLy/Athly/pull/94) a été fusionnée dans `main` au lieu de `develop`. La fusion est annulée par la PR [#107](https://github.com/ClemLy/Athly/pull/107) et la branche est fusionnée dans `develop` par la PR [#108](https://github.com/ClemLy/Athly/pull/108).
+
+## 2026-12-14 : sauvegarde et restauration de MongoDB (#64)
+
+J'ai écrit la [procédure](../exploitation/sauvegarde-mongodb.md), deux scripts `mongosh` (comptage, neutralisation de la copie) et un test d'XP, puis répété sauvegarde et restauration sur des données fictives : [rapport](preuves/2026-12-14-repetition-restauration.md).
+
+Le test montre que la synchronisation peut faire baisser l'XP, et que le calcul de `xpFloor` la sous-estime (#109, décision 0001).
+
+Reste à faire : la sauvegarde de production et l'essai de restauration avec cette archive.
+
