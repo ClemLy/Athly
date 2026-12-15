@@ -26,6 +26,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | CON-06 | Connexion | Appeler une route protégée sans jeton | réponse 401, accès refusé | Une route protégée sans jeton renvoie 401. | OK | 2026-12-15 |  |
 | CON-07 | Connexion | Appeler une route protégée avec un jeton invalide ou modifié | réponse 401, retour à la connexion | Une route protégée avec un jeton invalide renvoie 401. Code d'erreur exact non relevé. | OK | 2026-12-15 |  |
 | CON-08 | Connexion | Connexion avec un email mal formé | réponse 400 VALIDATION_ERROR | Un email mal formé renvoie 400 VALIDATION_ERROR. | OK | 2026-12-15 | |
+| CON-09 | Connexion | Se déconnecter puis se reconnecter | la déconnexion ramène à la connexion, la reconnexion ouvre l'accueil | La déconnexion puis la reconnexion fonctionnent. | OK | 2026-12-15 | |
 | MDP-01 | Mot de passe oublié | Demander un code puis définir un nouveau mot de passe | connexion possible avec le nouveau mot de passe | | | | |
 | MDP-02 | Mot de passe oublié | Code expiré ou erroné | refus, nouveau code possible | | | | |
 | SEA-01 | Séance | Créer une séance, saisir des séries, la terminer | la séance apparaît dans l'historique | | | | |
@@ -45,7 +46,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | CLA-01 | Classement | Classement entre amis | l'ordre suit l'XP affichée | | | | |
 | CLA-02 | Classement | Un utilisateur non ami | n'apparaît pas | | | | |
 | ROU-01 | Routes de test | Appeler chaque route de test sur l'environnement visé | réponse 404 sur la production et sur la répétition | Sur la répétition, les routes de test répondent 404. Production non testée. | OK | 2026-12-15 |  |
-| ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration de production, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Les 14 routes POST sous /api/debug répondent 404 NOT_FOUND sans jeton. Test avec un jeton valide non fait. | Partiel | 2026-12-15 | #60 |
+| ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration de production, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Les 14 routes POST sous /api/debug répondent 404 NOT_FOUND sans jeton et avec un jeton valide. Production non testée. | OK | 2026-12-15 | #60 |
 | ENT-01 | En-têtes de sécurité | Contrôler les en-têtes de la PWA | en-têtes de sécurité présents sur toutes les pages | | | | |
 | ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | | | | |
 | HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | | | | |
@@ -63,6 +64,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | PER-01 | Persistance | Recharger complètement la page après une séance terminée | niveau et XP identiques avant et après le rechargement | Niveau supérieur atteint, XP cohérente avant et après rechargement. | OK | 2026-12-15 | |
 | PER-02 | Persistance | Recharger la page en étant connecté | le compte reste connecté | Le compte reste connecté après le rechargement. La séance en cours après rechargement n'est pas testée. | OK | 2026-12-15 | |
 | AFF-06 | Affichage | Terminer une séance et regarder l'écran de fin | le compteur d'XP affiche directement la valeur gagnée | Le compteur affiche « +0 XP » avant de monter à « +508 ». | Anomalie | 2026-12-15 | #116 |
+| AFF-07 | Affichage | Ouvrir les réglages sur la répétition | les réglages n'affichent aucun outil de debug | Les réglages n'affichent aucun outil de debug. | OK | 2026-12-15 | |
 
 ## Suivi
 
@@ -71,3 +73,4 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | 2026-12-15 | répétition, commit cf4fc14, base restaurée de la sauvegarde du 2026-12-15 | 7 | 6 | 0 | 1 | |
 | 2026-12-15 | répétition, commit 1fa71fc, base restaurée de la sauvegarde du 2026-12-15 | 8 | 7 | 0 | 1 | |
 | 2026-12-15 | répétition, commit 1fa71fc, base restaurée de la sauvegarde du 2026-12-15 | 6 dont 1 partiel (ROU-02) | 5 | 0 | 0 | |
+| 2026-12-15 | répétition, commit f9355e9, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (ROU-02) | 3 | 0 | 0 | |

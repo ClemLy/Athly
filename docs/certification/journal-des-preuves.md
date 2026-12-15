@@ -140,3 +140,13 @@ ROU-02 est partiel : les 14 routes POST sous `/api/debug` répondent 404 `NOT_FO
 Non testé : la production. ROU-01 et ROU-02 ne disent rien de l'API de production.
 
 6 cas joués, 5 OK et 1 partiel. Le cahier compte 49 cas : 18 OK, 1 partiel, 2 anomalies, 28 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : routes de test avec jeton, déconnexion, réglages (#71, #60)
+
+J'ai rejoué ROU-02 sur l'environnement de répétition (commit f9355e9) : les 14 routes POST sous `/api/debug` répondent 404 `NOT_FOUND` sans jeton et avec un jeton valide. Le cas passe de partiel à OK.
+
+J'ai ajouté et joué deux cas : déconnexion puis reconnexion (CON-09) et réglages sans outil de debug (AFF-07). Les deux sont OK.
+
+Non testé : l'API de production. Je lancerai moi-même la commande de vérification, elle n'a pas encore été exécutée. #60 reste ouverte pour cette raison.
+
+Le cahier compte 51 cas : 21 OK, 2 anomalies, 28 non joués (comptage par script des lignes du tableau).
