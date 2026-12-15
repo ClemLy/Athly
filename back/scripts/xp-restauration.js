@@ -130,22 +130,39 @@ async function main() {
     await reset();
   }
 
-  // Compte fictif seulement : total gonflé par l'ancien double comptage (le
-  // serveur ajoutait l'XP d'une séance déjà incluse dans le total de l'application).
+  // Compte fictif seulement : total produit par la version précédente. À chaque
+  // séance, l'application envoie son total (le serveur garde le maximum), puis le
+  // serveur ajoute sa propre XP de séance (100 + 5 par série).
   if (user.sampleHistory) {
     const workouts = await Workout.collection.find({ user: user._id }).toArray();
+    let server = 0;
+    let client = 0;
     let added = 0;
-    for (const log of sessions) {
-      added += log.xpEarned;
+    for (const log of [...history].reverse()) {
+      client += log.xpEarned;
+      server = Math.max(server, client);
+      if (log.type) continue;
+      const xp = 100 + log.setsCompleted * 5;
+      server += xp;
+      added += xp;
       await Workout.collection.updateOne(
         { _id: new mongoose.Types.ObjectId(log.id.replace('log-device-', '')) },
-        { $set: { xpEarned: log.xpEarned, updatedAt: new Date('2026-08-01T12:00:00Z') } },
+        { $set: { xpEarned: xp, updatedAt: new Date('2026-08-01T12:00:00Z') } },
       );
     }
-    await User.collection.updateOne({ _id: user._id }, { $inc: { xp: added } });
-    const before = await readXp();
-    await sync(front.mergeRemote(history, [], {}, (l) => l.date).backfill);
-    console.log(`d. total gonflé de ${added} : avant ${before}, après envoi ${await readXp()}`);
+    await User.collection.updateOne({ _id: user._id }, { $set: { xp: server } });
+    const legacy = await User.collection.findOne({ _id: user._id });
+    const { xpFloor } = await api('get', '/api/cloud/recovery');
+    console.log(`compte de la version précédente : xp ${server}, historique du téléphone ${client}, ajouts du serveur ${added}, xpFloor calculé ${xpFloor}`);
+    for (const [name, local] of cases.filter(([n]) => !n.startsWith('b bis'))) {
+      await User.collection.replaceOne({ _id: user._id }, legacy);
+      await CloudItem.collection.deleteMany({ user: user._id });
+      const merged = front.mergeRemote(local, [], {}, (l) => l.date);
+      await sync(merged.backfill);
+      const recovery = await api('get', '/api/cloud/recovery');
+      await sync(front.diffOps(merged.items, front.planRecovery(merged.items, recovery.workouts, recovery.xpFloor)));
+      console.log(`d. ${name.slice(3)} : avant ${server}, après récupération ${await readXp()}`);
+    }
     await reset();
     await Workout.collection.deleteMany({ user: user._id });
     await Workout.collection.insertMany(workouts);

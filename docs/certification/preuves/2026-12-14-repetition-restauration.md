@@ -24,6 +24,17 @@ J'ai suivi les commandes de [la procédure](../../exploitation/sauvegarde-mongod
 | b. moitié la plus récente des séances | 3684 | 1392 | 3684 | 0 |
 | b bis. une entrée de 150 XP manquante | 3684 | 3534 | 3534 | -150 |
 | c. nouvel appareil, sans historique | 3684 | 3684 | 3684 | 0 |
-| d. total gonflé par l'ancien double comptage | 6468 | 3684 | non mesuré | -2784 (voulu) |
 
-L'XP baisse dans b tant que la récupération n'a pas eu lieu, et reste plus basse dans b bis. Suite dans la décision 0001.
+L'XP baisse dans b tant que la récupération n'a pas eu lieu, et reste plus basse dans b bis.
+
+### Compte créé avec la version précédente
+
+12 séances et 6 quêtes, soit 3684 XP dans l'historique. Le compte affiche 3804 : 120 XP comptées deux fois. Le serveur calcule `xpFloor` à 2364.
+
+| Cas | Avant | Après récupération | Attendu |
+|---|---|---|---|
+| historique complet | 3804 | 3684 | 3684 |
+| moitié la plus récente des séances | 3804 | 2784 | 3684 |
+| nouvel appareil | 3804 | 2784 | 3684 |
+
+`xpFloor` retranche les 1440 XP ajoutées par le serveur sur les 12 séances, alors que seule la dernière reste dans le total. Suite dans la décision 0001.

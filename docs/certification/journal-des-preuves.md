@@ -65,19 +65,15 @@ Reste à vérifier sur GitHub : Dependabot ne lit ce fichier que sur `main`. Auc
 
 Preuve : [#58](https://github.com/ClemLy/Athly/issues/58).
 
-## 2026-12-14 : incident de mise en production
+## 2026-12-14 : fusion dans la mauvaise branche
 
-La PR [#94](https://github.com/ClemLy/Athly/pull/94) a été fusionnée dans `main` au lieu de `develop`. La branche partait de `develop` : tout son contenu est arrivé sur `main`. L'API n'a plus répondu (`curl` sur `/health` entre 16h40 et 17h18, sans réponse). Le cluster Atlas était en pause.
-
-J'ai fait annuler la fusion par la PR [#107](https://github.com/ClemLy/Athly/pull/107) et le cluster a été relancé. L'API répondait à 17h26. La PR [#108](https://github.com/ClemLy/Athly/pull/108) a ensuite fusionné la branche dans `develop`.
-
-Pendant son passage sur `main`, Dependabot a ouvert les PR #95 à #106 vers `develop`.
+La PR [#94](https://github.com/ClemLy/Athly/pull/94) a été fusionnée dans `main` au lieu de `develop`. La fusion est annulée par la PR [#107](https://github.com/ClemLy/Athly/pull/107) et la branche est fusionnée dans `develop` par la PR [#108](https://github.com/ClemLy/Athly/pull/108).
 
 ## 2026-12-14 : sauvegarde et restauration de MongoDB (#64)
 
 J'ai écrit la [procédure](../exploitation/sauvegarde-mongodb.md), deux scripts `mongosh` (comptage, neutralisation de la copie) et un test d'XP, puis répété sauvegarde et restauration sur des données fictives : [rapport](preuves/2026-12-14-repetition-restauration.md).
 
-Le test montre que la synchronisation peut faire baisser l'XP (#109, décision 0001).
+Le test montre que la synchronisation peut faire baisser l'XP, et que le calcul de `xpFloor` la sous-estime (#109, décision 0001).
 
 Reste à faire : la sauvegarde de production et l'essai de restauration avec cette archive.
 
