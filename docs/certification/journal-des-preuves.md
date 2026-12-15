@@ -87,3 +87,17 @@ Prévu, non fait : réparation des `xpFloor` déjà enregistrés (scripts de sim
 
 Preuve : [rapport](preuves/2026-12-15-plancher-xp.md), [#109](https://github.com/ClemLy/Athly/issues/109).
 
+
+## 2026-12-15 : sauvegarde de MongoDB avec un serveur 8.0 (#64)
+
+J'ai installé `mongodb-community@8.0` (8.0.40) et refait la répétition de restauration sur des données fictives : 25 documents restaurés, comptes et index identiques, XP de 3684 dans les quatre cas. La procédure indique que l'offre gratuite n'a pas de sauvegarde automatique et que les deux `mongodump` sont les seules copies.
+
+J'ai aussi écrit `back/scripts/mongo/sauvegarde-production.sh` : une commande qui compte, sauvegarde, calcule l'empreinte SHA-256 et affiche un résumé, sans écrire l'URI. Essayé sur le serveur local 8.0.40 : sauvegarde réussie avec empreinte vérifiée, droits 700 sur le dossier et 600 sur les fichiers. Quatre échecs simulés (identifiants faux, hôte injoignable, dossier dans un dépôt Git, mauvaise base) s'arrêtent avec un message qui ne contient ni l'hôte ni les identifiants.
+
+Le script propose `athly` quand l'URI n'a pas de nom de base, compte les documents de la base `test` et archive une seconde base si `SAUVEGARDE_BASE_SUPPLEMENTAIRE` est défini.
+
+J'ai restauré l'archive réelle sur le serveur local 8.0.40 : 108 documents, 0 échec, comptes et index identiques au résumé, XP inchangée dans les quatre cas du script. Détail dans le rapport.
+
+Reste à faire : décider si la base `test` mérite une archive.
+
+Preuve : [rapport](preuves/2026-12-15-repetition-restauration-8-0.md), [#64](https://github.com/ClemLy/Athly/issues/64).
