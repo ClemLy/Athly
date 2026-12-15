@@ -8,6 +8,7 @@ const ActivityEvent  = require("../models/ActivityEvent");
 const WeightHistory  = require("../models/WeightHistory");
 const WorkoutLobby   = require("../models/WorkoutLobby");
 const CloudItem      = require("../models/CloudItem");
+const { DEBUG_LOG_NAMES } = require("../utils/debugLogs");
 
 function userNotFound() {
   const err = new Error("Ce compte est introuvable.");
@@ -349,7 +350,14 @@ class UserService {
     await this.ensureXpFloor(user);
 
     const [agg] = await CloudItem.aggregate([
-      { $match: { user: new Types.ObjectId(String(userId)), kind: 'logs', deleted: false } },
+      { $match: {
+        user: new Types.ObjectId(String(userId)),
+        kind: 'logs',
+        deleted: false,
+        // Entrées des outils de test : jamais comptées (voir utils/debugLogs.js).
+        'data.debug': { $ne: true },
+        'data.name': { $nin: DEBUG_LOG_NAMES },
+      } },
       { $group: {
         _id: null,
         xp: { $sum: { $max: [0, { $convert: { input: '$data.xpEarned', to: 'double', onError: 0, onNull: 0 } }] } },

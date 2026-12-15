@@ -49,3 +49,30 @@ L'application n'applique plus de seuil sur l'écart : l'entrée de complément e
 - Un `xpFloor` déjà enregistré n'est pas recalculé. Les téléphones qui ont déjà fini la récupération gardent l'ancienne valeur tant que l'état local n'est pas réinitialisé.
 
 Limite : `xpFloor` reste une estimation. L'écart possible est de l'ordre d'une séance.
+
+## Entrées de test (#114)
+
+Les outils de test de l'application créent des entrées d'historique aux libellés exacts `[DEBUG:XP]`, `[DEBUG:SESSION]`, `[DEBUG:REPS]` et `[DEBUG:STREAK]`. Elles étaient sauvegardées avec le compte et comptées dans la somme de l'historique.
+
+Règles appliquées avec #114 :
+
+- L'application ne les envoie plus et ne les reprend plus à la récupération. Elles restent dans le stockage local de l'appareil.
+- Le serveur ignore celles qu'un ancien client envoie, ne les renvoie pas et les exclut de la somme de l'historique.
+- L'application ne les affiche ni dans l'historique, ni dans les séries, ni dans les totaux de séances.
+
+Effet sur un compte qui en a déjà de sauvegardées :
+
+- La somme de l'historique baisse de leur XP au prochain recalcul, ou au passage du script de nettoyage.
+- `xpFloor` n'est pas modifié. Si `xpFloor` dépasse la nouvelle somme, l'XP du compte reste à `xpFloor` : ni l'XP ni le niveau ne baissent, et l'XP des entrées de test reste comptée par le plancher. Sinon l'XP baisse jusqu'à la somme.
+- Le nombre de séances et les séries baissent du nombre d'entrées retirées.
+- L'appareil qui a créé les entrées garde leur XP dans son total local. Un nouvel appareil ne les voit pas, donc affiche une XP plus basse tant que le plancher ne la rattrape pas.
+
+Deux options à trancher pour l'XP des comptes concernés :
+
+| Option | Avantages | Inconvénients |
+|---|---|---|
+| 1. Conserver le niveau acquis : ne pas toucher `xpFloor` | aucune baisse visible d'XP ni de niveau | l'XP des entrées de test reste comptée par le plancher |
+| 2. Recalculer : retrancher l'XP des entrées nettoyées de `xpFloor` (sans descendre sous zéro) | l'XP ne vient que de séances réelles | l'XP peut baisser et un niveau peut être perdu ; une écriture sur le compte en plus du nettoyage |
+
+Tant que l'option n'est pas choisie, le script de nettoyage ne modifie ni `xpFloor` ni l'XP du compte.
+

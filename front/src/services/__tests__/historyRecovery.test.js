@@ -80,6 +80,12 @@ describe('planRecovery', () => {
     expect(out.reduce((s, l) => s + l.xpEarned, 0)).toBe(6000);
   });
 
+  it("l'XP des entrées des outils de test ne réduit pas le complément", () => {
+    const debug = log('log-d', day(11), 900, { name: '[DEBUG:XP]', debug: true });
+    const out = planRecovery([log('log-a', day(10), 1000), debug], null, 6000);
+    expect(out.find((l) => l.id === ACCOUNT_XP_ID).xpEarned).toBe(5000);
+  });
+
   it("l'entrée de complément n'ajoute ni séance, ni série, ni volume", () => {
     const real = log('log-a', day(10), 1000, { setsCompleted: 4, totalSets: 4, totalVolume: 3200 });
     const out = planRecovery([real], null, 6000);

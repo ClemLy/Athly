@@ -5,6 +5,7 @@ const { CLOUD_KINDS } = require('../models/CloudItem');
 const User = require('../models/User');
 const Workout = require('../models/Workout');
 const userService = require('../services/user.service');
+const { isDebugLog } = require('../utils/debugLogs');
 
 // ─── Sauvegarde du compte (voir models/CloudItem.js) ──────────────────────────
 
@@ -35,7 +36,10 @@ exports.list = async (req, res, next) => {
     const docs = await CloudItem.find({ user: req.user.id, kind })
       .select('clientId data deleted -_id')
       .lean();
-    const items = docs.map((d) => ({ id: d.clientId, data: d.deleted ? null : d.data, deleted: !!d.deleted }));
+    // Les entrées des outils de test ne sont pas reprises sur les appareils.
+    const items = docs
+      .filter((d) => !(kind === 'logs' && !d.deleted && isDebugLog(d.data)))
+      .map((d) => ({ id: d.clientId, data: d.deleted ? null : d.data, deleted: !!d.deleted }));
     return res.status(200).json({ success: true, items });
   } catch (err) {
     next(err);
@@ -50,7 +54,11 @@ exports.sync = async (req, res, next) => {
   try {
     const kind = kindFrom(req);
     const user = req.user.id;
-    const { puts = [], dels = [] } = req.body;
+    const body = req.body;
+    const dels = body.dels || [];
+    // Anciens clients : les entrées des outils de test sont ignorées.
+    const puts = kind === 'logs' ? (body.puts || []).filter((p) => !isDebugLog(p)) : (body.puts || []);
+    const ignored = (body.puts || []).length - puts.length;
 
     const tooBig = puts.find((p) => Buffer.byteLength(JSON.stringify(p)) > MAX_ITEM_BYTES[kind]);
     if (tooBig) {
@@ -94,7 +102,7 @@ exports.sync = async (req, res, next) => {
       xp = (await userService.recomputeXpFromBackup(user)).xp;
     }
 
-    return res.status(200).json({ success: true, saved: puts.length, deleted: dels.length, xp });
+    return res.status(200).json({ success: true, saved: puts.length, deleted: dels.length, ignored, xp });
   } catch (err) {
     next(err);
   }

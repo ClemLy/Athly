@@ -3,6 +3,7 @@ import { logsCloud, computeXP, computeWorkoutStats } from './stats.service';
 import { BUILTIN_CATALOG } from '../data/exerciseCatalog';
 import { resolveMuscleGroup } from '../constants/exerciseFilters';
 import { normalizeText } from '../data/exerciseSearch';
+import { isDebugLog } from '../utils/debugLogs';
 
 // ─── Récupération d'un historique perdu avant la sauvegarde du compte ─────────
 // Avant la sauvegarde du compte, l'historique ne vivait que sur le téléphone :
@@ -123,7 +124,8 @@ export function planRecovery(logs, workouts, xpFloor) {
   // 3. XP déjà gagnée sur le compte (quêtes, rituels, bonus d'avant)
   if (xpFloor != null) {
     const others = next.filter((l) => l.id !== ACCOUNT_XP_ID);
-    const sum = others.reduce((s, l) => s + Math.max(0, Number(l.xpEarned) || 0), 0);
+    // Les entrées des outils de test ne sont pas sauvegardées : elles ne comptent pas.
+    const sum = others.filter((l) => !isDebugLog(l)).reduce((s, l) => s + Math.max(0, Number(l.xpEarned) || 0), 0);
     const gap = Math.round(xpFloor - sum);
     const meaningful = gap > 0;
     const oldestDate = others.length ? Math.min(...others.map((l) => time(l.date))) : Date.now();

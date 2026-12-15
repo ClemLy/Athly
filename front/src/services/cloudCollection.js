@@ -20,7 +20,9 @@ async function getToken() {
 //   - sinon la version du serveur fait foi (autre appareil plus récent) ;
 //   - un élément supprimé ailleurs disparaît ici aussi ;
 //   - un élément local inconnu du serveur (données d'avant la sauvegarde) y
-//     est envoyé.
+//     est envoyé ;
+//   - un élément "local seulement" (option localOnly) n'est jamais envoyé ni
+//     repris du serveur : il reste sur l'appareil.
 // La file d'attente est propre à chaque compte (voir accountScope.service.js).
 
 const BATCH_MAX_ITEMS = 100;          // aligné sur validators/cloud.validator.js
@@ -54,7 +56,7 @@ export function diffOps(prev, next) {
 }
 
 // Fusion décrite en tête de fichier. Pure : testée dans __tests__.
-export function mergeRemote(local, remote, pending, sortKey) {
+export function mergeRemote(local, remote, pending, sortKey, localOnly) {
   const remoteById = new Map((remote || []).map((r) => [r.id, r]));
   const result = [];
   const seen = new Set();
@@ -63,6 +65,7 @@ export function mergeRemote(local, remote, pending, sortKey) {
   for (const item of local || []) {
     if (!item || !item.id) continue;
     seen.add(item.id);
+    if (localOnly?.(item)) { result.push(item); continue; }
     if (pending[item.id]) { result.push(item); continue; }
     const r = remoteById.get(item.id);
     if (!r) { result.push(item); backfill[item.id] = { op: 'put', item }; continue; }
@@ -71,6 +74,7 @@ export function mergeRemote(local, remote, pending, sortKey) {
   }
   for (const r of remote || []) {
     if (seen.has(r.id) || r.deleted || !r.data) continue;
+    if (localOnly?.(r.data)) continue;
     if (pending[r.id]?.op === 'del') continue;
     result.push(r.data);
   }
@@ -83,11 +87,13 @@ export function mergeRemote(local, remote, pending, sortKey) {
 
 /**
  * @param {{ kind: string, storageKey?: string, read?: () => Promise<object[]>,
- *           write?: (items: object[]) => Promise<void>, sortKey?: (item: object) => any }} options
+ *           write?: (items: object[]) => Promise<void>, sortKey?: (item: object) => any,
+ *           localOnly?: (item: object) => boolean }} options
  *   `storageKey` : liste JSON (voir utils/bigStorage.js). `read`/`write`
  *   remplacent ce stockage (préférences réparties sur plusieurs clés).
+ *   `localOnly` : les éléments reconnus restent sur l'appareil.
  */
-export function createCloudCollection({ kind, storageKey, read, write, sortKey }) {
+export function createCloudCollection({ kind, storageKey, read, write, sortKey, localOnly }) {
   const pendingKey = pendingKeyFor(kind);
   const readItems = read || (async () => {
     const list = await readJson(storageKey, []);
@@ -172,8 +178,16 @@ export function createCloudCollection({ kind, storageKey, read, write, sortKey }
     flushing = (async () => {
       try {
         if (!(await getToken())) return;
-        const entries = Object.entries(await readPending());
+        let entries = Object.entries(await readPending());
         if (entries.length === 0) return;
+
+        // Éléments locaux seulement déjà en file (versions précédentes) : retirés sans envoi.
+        const stay = entries.filter(([, o]) => o.op === 'put' && localOnly?.(o.item));
+        if (stay.length) {
+          await ack(stay);
+          entries = entries.filter((e) => !stay.includes(e));
+          if (entries.length === 0) return;
+        }
 
         const tooBig = entries.filter(([, o]) => o.op === 'put' && JSON.stringify(o.item).length > ITEM_MAX_BYTES);
         if (tooBig.length) await ack(tooBig);
@@ -219,7 +233,7 @@ export function createCloudCollection({ kind, storageKey, read, write, sortKey }
       const out = await withLock(async () => {
         const local = await readItems();
         const pending = await readPending();
-        const { items, backfill } = mergeRemote(local, res.data.items, pending, sortKey);
+        const { items, backfill } = mergeRemote(local, res.data.items, pending, sortKey, localOnly);
         const changed = !same(items, local);
         if (changed) await writeItems(items);
         if (Object.keys(backfill).length) await writePending({ ...pending, ...backfill });
