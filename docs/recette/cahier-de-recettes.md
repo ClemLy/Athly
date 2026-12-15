@@ -37,6 +37,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | XP-02 | XP | Plus de 2 séances avec XP le même jour | la troisième ne donne pas d'XP | Avec trois séances de plus de 5 minutes le même jour, les deux premières donnent de l'XP. La troisième affiche +0 XP et le message « Limite d'XP du jour atteinte. Reviens demain pour en gagner à nouveau. » XP et niveau identiques après rechargement. | OK | 2026-12-15 |  |
 | XP-03 | XP | Se connecter depuis un nouvel appareil | l'historique et l'XP sont restaurés, sans baisse | Après avoir vidé le stockage local du navigateur (équivalent d'un nouvel appareil) et m'être reconnecté, l'historique, le niveau et l'XP sont restaurés à l'identique de ce qui était affiché avant, sans baisse. | OK | 2026-12-15 |  |
 | XP-04 | XP | Supprimer une séance récente | l'XP baisse sans descendre sous l'XP déjà acquise | Supprimer la séance du jour sans XP laisse l'XP inchangée. Supprimer la séance du jour avec 3 XP baisse l'XP d'exactement 3, le niveau reste le même, et cette baisse est enregistrée côté serveur (confirmé par XP-03). Le nombre de séances baisse de 1 à chaque suppression. Le plancher n'est pas en jeu pour ce compte : « sans descendre sous l'XP déjà acquise » reste à démontrer avec `plancher-xp.js` sur une copie. | Partiel | 2026-12-15 |  |
+| XP-05 | XP | Comparer l'XP affichée à celle du serveur après la correction de #114 | l'XP affichée égale l'XP renvoyée par GET /api/users/me | L'XP affichée égale celle de GET /api/users/me. | OK | 2026-12-15 | #114 |
 | GRA-01 | Graphiques | Afficher la progression d'un exercice | la courbe correspond aux séances saisies | | | | |
 | GRA-02 | Graphiques | Compte sans séance | état vide lisible, sans erreur | | | | |
 | AMI-01 | Amis | Envoyer, accepter et refuser une demande | l'état de la relation est cohérent des deux côtés | Non joué : les amis actuels viennent de l'outil de debug, le parcours réel demande un second compte de test. | non joué |  |  |
@@ -53,7 +54,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | HOR-02 | Hors ligne | Ouvrir l'application sans réseau | l'application s'ouvre avec les données locales | | | | |
 | IPH-01 | Installation sur iPhone | Ajouter la PWA à l'écran d'accueil depuis Safari | icône, nom et plein écran corrects | | | | |
 | IPH-02 | Installation sur iPhone | Lancer l'application installée, se connecter, terminer une séance | parcours complet sans écart avec le navigateur | | | | |
-| AFF-01 | Affichage | Ouvrir l'accueil avec un compte existant | l'accueil s'affiche avec les données du compte | L'accueil s'affiche, mais « Récents » montre une entrée au libellé [DEBUG:XP]. | Anomalie | 2026-12-15 | #114 |
+| AFF-01 | Affichage | Ouvrir l'accueil avec un compte existant | l'accueil s'affiche avec les données du compte | Après la correction de #114, l'accueil s'affiche et l'entrée de test a disparu de Récents, de Séances et de l'historique des Stats. | OK | 2026-12-15 | #114 |
 | AFF-02 | Affichage | Ouvrir les séances | la liste des séances du compte s'affiche | J'ouvre les séances, la liste s'affiche. | OK | 2026-12-15 | |
 | AFF-03 | Affichage | Ouvrir les stats | l'écran des stats s'affiche sans erreur | J'ouvre les stats, l'écran s'affiche. | OK | 2026-12-15 | |
 | AFF-04 | Affichage | Ouvrir le social | l'écran social s'affiche sans erreur | J'ouvre le social, l'écran s'affiche. | OK | 2026-12-15 | |
@@ -65,7 +66,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | PER-02 | Persistance | Recharger la page en étant connecté | le compte reste connecté | Le compte reste connecté après le rechargement. La séance en cours après rechargement n'est pas testée. | OK | 2026-12-15 | |
 | AFF-06 | Affichage | Terminer une séance et regarder l'écran de fin | le compteur d'XP affiche directement la valeur gagnée | Le compteur affiche « +0 XP » avant de monter à « +508 ». | Anomalie | 2026-12-15 | #116 |
 | AFF-07 | Affichage | Ouvrir les réglages sur la répétition | les réglages n'affichent aucun outil de debug | Les réglages n'affichent aucun outil de debug. | OK | 2026-12-15 | |
-| AFF-08 | Affichage | Rejouer AFF-01 après la correction de #114 | « Récents » n'affiche aucune entrée de test | | non joué | | #114 |
+| AFF-08 | Affichage | Rejouer AFF-01 après la correction de #114 | « Récents » n'affiche aucune entrée de test | Rejeu d'AFF-01 après la correction : l'entrée de test n'apparaît plus dans Récents, dans Séances ni dans l'historique des Stats. | OK | 2026-12-15 | #114 |
 
 ## Suivi
 
@@ -79,3 +80,4 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | 2026-12-15 | répétition, base restaurée de la sauvegarde du 2026-12-15 | 1 dont 1 partiel (XP-04) | 0 | 0 | 0 | |
 | 2026-12-15 | répétition, pointe de develop 31c9a89, base restaurée de la sauvegarde du 2026-12-15 | 1 | 1 | 0 | 0 | |
 | 2026-12-15 | répétition, pointe de develop 31c9a89, base restaurée de la sauvegarde du 2026-12-15 | 2 dont 2 partiels (CLA-01, CLA-02) | 0 | 0 | 0 | |
+| 2026-12-15 | répétition, pointe de develop 230c8ac, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (AFF-01) | 3 | 0 | 0 | |
