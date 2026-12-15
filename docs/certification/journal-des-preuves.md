@@ -109,3 +109,14 @@ J'ai écrit `back/scripts/mongo/restaurer-staging.sh` et `neutraliser-staging.js
 Essai sur le serveur local 8.0.40 avec des données fictives : 25 documents restaurés, jetons effacés, comptes identiques ; URI visant `athly` ou `test` refusée ; archive absente refusée ; la base source reste inchangée. Le script contrôle la connexion avec `mongosh` avant la restauration et ajoute `serverSelectionTimeoutMS` et `connectTimeoutMS` à 15 s dans l'URI : un hôte qui ne répond pas arrête le script en 15,3 s, un port fermé en 0,3 s, sans afficher l'hôte ni les identifiants. Il refuse `ATHLY_STAGING`, `Athly_Staging`, un nom avec espace avant ou après, `athly`, `test` et un nom encodé en pourcentage.
 
 Prévu, non fait : la restauration sur le cluster et la création du service de répétition.
+
+## 2026-12-15 : outils de répétition et squelette du cahier de recettes (#64, #71)
+
+J'ai ajouté à `neutraliser-staging.js` une étape facultative qui fixe un mot de passe de test sur un compte de `athly_staging` (variables `STAGING_COMPTE_TEST` et, pour `restaurer-staging.sh`, `STAGING_MOT_DE_PASSE_TEST` ou saisie sans écho). Aucune valeur n'est dans le dépôt. J'ai écrit `corriger-index-referralcode.js`, qui recrée l'index `referralCode` en unique et sparse.
+
+Essais sur le serveur local 8.0.40 avec des données fictives : le hash enregistré vérifie le mot de passe de test, la base source reste inchangée, un mot de passe de moins de 8 caractères est refusé. L'index est recréé sur `athly_staging` et sur une base nommée explicitement, rien ne change au second passage, `athly`, `test` et une URI qui ne correspond pas à la base demandée sont refusées, des codes en double bloquent la recréation.
+
+J'ai écrit le squelette du [cahier de recettes](../recette/cahier-de-recettes.md) : 32 cas, aucun joué.
+
+Prévu, non fait : la restauration et les contrôles sur la base de répétition.
+
