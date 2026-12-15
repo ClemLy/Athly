@@ -52,6 +52,8 @@ Limite : `xpFloor` reste une estimation. L'écart possible est de l'ordre d'une 
 
 ## Entrées de test (#114)
 
+Statut : décidé le 2026-12-15, option 2 retenue (voir plus bas). Issue de suivi : #124.
+
 Les outils de test de l'application créent des entrées d'historique aux libellés exacts `[DEBUG:XP]`, `[DEBUG:SESSION]`, `[DEBUG:REPS]` et `[DEBUG:STREAK]`. Elles étaient sauvegardées avec le compte et comptées dans la somme de l'historique.
 
 Règles appliquées avec #114 :
@@ -68,12 +70,26 @@ Effet sur un compte qui en a déjà de sauvegardées :
 - L'XP affichée par l'application ne compte plus ces entrées, sur l'appareil qui les a créées comme sur un nouvel appareil : elle égale l'XP du compte côté serveur.
 - Tant que la somme de l'historique reste sous `xpFloor`, l'XP du compte reste à `xpFloor` : une nouvelle séance n'augmente pas l'XP avant que la somme le dépasse. Si `xpFloor` contient de l'XP de test, il en va de même pour cette part.
 
-Deux options à trancher pour l'XP des comptes concernés :
+Deux options étaient à trancher pour l'XP des comptes concernés :
 
 | Option | Avantages | Inconvénients |
 |---|---|---|
 | 1. Conserver le niveau acquis : ne pas toucher `xpFloor` | aucune baisse visible d'XP ni de niveau | l'XP des entrées de test reste comptée par le plancher |
 | 2. Recalculer : retrancher l'XP des entrées nettoyées de `xpFloor` (sans descendre sous zéro) | l'XP ne vient que de séances réelles | l'XP peut baisser et un niveau peut être perdu ; une écriture sur le compte en plus du nettoyage |
 
-Tant que l'option n'est pas choisie, le script de nettoyage ne modifie ni `xpFloor` ni l'XP du compte.
+### Décision : option 2
+
+L'option 2 est retenue. Elle s'applique au seul compte qui a des entrées de test sauvegardées, une fois, au moment de la bascule, sur la copie restaurée de la base. Le script `nettoyer-entrees-debug.js` avec `OPTION_XP=2` retranche l'XP des entrées nettoyées de `xpFloor`, sans descendre sous zéro. L'XP du compte devient le maximum entre la somme des vraies séances et le nouveau plancher, sans dépasser l'XP actuelle. Le niveau et le rang suivent. C'est la valeur que le serveur calcule à la synchronisation suivante : elle ne change plus ensuite.
+
+Raisons :
+
+- un seul compte est concerné, il n'y a aucune perte pour un utilisateur tiers ;
+- l'historique et le niveau de ce compte reposent ensuite sur de vraies séances ;
+- l'option 1 laisserait de l'XP de test dans le plancher de façon permanente.
+
+L'XP et le niveau de ce compte peuvent baisser. Cette baisse est acceptée.
+
+Le plancher est un mécanisme de migration : il protège l'XP acquise avant la sauvegarde du compte. Il ne sert pas à conserver de l'XP de test. L'option 2 ne crée pas de règle générale et ne s'applique à aucun autre compte sans nouvelle décision.
+
+Sans `OPTION_XP`, le script marque les entrées sans toucher à `xpFloor` ni à l'XP du compte.
 
