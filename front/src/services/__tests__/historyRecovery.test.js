@@ -1,7 +1,9 @@
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
-import { aggregateGlobal } from '../stats.service';
+import { aggregateGlobal, totalSyncableXP, totalCumulativeXP } from '../stats.service';
+import { mergeRemote } from '../cloudCollection';
+import { isDebugLog } from '../../utils/debugLogs';
 import { planRecovery, logFromServerWorkout, RESTORED_PREFIX, ACCOUNT_XP_ID } from '../historyRecovery.service';
 
 const day = (n, h = 18) => new Date(Date.UTC(2026, 8, n, h, 0, 0)).toISOString();
@@ -106,5 +108,32 @@ describe('planRecovery', () => {
     const later = planRecovery([...first, log('log-b', day(5), 3000)], null, 6000);
     expect(later.find((l) => l.id === ACCOUNT_XP_ID).xpEarned).toBe(2000);
     expect(later.reduce((s, l) => s + l.xpEarned, 0)).toBe(6000);
+  });
+});
+
+describe("XP affichée avec une grosse entrée de test (#114)", () => {
+  const FLOOR = 6800;
+  const real = [log('log-a', day(10), 1200), log('log-b', day(12), 800)];
+  const debugEntry = log('log-d', day(11), 5000, { name: '[DEBUG:XP]' });
+  // XP affichée par l'application : même calcul que WorkoutLogsContext (totalXP)
+  const displayed = (items) => totalSyncableXP(items);
+
+  it("appareil qui garde encore l'entrée de test : l'XP affichée égale l'XP du serveur", () => {
+    const out = planRecovery([...real, debugEntry], null, FLOOR);
+    expect(displayed(out)).toBe(FLOOR);
+    // Cause de la régression : le total brut recompte l'entrée de test en plus du complément.
+    expect(totalCumulativeXP(out)).toBe(FLOOR + 5000);
+  });
+
+  it("appareil au stockage vide : l'entrée de test du serveur n'est pas reprise", () => {
+    const remote = [...real, debugEntry].map((l) => ({ id: l.id, data: l, deleted: false }));
+    const { items } = mergeRemote([], remote, {}, (l) => l.date, isDebugLog);
+    expect(items.map((l) => l.id).sort()).toEqual(['log-a', 'log-b']);
+    expect(displayed(planRecovery(items, null, FLOOR))).toBe(FLOOR);
+  });
+
+  it("sans plancher supérieur, l'XP affichée est la somme des vraies séances", () => {
+    const out = planRecovery([...real, debugEntry], null, 1500);
+    expect(displayed(out)).toBe(2000);
   });
 });

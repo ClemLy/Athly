@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AppState } from 'react-native';
-import { listLogs, addLog, removeLog, totalCumulativeXP, totalSyncableXP, addRitualLog, addBonusXpLog, logsCloud } from '../services';
+import { listLogs, addLog, removeLog, totalSyncableXP, addRitualLog, addBonusXpLog, logsCloud } from '../services';
 import { syncXp, retryPendingXpSync } from '../services';
 import { maintainHistory } from '../services/historyRecovery.service';
 import { getErrorMessage } from '../utils/errorMessages';
@@ -89,10 +89,12 @@ export function WorkoutLogsProvider({ children }) {
     setItems((prev) => prev.filter((x) => x.id !== id));
   }, []);
 
-  const totalXP = useMemo(() => totalCumulativeXP(items), [items]);
+  // XP affichée = XP du compte côté serveur : sans l'XP des entrées des outils
+  // de test, comme la somme que historyRecovery.service compare au plancher.
+  const totalXP = useMemo(() => totalSyncableXP(items), [items]);
 
-  // Les entrées des outils de test (utils/debugLogs.js) comptent dans l'XP
-  // locale mais n'apparaissent ni dans l'historique ni dans les séries.
+  // Les entrées des outils de test (utils/debugLogs.js) restent sur l'appareil :
+  // ni historique, ni séries, ni XP affichée.
   const realItems = useMemo(() => withoutDebugLogs(items), [items]);
 
   // sessionLogs : séances uniquement (pas de quêtes, pas de rituels, pas de bonus) — pour l'historique.
