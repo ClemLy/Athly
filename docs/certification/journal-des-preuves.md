@@ -156,3 +156,11 @@ Le cahier compte 51 cas : 21 OK, 2 anomalies, 28 non joués (comptage par script
 J'ai joué XP-02 sur l'environnement de répétition (commit f9355e9) : avec trois séances de plus de 5 minutes le même jour, les deux premières donnent de l'XP et la troisième affiche +0 XP avec le message de limite du jour. L'XP et le niveau sont identiques après rechargement. Le cas est OK.
 
 Le cahier compte 51 cas : 22 OK, 2 anomalies, 27 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : suppression d'une séance sur la répétition (#71)
+
+J'ai joué XP-04 sur l'environnement de répétition : supprimer la séance du jour sans XP laisse l'XP inchangée ; supprimer la séance du jour avec 3 XP baisse l'XP d'exactement 3 sans changer le niveau ; le nombre de séances baisse de 1 à chaque suppression. Le plancher n'est pas en jeu pour ce compte, donc le cas ne montre pas qu'il retient l'XP.
+
+Non vérifié : l'XP enregistrée côté serveur après suppression. Je la confirme avec XP-03.
+
+Le cahier compte 51 cas : 23 OK, 2 anomalies, 26 non joués (comptage par script des lignes du tableau).
