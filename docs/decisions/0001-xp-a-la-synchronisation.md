@@ -1,7 +1,7 @@
 # 0001. XP à la synchronisation de l'historique
 
-- Date : 2026-12-14
-- Statut : proposée
+- Date : 2026-12-15
+- Statut : acceptée
 - Issue : #109
 
 ## Contexte
@@ -30,11 +30,22 @@ Historique réel : 12 séances (2784 XP) et 6 quêtes (900 XP), soit 3684. Compt
 | moitié des séances envoyée | 2784 | 3804 | 3684 |
 | nouvel appareil | 2784 | 3804 | 3684 |
 
-A et B ne sont pas implémentées.
+Après la correction du plancher, la valeur attendue avec B est 3684 dans les trois cas. Les tests du back couvrent ces cas.
 
 ## Décision
 
+Option B. L'XP du compte vaut le maximum entre la somme de l'historique sauvegardé et `xpFloor`, puis le plafond d'ancienneté s'applique au résultat.
 
+`xpFloor` est calculé une fois : XP du compte à cet instant, moins l'XP du dernier ajout du serveur (séance terminée la plus récente depuis le 2026-07-10, avec la règle de durée de l'ancien code). Les ajouts précédents ne sont plus retranchés.
+
+L'application n'applique plus de seuil sur l'écart : l'entrée de complément est créée dès que `xpFloor` dépasse la somme de l'historique.
 
 ## Conséquences
 
+- Un historique incomplet ou un nouvel appareil ne fait plus baisser l'XP sous `xpFloor`.
+- La dernière séance n'est plus comptée deux fois dans `xpFloor`.
+- Supprimer une séance fait baisser l'XP jusqu'à `xpFloor`, pas en dessous. Supprimer une séance ancienne ne retire donc rien tant que la somme reste sous `xpFloor`.
+- L'entrée de complément est de type `item_bonus` : elle n'entre ni dans le nombre de séances, ni dans les séries, ni dans les totaux de séries ou de volume.
+- Un `xpFloor` déjà enregistré n'est pas recalculé. Les téléphones qui ont déjà fini la récupération gardent l'ancienne valeur tant que l'état local n'est pas réinitialisé.
+
+Limite : `xpFloor` reste une estimation. L'écart possible est de l'ordre d'une séance.

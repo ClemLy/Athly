@@ -1,6 +1,7 @@
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
+import { aggregateGlobal } from '../stats.service';
 import { planRecovery, logFromServerWorkout, RESTORED_PREFIX, ACCOUNT_XP_ID } from '../historyRecovery.service';
 
 const day = (n, h = 18) => new Date(Date.UTC(2026, 8, n, h, 0, 0)).toISOString();
@@ -68,9 +69,30 @@ describe('planRecovery', () => {
     expect(out.reduce((s, l) => s + l.xpEarned, 0)).toBe(6000);
   });
 
-  it("n'ajoute rien quand l'historique couvre déjà l'XP du compte (ou presque)", () => {
-    expect(planRecovery([log('log-a', day(10), 5950)], null, 6000).find((l) => l.id === ACCOUNT_XP_ID)).toBeUndefined();
+  it("n'ajoute rien quand l'historique couvre déjà l'XP du compte", () => {
+    expect(planRecovery([log('log-a', day(10), 6000)], null, 6000).find((l) => l.id === ACCOUNT_XP_ID)).toBeUndefined();
     expect(planRecovery([log('log-a', day(10), 9000)], null, 6000).find((l) => l.id === ACCOUNT_XP_ID)).toBeUndefined();
+  });
+
+  it("complète aussi un petit écart, sans seuil", () => {
+    const out = planRecovery([log('log-a', day(10), 5950)], null, 6000);
+    expect(out.find((l) => l.id === ACCOUNT_XP_ID).xpEarned).toBe(50);
+    expect(out.reduce((s, l) => s + l.xpEarned, 0)).toBe(6000);
+  });
+
+  it("l'entrée de complément n'ajoute ni séance, ni série, ni volume", () => {
+    const real = log('log-a', day(10), 1000, { setsCompleted: 4, totalSets: 4, totalVolume: 3200 });
+    const out = planRecovery([real], null, 6000);
+    const account = out.find((l) => l.id === ACCOUNT_XP_ID);
+    expect(account.type).toBe('item_bonus');
+    expect(account.setsCompleted).toBe(0);
+    // Même filtre que sessionLogs et activityLogs (WorkoutLogsContext)
+    const sessions = out.filter((l) => l.type !== 'quest_reward' && l.type !== 'ritual' && l.type !== 'item_bonus');
+    expect(sessions.map((l) => l.id)).toEqual(['log-a']);
+    const totals = aggregateGlobal(sessions, 'all');
+    expect(totals.totalSessions).toBe(1);
+    expect(totals.totalSets).toBe(4);
+    expect(totals.totalVolume).toBe(3200);
   });
 
   it("réduit l'entrée d'XP quand de vraies séances arrivent, sans jamais compter deux fois", () => {

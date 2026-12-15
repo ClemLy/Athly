@@ -127,6 +127,13 @@ describe('Cloud API — sauvegarde du compte', () => {
     expect(await CloudItem.countDocuments({ user: userId })).toBe(0);
   });
 
+  const finished = (userId, minutesAgo, overrides = {}) => Workout.create({
+    user: userId, name: 'Séance Push', status: 'completed', durationSeconds: 1800, xpEarned: 200,
+    exercises: [{ name: 'Développé couché', targetMuscle: 'Pectoraux', sets: [{ weight: 80, reps: 8, completed: true }] }],
+    completedAt: new Date(Date.now() - minutesAgo * 60000),
+    ...overrides,
+  });
+
   describe("XP du compte calculée à partir de l'historique sauvegardé", () => {
     const me = () => User.findOne({ email: 'cloud@test.fr' });
 
@@ -137,10 +144,10 @@ describe('Cloud API — sauvegarde du compte', () => {
       expect((await me()).xp).toBe(120);
     });
 
-    it("corrige le double comptage d'avant (XP gonflée par les séances)", async () => {
+    it("ne descend pas sous l'XP connue avant la sauvegarde", async () => {
       await User.updateOne({ email: 'cloud@test.fr' }, { $set: { xp: 5000 } });
       await sync('logs', { puts: [log('log-a', 2500)] });
-      expect((await me()).xp).toBe(2500);
+      expect((await me()).xp).toBe(5000);
     });
 
     it("le total envoyé par l'app n'est plus pris tel quel une fois le compte sauvegardé", async () => {
@@ -155,28 +162,78 @@ describe('Cloud API — sauvegarde du compte', () => {
       const { XP_CEILING_PER_DAY } = require('../services/user.service');
       expect((await me()).xp).toBe(XP_CEILING_PER_DAY);
     });
+
+    describe("plancher : XP connue avant la sauvegarde", () => {
+      // 3 séances de 1000 XP et une quête de 500 XP : 3500 XP réelles.
+      const fullHistory = () => [log('log-s1', 1000), log('log-s2', 1000), log('log-s3', 1000), log('log-q1', 500)];
+      const setXp = (xp) => User.updateOne({ email: 'cloud@test.fr' }, { $set: { xp } });
+
+      it('historique complet : XP inchangée', async () => {
+        await setXp(3500);
+        await sync('logs', { puts: fullHistory() });
+        expect((await me()).xp).toBe(3500);
+      });
+
+      it('historique partiel : XP maintenue au plancher', async () => {
+        await setXp(3500);
+        await sync('logs', { puts: [log('log-s1', 1000), log('log-q1', 500)] });
+        expect((await me()).xp).toBe(3500);
+      });
+
+      it('dernière séance comptée deux fois : retirée du plancher', async () => {
+        const user = await me();
+        await setXp(3620);
+        await finished(user._id, 60, { xpEarned: 120 });
+        await sync('logs', { puts: fullHistory() });
+        expect((await me()).xp).toBe(3500);
+        expect((await me()).xpFloor).toBe(3500);
+      });
+
+      it('nouvel appareil : séances reconstruites puis entrée de complément', async () => {
+        await setXp(3500);
+        await sync('logs', { puts: [log('log-srv-1', 1000), log('log-srv-2', 1000), log('log-srv-3', 1000)] });
+        expect((await me()).xp).toBe(3500);
+        await sync('logs', { puts: [log('log-account-xp', 500)] });
+        expect((await me()).xp).toBe(3500);
+      });
+
+      it('suppression d\'une séance récente : jamais sous le plancher', async () => {
+        await setXp(1000);
+        await sync('logs', { puts: [log('log-a', 700), log('log-b', 600)] });
+        expect((await me()).xp).toBe(1300);
+        await sync('logs', { dels: ['log-b'] });
+        expect((await me()).xp).toBe(1000);
+      });
+
+      it('suppression d\'une séance ancienne : XP maintenue au plancher', async () => {
+        await setXp(3500);
+        await sync('logs', { puts: fullHistory() });
+        await sync('logs', { dels: ['log-s1'] });
+        expect((await me()).xp).toBe(3500);
+      });
+
+      it("le plafond d'ancienneté s'applique après le maximum", async () => {
+        await setXp(20000);
+        await sync('logs', { puts: [log('log-a', 100)] });
+        const { XP_CEILING_PER_DAY } = require('../services/user.service');
+        expect((await me()).xp).toBe(XP_CEILING_PER_DAY);
+      });
+    });
   });
 
   describe('GET /api/cloud/recovery — reconstruire un historique perdu', () => {
-    const finished = (userId, minutesAgo, overrides = {}) => Workout.create({
-      user: userId, name: 'Séance Push', status: 'completed', durationSeconds: 1800, xpEarned: 200,
-      exercises: [{ name: 'Développé couché', targetMuscle: 'Pectoraux', sets: [{ weight: 80, reps: 8, completed: true }] }],
-      completedAt: new Date(Date.now() - minutesAgo * 60000),
-      ...overrides,
-    });
-
-    it("renvoie les séances terminées et l'XP acquise sans le double comptage", async () => {
+    it("renvoie les séances terminées et l'XP acquise sans la dernière séance comptée deux fois", async () => {
       const user = await User.findOne({ email: 'cloud@test.fr' });
       await User.updateOne({ _id: user._id }, { $set: { xp: 10000 } });
       await finished(user._id, 60);
-      await finished(user._id, 2000, { durationSeconds: 600 });            // < 15 min : 20 XP ajoutés
+      await finished(user._id, 2000, { durationSeconds: 600 });            // plus ancienne : déjà absorbée
       await finished(user._id, 3000, { shortSession: true });               // séance courte : 0
       await finished(user._id, 4000, { serverXpAdded: false });            // déjà corrigée : 0
       await Workout.create({ user: user._id, name: 'Brouillon', status: 'in_progress' });
 
       const res = await list('recovery');
       expect(res.statusCode).toBe(200);
-      expect(res.body.xpFloor).toBe(10000 - 200 - 20);
+      expect(res.body.xpFloor).toBe(10000 - 200);
       expect(res.body.workouts).toHaveLength(4);
       expect(res.body.workouts[0].exercises[0].sets[0]).toEqual({ weight: 80, reps: 8, completed: true });
     });
@@ -187,7 +244,7 @@ describe('Cloud API — sauvegarde du compte', () => {
       await sync('logs', { puts: [log('log-a', 100)] });
       const res = await list('recovery');
       expect(res.body.xpFloor).toBe(8000);
-      expect((await User.findById(user._id)).xp).toBe(100);
+      expect((await User.findById(user._id)).xp).toBe(8000);
     });
 
     it("🔒 ne renvoie jamais les séances d'un autre compte", async () => {

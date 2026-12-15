@@ -37,25 +37,27 @@ function plausibleXpCeiling(createdAt, now = Date.now()) {
 }
 
 // Date de mise en ligne de sync-xp (commit du 2026-07-10) : à partir de là,
-// chaque séance terminée a été comptée deux fois dans user.xp.
+// le serveur ajoute l'XP de chaque séance terminée en plus du total envoyé.
 const SYNC_XP_RELEASE = new Date('2026-07-10T00:00:00.000Z');
 
-// XP qu'a ajoutée finalizeWorkout pour chaque séance terminée depuis
-// SYNC_XP_RELEASE (et avant la correction : serverXpAdded absent). Même règle
-// que l'ancien code : séance courte 0, moins de 15 min ÷ 10.
-async function legacyServerAddedXp(userId) {
-  const docs = await Workout.find({
+// XP que l'ancien finalizeWorkout a ajoutée pour la dernière séance terminée
+// depuis SYNC_XP_RELEASE (serverXpAdded absent). Les ajouts précédents ont été
+// absorbés par le max des synchronisations suivantes : seul le dernier peut
+// encore être compté deux fois. Règle de l'ancien code : séance courte 0,
+// moins de 15 min ÷ 10.
+async function legacyLastAddedXp(userId) {
+  const last = await Workout.findOne({
     user: userId,
     status: { $in: Workout.FINAL_STATUSES },
     serverXpAdded: { $exists: false },
     updatedAt: { $gte: SYNC_XP_RELEASE },
-  }).select('xpEarned durationSeconds shortSession').lean();
-  return docs.reduce((sum, w) => {
-    const xp = Number(w.xpEarned) || 0;
-    const duration = Number(w.durationSeconds) || 0;
-    if (w.shortSession || duration < 300) return sum;
-    return sum + (duration < 900 ? Math.round(xp / 10) : xp);
-  }, 0);
+  }).sort({ completedAt: -1, updatedAt: -1 })
+    .select('xpEarned durationSeconds shortSession').lean();
+  if (!last) return 0;
+  const xp = Number(last.xpEarned) || 0;
+  const duration = Number(last.durationSeconds) || 0;
+  if (last.shortSession || duration < 300) return 0;
+  return duration < 900 ? Math.round(xp / 10) : xp;
 }
 
 class UserService {
@@ -330,15 +332,14 @@ class UserService {
   }
 
   /**
-   * XP du compte = somme de l'XP de toutes les entrées sauvegardées de
-   * l'historique (séances, quêtes, rituels, bonus), bornée par le plafond
-   * d'ancienneté. Même chiffre que celui affiché dans l'app, puisque l'app
-   * calcule son total à partir des mêmes entrées. Une séance supprimée fait
-   * donc aussi baisser l'XP du compte.
+   * XP du compte = max(somme de l'XP de l'historique sauvegardé, xpFloor),
+   * plafonné par l'ancienneté. xpFloor est l'XP connue avant la sauvegarde du
+   * compte : il évite qu'une synchronisation depuis un historique partiel (ou
+   * un appareil neuf) fasse baisser l'XP. Une séance supprimée fait baisser
+   * l'XP jusqu'à ce plancher, pas en dessous.
    *
-   * Avant ce calcul, l'XP du compte était gonflée : l'app envoyait son total
-   * (sync-xp), PUIS finalizeWorkout ajoutait encore l'XP de la séance. Le
-   * premier recalcul corrige ce double comptage, après avoir mémorisé xpFloor.
+   * Avant ce calcul, l'XP du compte pouvait compter la dernière séance deux
+   * fois (total envoyé par l'app, puis ajout du serveur). xpFloor la retire.
    * @param {string} userId
    */
   async recomputeXpFromBackup(userId) {
@@ -355,7 +356,7 @@ class UserService {
       } },
     ]);
     const ceiling = Math.min(xpForLevel(MAX_LEVEL), plausibleXpCeiling(user.createdAt));
-    const nextXp = Math.round(Math.min(agg ? agg.xp : 0, ceiling));
+    const nextXp = Math.round(Math.min(Math.max(agg ? agg.xp : 0, user.xpFloor || 0), ceiling));
 
     let newlyUnlockedTitles = [];
     if (nextXp !== user.xp) {
@@ -376,14 +377,15 @@ class UserService {
   /**
    * Mémorise une fois pour toutes l'XP acquise avant la sauvegarde du compte,
    * sans le double comptage : XP du compte − XP ajoutée par le serveur pour
-   * chaque séance terminée depuis l'arrivée de sync-xp. Doit être appelée
+   * la dernière séance terminée depuis l'arrivée de sync-xp. Estimation :
+   * l'écart possible est de l'ordre d'une séance. Doit être appelée
    * AVANT le premier recalcul (qui remplace user.xp). Idempotent.
    * @param {import('mongoose').Document} user — avec xp, xpFloor
    */
   async ensureXpFloor(user) {
     if (user.xpFloor != null) return user.xpFloor;
-    const inflation = await legacyServerAddedXp(user._id);
-    user.xpFloor = Math.max(0, Math.round((user.xp || 0) - inflation));
+    const lastAdded = await legacyLastAddedXp(user._id);
+    user.xpFloor = Math.max(0, Math.round((user.xp || 0) - lastAdded));
     await User.updateOne({ _id: user._id, xpFloor: null }, { $set: { xpFloor: user.xpFloor } });
     return user.xpFloor;
   }

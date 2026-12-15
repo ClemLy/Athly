@@ -125,8 +125,7 @@ export function planRecovery(logs, workouts, xpFloor) {
     const others = next.filter((l) => l.id !== ACCOUNT_XP_ID);
     const sum = others.reduce((s, l) => s + Math.max(0, Number(l.xpEarned) || 0), 0);
     const gap = Math.round(xpFloor - sum);
-    // Petit écart : imprécision de l'estimation, pas une perte réelle.
-    const meaningful = gap > Math.max(200, xpFloor * 0.02);
+    const meaningful = gap > 0;
     const oldestDate = others.length ? Math.min(...others.map((l) => time(l.date))) : Date.now();
     next = meaningful
       ? [...others, {
