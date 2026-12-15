@@ -116,7 +116,11 @@ J'ai ajouté à `neutraliser-staging.js` une étape facultative qui fixe un mot 
 
 Essais sur le serveur local 8.0.40 avec des données fictives : le hash enregistré vérifie le mot de passe de test, la base source reste inchangée, un mot de passe de moins de 8 caractères est refusé. L'index est recréé sur `athly_staging` et sur une base nommée explicitement, rien ne change au second passage, `athly`, `test` et une URI qui ne correspond pas à la base demandée sont refusées, des codes en double bloquent la recréation.
 
-J'ai écrit le squelette du [cahier de recettes](../recette/cahier-de-recettes.md) : 32 cas, aucun joué.
+J'ai écrit le squelette du [cahier de recettes](../recette/cahier-de-recettes.md) : 28 cas, aucun joué.
 
 Prévu, non fait : la restauration et les contrôles sur la base de répétition.
 
+
+## 2026-12-15 : premiers cas du cahier de recettes sur la répétition (#71)
+
+J'ai joué sur l'environnement de répétition (commit cf4fc14, base restaurée de la sauvegarde du jour) la connexion avec un compte existant, l'affichage de l'accueil, des séances, des stats, du social et du profil, et j'ai vérifié que le site n'appelle que l'API de répétition. 7 cas, 6 OK et 1 anomalie, renseignés dans le [cahier de recettes](../recette/cahier-de-recettes.md). L'anomalie : « Récents » affiche une entrée au libellé `[DEBUG:XP]`, issue [#114](https://github.com/ClemLy/Athly/issues/114). Les 27 autres cas ne sont pas joués. Aucune capture n'est jointe à ces 7 cas.
