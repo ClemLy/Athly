@@ -31,7 +31,7 @@ mask() {
 
 nettoyer() {
   local code=$?
-  unset URI MONGO_URI_CONTROLE HOTE_URI UTILISATEUR_URI SECRET_URI 2>/dev/null || true
+  unset URI MONGO_URI_CONTROLE STAGING_MOT_DE_PASSE_TEST hash_test mot_de_passe HOTE_URI UTILISATEUR_URI SECRET_URI 2>/dev/null || true
   return $code
 }
 trap nettoyer EXIT
@@ -87,7 +87,21 @@ sortie=$(mongorestore --config=<(printf 'uri: "%s"\n' "$URI") --gzip --archive="
   || echec "mongorestore a échoué." "$sortie"
 print -r -- "$(mask "$(print -r -- "$sortie" | tail -1)")"
 
-neutre=$(MONGO_URI_CONTROLE=$URI mongosh --nodb --quiet --file "$SCRIPTS/neutraliser-staging.js" 2>&1) \
+# Étape facultative : mot de passe de test sur un compte de athly_staging.
+#   STAGING_COMPTE_TEST=<email>  [STAGING_MOT_DE_PASSE_TEST=<valeur>, sinon demandé sans écho]
+hash_test=''
+if [[ -n ${STAGING_COMPTE_TEST:-} ]]; then
+  mot_de_passe=${STAGING_MOT_DE_PASSE_TEST:-}
+  if [[ -z $mot_de_passe ]]; then
+    IFS= read -rs "mot_de_passe?Mot de passe de test pour le compte choisi : "; print >&2
+  fi
+  [[ ${#mot_de_passe} -ge 8 ]] || echec "mot de passe de test trop court (8 caractères minimum)."
+  hash_test=$(cd "${SCRIPTS:h:h}" && MDP_TEST=$mot_de_passe node -e 'require("bcrypt").hash(process.env.MDP_TEST, 12).then((h) => process.stdout.write(h))') \
+    || echec "calcul du hash impossible (npm ci dans back/ ?)."
+  unset mot_de_passe
+fi
+
+neutre=$(MONGO_URI_CONTROLE=$URI STAGING_COMPTE_TEST=${STAGING_COMPTE_TEST:-} STAGING_HASH_MOT_DE_PASSE=$hash_test mongosh --nodb --quiet --file "$SCRIPTS/neutraliser-staging.js" 2>&1) \
   || echec "la neutralisation a échoué." "$neutre"
 print -r -- "$neutre"
 
