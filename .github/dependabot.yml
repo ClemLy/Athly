@@ -37,7 +37,8 @@ updates:
       - "front"
     commit-message:
       prefix: "chore(deps-front)"
-    # Ces versions suivent le SDK Expo : seuls les correctifs sont proposés.
+    # Ces versions suivent le SDK Expo. React et React Native sont fixés à la version
+    # exacte du SDK : aucune mise à jour. Pour les autres, seuls les correctifs.
     ignore:
       - dependency-name: "expo"
         update-types:
@@ -60,17 +61,8 @@ updates:
           - "version-update:semver-minor"
           - "version-update:semver-major"
       - dependency-name: "react"
-        update-types:
-          - "version-update:semver-minor"
-          - "version-update:semver-major"
       - dependency-name: "react-dom"
-        update-types:
-          - "version-update:semver-minor"
-          - "version-update:semver-major"
       - dependency-name: "react-native"
-        update-types:
-          - "version-update:semver-minor"
-          - "version-update:semver-major"
       - dependency-name: "react-native-web"
         update-types:
           - "version-update:semver-minor"

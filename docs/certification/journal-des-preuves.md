@@ -52,7 +52,7 @@ Preuve : [#56](https://github.com/ClemLy/Athly/issues/56).
 
 ## 2026-12-14 : configuration de Dependabot (#58)
 
-J'ai ajouté `.github/dependabot.yml` : npm pour `back/` et `front/`, actions GitHub, chaque lundi à 08h00 UTC, PR vers `develop`. Les mises à jour mineures et les correctifs sont groupés par dossier, les majeures restent séparées, 5 PR ouvertes au maximum. Pour Expo, React, React Native et les paquets dont le SDK Expo fixe la version, seuls les correctifs sont proposés.
+J'ai ajouté `.github/dependabot.yml` : npm pour `back/` et `front/`, actions GitHub, chaque lundi à 08h00 UTC, PR vers `develop`. Les mises à jour mineures et les correctifs sont groupés par dossier, les majeures restent séparées, 5 PR ouvertes au maximum. `react`, `react-dom` et `react-native` sont ignorés. Pour les autres paquets dont le SDK Expo fixe la version, seuls les correctifs sont proposés.
 
 Vérifications en local :
 
