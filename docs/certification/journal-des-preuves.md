@@ -211,3 +211,15 @@ Prévu, non fait : rejouer le cas sur la répétition après déploiement.
 
 Preuve : [décision 0001](../decisions/0001-xp-a-la-synchronisation.md), [#114](https://github.com/ClemLy/Athly/issues/114).
 
+## 2026-12-15 : rejeu d'AFF-01 et XP affichée après le correctif de #114 (#71, #114)
+
+J'ai rejoué sur l'environnement de répétition (pointe de develop 230c8ac, après la fusion du correctif d'affichage de l'XP) l'affichage de l'accueil : l'entrée de test a disparu de « Récents », de « Séances » et de l'historique des Stats. AFF-01 passe de l'anomalie à OK, et AFF-08, qui prévoyait ce rejeu, est OK.
+
+J'ai ajouté XP-05 : l'XP affichée par l'application égale celle que renvoie `GET /api/users/me`. Le cas est OK.
+
+Le cahier compte 53 cas : 26 OK, 3 partiels (XP-04, CLA-01, CLA-02), 1 anomalie (AFF-06), 23 non joués (comptage par script des lignes du tableau).
+
+Prévu, non fait : le nettoyage des entrées déjà sauvegardées (script écrit, non lancé sur une base du cluster), le choix d'option de la décision 0001, #124.
+
+Preuve : [cahier de recettes](../recette/cahier-de-recettes.md), [#114](https://github.com/ClemLy/Athly/issues/114).
+
