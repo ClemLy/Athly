@@ -161,6 +161,14 @@ Le cahier compte 51 cas : 22 OK, 2 anomalies, 27 non joués (comptage par script
 
 J'ai joué XP-04 sur l'environnement de répétition : supprimer la séance du jour sans XP laisse l'XP inchangée ; supprimer la séance du jour avec 3 XP baisse l'XP d'exactement 3 sans changer le niveau ; le nombre de séances baisse de 1 à chaque suppression. Le plancher n'est pas en jeu pour ce compte, donc le cas ne montre pas qu'il retient l'XP.
 
-Non vérifié : l'XP enregistrée côté serveur après suppression. Je la confirme avec XP-03.
+La baisse de 3 XP est enregistrée côté serveur, confirmé par XP-03 (entrée suivante). Le cas XP-04 est partiel : la baisse exacte de 3 XP et sa confirmation côté serveur sont démontrées, le plancher reste à démontrer avec `plancher-xp.js` sur une copie (la suppression ne doit pas descendre sous l'XP déjà acquise).
 
 Le cahier compte 51 cas : 23 OK, 2 anomalies, 26 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : connexion depuis un nouvel appareil sur la répétition (#71)
+
+J'ai joué XP-03 sur l'environnement de répétition (pointe de develop 31c9a89) : après avoir vidé le stockage local du navigateur, équivalent d'un nouvel appareil, et m'être reconnecté, l'historique, le niveau et l'XP sont restaurés à l'identique de ce qui était affiché avant, sans baisse. Le cas est OK.
+
+Ce résultat confirme que la baisse de 3 XP de XP-04 est enregistrée côté serveur.
+
+Le cahier compte 51 cas : 23 OK, 1 partiel (XP-04), 2 anomalies, 25 non joués (comptage par script des lignes du tableau).

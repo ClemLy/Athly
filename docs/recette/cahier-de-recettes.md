@@ -35,8 +35,8 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | SEA-04 | Séance | Lancer une séance Jambes et valider 2 séries de squat à 60 kg x 10 | les 2 séries sont validées | Les 2 séries sont validées. | OK | 2026-12-15 | |
 | XP-01 | XP | Terminer une séance valide | l'XP et le niveau augmentent | Je termine à 5 min 23 s : +508 XP (8 de séance, 500 de la quête Forgeron), niveau supérieur atteint. | OK | 2026-12-15 | |
 | XP-02 | XP | Plus de 2 séances avec XP le même jour | la troisième ne donne pas d'XP | Avec trois séances de plus de 5 minutes le même jour, les deux premières donnent de l'XP. La troisième affiche +0 XP et le message « Limite d'XP du jour atteinte. Reviens demain pour en gagner à nouveau. » XP et niveau identiques après rechargement. | OK | 2026-12-15 |  |
-| XP-03 | XP | Se connecter depuis un nouvel appareil | l'historique et l'XP sont restaurés, sans baisse | | | | |
-| XP-04 | XP | Supprimer une séance récente | l'XP baisse sans descendre sous l'XP déjà acquise | Supprimer la séance du jour sans XP laisse l'XP inchangée. Supprimer la séance du jour avec 3 XP baisse l'XP d'exactement 3, le niveau reste le même. Le nombre de séances baisse de 1 à chaque suppression. Le plancher n'est pas en jeu pour ce compte. Vérification côté serveur à confirmer avec XP-03. | OK | 2026-12-15 |  |
+| XP-03 | XP | Se connecter depuis un nouvel appareil | l'historique et l'XP sont restaurés, sans baisse | Après avoir vidé le stockage local du navigateur (équivalent d'un nouvel appareil) et m'être reconnecté, l'historique, le niveau et l'XP sont restaurés à l'identique de ce qui était affiché avant, sans baisse. | OK | 2026-12-15 |  |
+| XP-04 | XP | Supprimer une séance récente | l'XP baisse sans descendre sous l'XP déjà acquise | Supprimer la séance du jour sans XP laisse l'XP inchangée. Supprimer la séance du jour avec 3 XP baisse l'XP d'exactement 3, le niveau reste le même, et cette baisse est enregistrée côté serveur (confirmé par XP-03). Le nombre de séances baisse de 1 à chaque suppression. Le plancher n'est pas en jeu pour ce compte : « sans descendre sous l'XP déjà acquise » reste à démontrer avec `plancher-xp.js` sur une copie. | Partiel | 2026-12-15 |  |
 | GRA-01 | Graphiques | Afficher la progression d'un exercice | la courbe correspond aux séances saisies | | | | |
 | GRA-02 | Graphiques | Compte sans séance | état vide lisible, sans erreur | | | | |
 | AMI-01 | Amis | Envoyer, accepter et refuser une demande | l'état de la relation est cohérent des deux côtés | | | | |
@@ -75,4 +75,5 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | 2026-12-15 | répétition, commit 1fa71fc, base restaurée de la sauvegarde du 2026-12-15 | 6 dont 1 partiel (ROU-02) | 5 | 0 | 0 | |
 | 2026-12-15 | répétition, commit f9355e9, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (ROU-02) | 3 | 0 | 0 | |
 | 2026-12-15 | répétition, commit f9355e9, base restaurée de la sauvegarde du 2026-12-15 | 1 | 1 | 0 | 0 | |
-| 2026-12-15 | répétition, base restaurée de la sauvegarde du 2026-12-15 | 1 | 1 | 0 | 0 | |
+| 2026-12-15 | répétition, base restaurée de la sauvegarde du 2026-12-15 | 1 dont 1 partiel (XP-04) | 0 | 0 | 0 | |
+| 2026-12-15 | répétition, pointe de develop 31c9a89, base restaurée de la sauvegarde du 2026-12-15 | 1 | 1 | 0 | 0 | |
