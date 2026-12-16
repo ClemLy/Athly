@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { API_URL } from '@env';
 import { resolveDevApiUrl } from '../utils/devApiUrl';
+import { resolveApiConfig } from '../utils/apiConfig';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken, removeToken } from '../utils/authStorage';
 import {
@@ -101,11 +102,6 @@ export function triggerSignOut() {
 // Message d'erreur affiché à l'utilisateur quand le token est expiré.
 export const SESSION_EXPIRED_MSG = SESSION_EXPIRED_TEXT;
 
-// API de production (même valeur que eas.json) : utilisée si le build web a été
-// lancé sans variable API_URL (ex : oubli dans les réglages Vercel), pour que
-// l'app déployée ne tape jamais dans le vide sur sa propre origine.
-const PRODUCTION_API_URL = 'https://athly-api.onrender.com/api';
-
 // En développement, l'API tourne sur la même machine que le serveur Expo. Si
 // .env pointe vers une adresse locale (localhost ou IP du Wi-Fi), on reprend
 // l'adresse par laquelle le téléphone a ouvert l'app : l'IP du Mac change d'un
@@ -117,15 +113,13 @@ function currentDevHost() {
   return Constants.expoConfig?.hostUri?.split(':')[0] || null;
 }
 
-// Normalise l'URL fournie dans .env et s'assure d'avoir le préfixe `/api`
-const rawApiUrl = resolveDevApiUrl(API_URL, currentDevHost())
-  || (process.env.NODE_ENV === 'production' ? PRODUCTION_API_URL : '');
-const normalizedEnv = rawApiUrl ? rawApiUrl.replace(/\/+$/g, '') : '';
-const baseURL = normalizedEnv.endsWith('/api')
-  ? normalizedEnv
-  : normalizedEnv
-  ? `${normalizedEnv}/api`
-  : '';
+const { baseURL, error: apiConfigError } = resolveApiConfig({
+  envUrl: resolveDevApiUrl(API_URL, currentDevHost()),
+  isProduction: process.env.NODE_ENV === 'production',
+});
+
+// Lu par App.js, qui affiche l'erreur à la place de l'application.
+export const API_CONFIG_ERROR = apiConfigError;
 
 // Instance Axios avec timeout et baseURL normalisée
 const API = axios.create({

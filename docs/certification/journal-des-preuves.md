@@ -235,3 +235,15 @@ Prévu, non fait : le script sur `athly_staging` puis sur la base de la nouvelle
 
 Preuve : [décision 0001](../decisions/0001-xp-a-la-synchronisation.md), [#124](https://github.com/ClemLy/Athly/issues/124).
 
+
+## 2026-12-16 : préparation de la bascule, phase A (#64, #79, #82, #85)
+
+Les fonctionnalités inachevées sont masquées par des drapeaux dans `front/src/constants/features.js` : bouton Google (#82), réglages d'unités (#79). Le message indiquant que la version web n'a pas encore de rappels reste affiché (#85).
+
+J'ai écrit `back/scripts/mongo/restaurer-bascule.sh`, qui restaure une archive dans une base nommée par `BASE_CIBLE`, sans neutralisation. Il refuse `athly`, `test`, les bases système, une URI d'une autre base, une archive sans empreinte et une cible non vide. Seule la syntaxe est vérifiée (`zsh -n`), le script n'a pas été lancé.
+
+Le front n'a plus d'adresse d'API de repli : un build de production sans `API_URL` affiche une erreur au démarrage. J'ai vérifié l'écran sur un build web local sans `.env`, dans Chrome sans interface.
+
+Tests : front 272 réussis sur 272 (`cd front && npx jest --runInBand --forceExit`), back 550 sur 550 (`cd back && npm test`), lint du back sans erreur (`npm run lint`).
+
+Prévu, non fait : la restauration sur la base de la nouvelle API, la création des variables d'environnement chez les hébergeurs, la mise en production.

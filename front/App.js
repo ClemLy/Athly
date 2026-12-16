@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, StatusBar, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { Platform, StatusBar, View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/context/AuthContext';
 import { ToastProvider } from './src/context/ToastContext';
@@ -10,6 +10,7 @@ import { ErrorBoundary } from './src/components/common';
 import ConnectionBanner from './src/components/common/ConnectionBanner';
 import { useWebLayout } from './src/hooks/useWebLayout';
 import { Colors } from './src/constants/theme';
+import { API_CONFIG_ERROR } from './src/api/api';
 
 // Largeur maximale de l'app sur grand écran (tablette, ordinateur) : au-delà,
 // elle est affichée en colonne centrée, comme sur un téléphone.
@@ -18,6 +19,14 @@ const APP_MAX_WIDTH = 480;
 export default function App() {
   const { showInstallPage, openAppAnyway } = useWebLayout();
   const { width } = useWindowDimensions();
+
+  if (API_CONFIG_ERROR) {
+    return (
+      <View style={[styles.outer, styles.configError]}>
+        <Text accessibilityRole="alert" style={styles.configErrorText}>{API_CONFIG_ERROR}</Text>
+      </View>
+    );
+  }
 
   if (showInstallPage) {
     return <DesktopInstallPage onOpenApp={openAppAnyway} />;
@@ -48,6 +57,8 @@ const styles = StyleSheet.create({
   outer: { flex: 1, backgroundColor: Colors.backgroundDeep },
   outerFramed: { backgroundColor: Colors.bgAbyss, alignItems: 'center' },
   app: { flex: 1, width: '100%' },
+  configError: { alignItems: 'center', justifyContent: 'center', padding: 24 },
+  configErrorText: { color: Colors.textPrimary, fontSize: 16, textAlign: 'center' },
   appFramed: {
     maxWidth: APP_MAX_WIDTH,
     borderLeftWidth: 1,
