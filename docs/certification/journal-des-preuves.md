@@ -261,3 +261,18 @@ Sur la production, les 14 routes de test répondent 404 depuis la PWA, sans jeto
 La durée de session est fixée à 7 jours ([décision 0002](../decisions/0002-duree-session-jwt.md)).
 
 Preuve : [#130](https://github.com/ClemLy/Athly/pull/130), [cahier de recettes](../recette/cahier-de-recettes.md), [#132](https://github.com/ClemLy/Athly/issues/132).
+
+## 2026-12-16 : vérification de la production (#132, #60, #135)
+
+Sur la PWA de production, après une séance réelle de plus de 5 minutes, l'XP affichée égale celle du serveur et le niveau est cohérent (XP-05).
+
+Les 14 chemins sous `/api/debug` répondent 404 sans jeton (ROU-01). Avec un jeton valide, `give-chests` répond aussi 404 ; les autres routes n'ont pas été essayées avec un jeton sur la production (ROU-02).
+
+Les e-mails passent par Brevo sur le port 2525 : Render bloque les ports SMTP 25, 465 et 587 sur son offre gratuite depuis septembre 2025. Sur un port différent de 465, le code se connecte en STARTTLS. L'e-mail de réinitialisation de mot de passe a été reçu sur une boîte de test.
+
+Limites connues :
+
+- l'expéditeur Brevo partagé a une réputation faible chez certains fournisseurs (Yahoo). Piste : un domaine propre authentifié (SPF, DKIM, DMARC) ;
+- signalement d'un chrono de séance qui n'avance pas quand l'onglet est en arrière-plan. À la lecture du code, la durée est calculée depuis l'heure de début. Non reproduit, à vérifier (#135).
+
+Preuve : [cahier de recettes](../recette/cahier-de-recettes.md), [#60](https://github.com/ClemLy/Athly/issues/60), [#135](https://github.com/ClemLy/Athly/issues/135).
