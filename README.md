@@ -233,6 +233,25 @@ npm test
 
 ---
 
+## Sauvegarde et restauration
+
+La base n'a pas de sauvegarde automatique. Les scripts sont dans `back/scripts/mongo/`, la procédure détaillée dans [docs/exploitation/sauvegarde-mongodb.md](docs/exploitation/sauvegarde-mongodb.md). L'adresse de connexion est demandée au clavier et n'est écrite nulle part.
+
+```bash
+# Sauvegarde : utilisateur de base en lecture seule sur la base visée
+BASE_CIBLE=<base> zsh back/scripts/mongo/sauvegarde-production.sh
+
+# Restauration : la base source est lue dans l'archive
+BASE_CIBLE=<base cible> zsh back/scripts/mongo/restaurer-bascule.sh ~/AthlySauvegardes/<archive>.gz
+
+# Essai des deux scripts, sans base de données
+bash back/scripts/mongo/essai-sauvegarde-restauration.sh
+```
+
+L'archive porte le nom de la base et la date, avec son empreinte SHA-256. La restauration refuse une base cible qui contient déjà des documents, sauf avec `REMPLACER=oui`. Les bases `athly`, `test` et les bases système ne sont pas acceptées dans `BASE_CIBLE`.
+
+---
+
 ## Intégration continue
 
 Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute deux jobs indépendants, filtrés par dossier modifié :
