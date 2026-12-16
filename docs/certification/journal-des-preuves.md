@@ -276,3 +276,13 @@ Limites connues :
 - signalement d'un chrono de séance qui n'avance pas quand l'onglet est en arrière-plan. À la lecture du code, la durée est calculée depuis l'heure de début. Non reproduit, à vérifier (#135).
 
 Preuve : [cahier de recettes](../recette/cahier-de-recettes.md), [#60](https://github.com/ClemLy/Athly/issues/60), [#135](https://github.com/ClemLy/Athly/issues/135).
+
+## 2026-12-16 : sauvegarde et restauration de la base de production (#133)
+
+`sauvegarde-production.sh` accepte `BASE_CIBLE` et nomme l'archive d'après la base. `restaurer-bascule.sh` lit la base source dans l'archive et la renomme vers `BASE_CIBLE`.
+
+J'ai écrit `back/scripts/mongo/essai-sauvegarde-restauration.sh`, sans base de données : 39 vérifications réussies, 0 en échec (`bash back/scripts/mongo/essai-sauvegarde-restauration.sh`). J'ai aussi enchaîné une sauvegarde et une restauration avec `mongodump` et `mongorestore` sur un serveur local et des données fictives : les comptages sont identiques.
+
+Prévu, non fait : la première sauvegarde de la base de production et un essai de restauration avec cette archive.
+
+Preuve : [#133](https://github.com/ClemLy/Athly/issues/133).

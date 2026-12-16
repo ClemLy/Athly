@@ -2,6 +2,9 @@
 # Sauvegarde de la base avec mongodump (#64). Aucun identifiant ni nom d'hôte dans ce fichier.
 # L'URI et l'email sont demandés au clavier, sans écho, et ne sont écrits nulle part.
 #   zsh back/scripts/mongo/sauvegarde-production.sh
+# BASE_CIBLE=<base> sauvegarde cette base, avec les mêmes refus que les autres scripts
+# (athly, test, bases système). Sans BASE_CIBLE, la base est celle de l'URI.
+# L'archive porte le nom de la base : <base>-AAAA-MM-JJ-HHMM.gz.
 # SAUVEGARDE_DIR remplace ~/AthlySauvegardes (essais uniquement).
 # SAUVEGARDE_BASE_SUPPLEMENTAIRE=test archive aussi une seconde base du même cluster.
 
@@ -22,6 +25,7 @@ ARCHIVE=''
 ARCHIVE2=''
 BASE2=${SAUVEGARDE_BASE_SUPPLEMENTAIRE:-}
 FINI=0
+CIBLE=${BASE_CIBLE:-}
 
 mask() {
   local t=$1 v
@@ -54,6 +58,13 @@ echec() {
 
 [[ -z $BASE2 || $BASE2 =~ '^[A-Za-z0-9_-]+$' ]] || echec "SAUVEGARDE_BASE_SUPPLEMENTAIRE : nom de base invalide."
 
+if [[ -n $CIBLE ]]; then
+  [[ $CIBLE =~ '^[a-z][a-z0-9_]{2,40}$' ]] || echec "BASE_CIBLE invalide."
+  case $CIBLE in
+    athly|test|admin|local|config|sample_mflix) echec "BASE_CIBLE interdite." ;;
+  esac
+fi
+
 # a. Outils et dossier de destination
 for outil in mongosh mongodump mongorestore; do
   command -v $outil >/dev/null || echec "$outil est introuvable (voir la procédure, section Outils)."
@@ -81,6 +92,13 @@ else
   HOTE_URI=$authority
 fi
 
+# Avec BASE_CIBLE, le nom de base de l'URI est absent ou identique.
+if [[ -n $CIBLE ]]; then
+  [[ $URI =~ '^(mongodb(\+srv)?://[^/?]+)/?([^/?]*)(\?.*)?$' ]] || echec "URI illisible."
+  [[ -z ${match[3]} || ${match[3]} == "$CIBLE" ]] || echec "l'URI désigne une base autre que ${CIBLE}."
+  URI="${match[1]}/${CIBLE}${match[4]:-}"
+fi
+
 # Sans nom de base dans l'URI, mongosh se connecte à la base « test » : on propose « athly ».
 if [[ $URI =~ '^(mongodb(\+srv)?://[^/?]+)/?(\?.*)?$' ]]; then
   read -r "nom_base?Nom de la base absent de l'URI [athly] : "
@@ -97,16 +115,18 @@ print -r -- "$sortie" > "$COMPTES"
 chmod 600 "$COMPTES"
 grep -q '^users : ' "$COMPTES" || echec "la collection users est absente : mauvaise base ?"
 SRC_DB=$(sed -n 's/^base : //p' "$COMPTES")
+[[ -z $CIBLE || $SRC_DB == "$CIBLE" ]] || echec "la base comptée n'est pas ${CIBLE}."
 
 # d. Sauvegarde
-ARCHIVE=$DEST/athly-$horodatage.gz
+nom_archive=$SRC_DB-$horodatage.gz
+ARCHIVE=$DEST/$nom_archive
 [[ ! -e $ARCHIVE ]] || echec "l'archive $ARCHIVE existe déjà."
 sortie_dump=$(mongodump --config=<(printf 'uri: "%s"\n' "$URI") --db="$SRC_DB" --gzip --archive="$ARCHIVE" 2>&1) \
   || echec "mongodump a échoué." "$sortie_dump"
 chmod 600 "$ARCHIVE"
 
 # e. Empreinte
-(cd "$DEST" && shasum -a 256 "athly-$horodatage.gz" > "athly-$horodatage.gz.sha256")
+(cd "$DEST" && shasum -a 256 "$nom_archive" > "$nom_archive.sha256")
 chmod 600 "$ARCHIVE.sha256"
 
 # f. Comptage du plancher d'XP
@@ -130,7 +150,7 @@ fi
 
 # f bis. Base « test » : comptage seul, pas d'archive
 compte_test=''
-if [[ $SRC_DB != test && $URI =~ '^(mongodb(\+srv)?://[^/?]+)/[^?]*(\?.*)?$' ]]; then
+if [[ -z $CIBLE && $SRC_DB != test && $URI =~ '^(mongodb(\+srv)?://[^/?]+)/[^?]*(\?.*)?$' ]]; then
   uri_test="${match[1]}/test${match[3]:-}"
   if sortie_test=$(MONGO_URI_CONTROLE=$uri_test mongosh --nodb --quiet --file "$SCRIPTS/comptes.js" 2>/dev/null); then
     compte_test=$(print -r -- "$sortie_test" | sed -n 's/^\([^ ]*\) : \([0-9]*\) documents.*/\1 : \2 documents/p')
@@ -145,11 +165,13 @@ taille=$(du -h "$ARCHIVE" | cut -f1 | tr -d ' ')
 print
 print "===== RÉSUMÉ À COPIER ====="
 print "$(<"$COMPTES")"
-print "archive : athly-$horodatage.gz, taille $taille"
+print "archive : $nom_archive, taille $taille"
 print "mongodump : succès"
 [[ -n $ARCHIVE2 ]] && print "archive base $BASE2 : athly-$BASE2-$horodatage.gz, taille $(du -h "$ARCHIVE2" | cut -f1 | tr -d ' '), mongodump : succès"
 print "$plancher"
-print "base test (comptage seul) :"
-print "${compte_test:-aucune collection}"
+if [[ -z $CIBLE ]]; then
+  print "base test (comptage seul) :"
+  print "${compte_test:-aucune collection}"
+fi
 print "===== FIN ====="
 # g. Les variables sont supprimées par le trap à la sortie.

@@ -1,10 +1,11 @@
 #!/bin/zsh
-# Restaure une archive de sauvegarde dans la base de la nouvelle API, au moment de la bascule.
+# Restaure une archive de sauvegarde dans une base nommée (bascule ou reprise après incident).
+# La base source est lue dans l'archive et ses collections sont renommées vers BASE_CIBLE.
 # Contrairement à restaurer-staging.sh : aucune donnée n'est neutralisée et aucun mot de passe
 # de test n'est posé. La cible est toujours nommée avec BASE_CIBLE ; athly, test et les bases
 # système sont refusées. Une cible qui contient déjà des documents est refusée, sauf REMPLACER=oui.
 # L'URI est demandée au clavier, sans écho. Depuis la racine du dépôt :
-#   BASE_CIBLE=athly_v2 zsh back/scripts/mongo/restaurer-bascule.sh ~/AthlySauvegardes/athly-AAAA-MM-JJ-HHMM.gz
+#   BASE_CIBLE=<base> zsh back/scripts/mongo/restaurer-bascule.sh ~/AthlySauvegardes/<base source>-AAAA-MM-JJ-HHMM.gz
 
 set +x
 set -eu
@@ -13,7 +14,7 @@ umask 077
 
 SCRIPTS=${0:A:h}
 CIBLE=${BASE_CIBLE:-}
-SOURCE=athly
+SOURCE=''
 ARCHIVE=${1:-}
 URI=''
 HOTE_URI=''
@@ -45,11 +46,11 @@ echec() {
   exit 1
 }
 
-for outil in mongosh mongorestore; do
+for outil in mongosh mongorestore node; do
   command -v $outil >/dev/null || echec "$outil est introuvable."
 done
 
-[[ -n $CIBLE ]] || echec "définir BASE_CIBLE (par exemple athly_v2)."
+[[ -n $CIBLE ]] || echec "définir BASE_CIBLE."
 [[ $CIBLE =~ '^[a-z][a-z0-9_]{2,40}$' ]] || echec "BASE_CIBLE invalide."
 case $CIBLE in
   athly|test|admin|local|config|sample_mflix) echec "BASE_CIBLE interdite." ;;
@@ -58,6 +59,10 @@ esac
 [[ -n $ARCHIVE && -f $ARCHIVE ]] || echec "indiquer le chemin de l'archive en argument."
 [[ -f $ARCHIVE.sha256 ]] || echec "l'empreinte de l'archive est introuvable."
 (cd "${ARCHIVE:h}" && shasum -a 256 -c "${ARCHIVE:t}.sha256" >/dev/null 2>&1) || echec "l'empreinte de l'archive ne correspond pas."
+
+SOURCE=$(node "$SCRIPTS/base-archive.js" "$ARCHIVE") || echec "base de l'archive non détectée."
+[[ $SOURCE =~ '^[A-Za-z0-9_-]+$' ]] || echec "nom de base inattendu dans l'archive."
+print -r -- "base source : ${SOURCE}, base cible : ${CIBLE}"
 
 IFS= read -rs "URI?URI du cluster (utilisateur limité à ${CIBLE}) : "; print >&2
 [[ -n $URI ]] || echec "URI vide."
