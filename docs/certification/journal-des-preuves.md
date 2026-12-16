@@ -296,3 +296,9 @@ Résultat : 44 tests réussis sur 44 (`cd back && npx jest tests/debugRoutesFerm
 Sur l'API déployée, l'essai avec un jeton valide n'a porté que sur `give-chests` (ROU-02).
 
 Preuve : [#60](https://github.com/ClemLy/Athly/issues/60).
+
+## 2026-12-16 : tests instables du back (#88)
+
+Cause : sur macOS, une partie des requêtes des tests arrivait à un autre programme qui tenait le même port sur `127.0.0.1`. Les tests passent maintenant par un serveur ouvert sur cette adresse. La suite a réussi cinq fois de suite, 595 tests sur 595 (`cd back && npm test`).
+
+Preuve : [rapport](preuves/2026-12-16-tests-instables.md), [#88](https://github.com/ClemLy/Athly/issues/88).

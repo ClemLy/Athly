@@ -21,3 +21,27 @@ jest.mock('../services/email.service', () => ({
 const mongoose = require('mongoose');
 const connect = mongoose.connect.bind(mongoose);
 mongoose.connect = (uri, options) => connect(uri, { runtimeAdapters: { os: require('os') }, ...options });
+
+// supertest écoute sur "::" puis appelle 127.0.0.1. Si un autre programme tient déjà ce port sur
+// 127.0.0.1 (éditeur, client Git), macOS accepte les deux écoutes et la requête part chez lui (#88).
+// Toutes les requêtes passent donc par un seul serveur, ouvert sur 127.0.0.1.
+const http = require('http');
+const { Test } = require('supertest');
+
+let relais;
+let application;
+
+beforeAll((done) => {
+  relais = http.createServer((req, res) => application(req, res));
+  relais.listen(0, '127.0.0.1', done);
+});
+
+afterAll((done) => {
+  relais.closeAllConnections();
+  relais.close(done);
+});
+
+Test.prototype.serverAddress = function serverAddress(serveur, path) {
+  [application] = serveur.listeners('request');
+  return `http://127.0.0.1:${relais.address().port}${path}`;
+};
