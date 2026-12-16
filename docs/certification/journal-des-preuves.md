@@ -247,3 +247,17 @@ Le front n'a plus d'adresse d'API de repli : un build de production sans `API_UR
 Tests : front 272 réussis sur 272 (`cd front && npx jest --runInBand --forceExit`), back 550 sur 550 (`cd back && npm test`), lint du back sans erreur (`npm run lint`).
 
 Prévu, non fait : la restauration sur la base de la nouvelle API, la création des variables d'environnement chez les hébergeurs, la mise en production.
+
+## 2026-12-16 : mise en production (#132, #60, #81)
+
+J'ai réintégré `main` dans `develop` par une fusion de stratégie `ours`, sans changement de contenu (#129), puis fusionné `develop` dans `main` (#130). La CI de `main` est passée sur ce commit (`gh run list --branch main`).
+
+J'ai créé une base de production séparée et un utilisateur de base limité à cette seule base. J'y ai restauré une sauvegarde faite le jour même, avec un contrôle des comptages avant et après.
+
+J'ai créé un nouveau service API chez l'hébergeur et un nouveau projet front, construits tous les deux depuis `main`. L'ancien service et l'ancienne base sont conservés intacts pour le retour arrière.
+
+Sur la production, les 14 routes de test répondent 404 depuis la PWA, sans jeton. Le cas avec un jeton valide n'y est pas testé.
+
+La durée de session est fixée à 7 jours ([décision 0002](../decisions/0002-duree-session-jwt.md)).
+
+Preuve : [#130](https://github.com/ClemLy/Athly/pull/130), [cahier de recettes](../recette/cahier-de-recettes.md), [#132](https://github.com/ClemLy/Athly/issues/132).
