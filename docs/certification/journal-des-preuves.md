@@ -286,3 +286,13 @@ J'ai écrit `back/scripts/mongo/essai-sauvegarde-restauration.sh`, sans base de 
 Prévu, non fait : la première sauvegarde de la base de production et un essai de restauration avec cette archive.
 
 Preuve : [#133](https://github.com/ClemLy/Athly/issues/133).
+
+## 2026-12-16 : test des routes de test fermées (#60)
+
+J'ai écrit `back/tests/debugRoutesFermees.test.js`. Il lit les routes dans `debug.routes.js`, vérifie qu'il y en a 14, et que chacune répond 404 sans jeton et avec un jeton valide, avec `NODE_ENV=production` puis sur un hébergeur Render sans cette variable. Hors production, chacune demande un jeton, ce qui montre que le 404 vient du verrou.
+
+Résultat : 44 tests réussis sur 44 (`cd back && npx jest tests/debugRoutesFermees.test.js`). Avec le verrou retiré à la main, 28 échouent.
+
+Sur l'API déployée, l'essai avec un jeton valide n'a porté que sur `give-chests` (ROU-02).
+
+Preuve : [#60](https://github.com/ClemLy/Athly/issues/60).
