@@ -47,7 +47,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | CLA-01 | Classement | Classement entre amis | l'ordre suit l'XP affichée | Le classement entre amis de la semaine s'affiche avec l'utilisateur et ses amis, classé par XP. Le montant d'XP de la semaine de l'utilisateur est à vérifier : il ne correspond pas aux séances du jour. | Partiel | 2026-12-15 |  |
 | CLA-02 | Classement | Un utilisateur non ami | n'apparaît pas | Un compte avec une demande d'ami en attente n'apparaît pas dans le classement. Les autres cas de non-amis ne sont pas testés. | Partiel | 2026-12-15 |  |
 | ROU-01 | Routes de test | Appeler chaque route de test sur l'environnement visé | réponse 404 sur la production et sur la répétition | Sur la répétition, les routes de test répondent 404. Production non testée. | OK | 2026-12-15 |  |
-| ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration de production, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Les 14 routes POST sous /api/debug répondent 404 NOT_FOUND sans jeton et avec un jeton valide. Production non testée. | OK | 2026-12-15 | #60 |
+| ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration de production, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Production (2026-12-16) : les 14 routes répondent 404 depuis la PWA, sans jeton. Avec un jeton valide : non testé en production. Répétition (2026-12-15) : 404 NOT_FOUND sans jeton et avec un jeton valide. | OK | 2026-12-16 | #60 |
 | ENT-01 | En-têtes de sécurité | Contrôler les en-têtes de la PWA | en-têtes de sécurité présents sur toutes les pages | | | | |
 | ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | | | | |
 | HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | | | | |
@@ -81,3 +81,4 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | 2026-12-15 | répétition, pointe de develop 31c9a89, base restaurée de la sauvegarde du 2026-12-15 | 1 | 1 | 0 | 0 | |
 | 2026-12-15 | répétition, pointe de develop 31c9a89, base restaurée de la sauvegarde du 2026-12-15 | 2 dont 2 partiels (CLA-01, CLA-02) | 0 | 0 | 0 | |
 | 2026-12-15 | répétition, pointe de develop 230c8ac, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (AFF-01) | 3 | 0 | 0 | |
+| 2026-12-16 | production, branche main | 1 rejoué (ROU-02, sans jeton) | 1 | 0 | 0 | |
