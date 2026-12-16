@@ -1,7 +1,16 @@
 import axios from 'axios';
+import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { API_URL } from '@env';
+import { resolveDevApiUrl } from '../utils/devApiUrl';
+import { resolveApiConfig } from '../utils/apiConfig';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken, removeToken } from '../utils/authStorage';
+import {
+  describeApiError,
+  NETWORK_ERROR_MSG,
+  SESSION_EXPIRED_MSG as SESSION_EXPIRED_TEXT,
+} from '../utils/errorMessages';
 
 // ── Cache réseau dégradé ──────────────────────────────────────────────────────
 // Chaque réponse GET réussie est mise en cache. Si le réseau tombe (serveur
@@ -19,7 +28,13 @@ async function readApiCache(url) {
   }
 }
 
+// La sauvegarde du compte (/cloud/…) n'est jamais mise en cache : ses données
+// sont déjà sur le téléphone, et un historique complet dupliqué saturerait le
+// stockage d'Android (6 Mo par défaut).
+const NO_CACHE_PATTERN = /^\/?cloud\//;
+
 function writeApiCache(url, data) {
+  if (NO_CACHE_PATTERN.test(url)) return;
   // Fire-and-forget : un échec d'écriture du cache ne doit rien bloquer
   AsyncStorage.setItem(API_CACHE_PREFIX + url, JSON.stringify(data)).catch(() => {});
 }
@@ -36,6 +51,44 @@ export async function purgeApiCache() {
   }
 }
 
+// ── Suivi des requêtes lentes ────────────────────────────────────────────────
+// Le serveur (offre gratuite Render) s'endort après une période d'inactivité :
+// la première requête peut prendre 20 à 30 s. Au-delà de SLOW_REQUEST_MS, on
+// prévient l'interface (ConnectionBanner) pour expliquer l'attente au lieu de
+// laisser croire que l'app est bloquée.
+const SLOW_REQUEST_MS = 4000;
+const pendingRequests = new Map(); // id → timer
+const slowListeners = new Set();
+let slowState = false;
+let requestSeq = 0;
+
+function setSlow(next) {
+  if (slowState === next) return;
+  slowState = next;
+  slowListeners.forEach((fn) => fn(next));
+}
+
+export function subscribeSlowRequests(fn) {
+  slowListeners.add(fn);
+  fn(slowState);
+  return () => slowListeners.delete(fn);
+}
+
+function trackStart(config) {
+  const id = ++requestSeq;
+  config.__athlyRequestId = id;
+  pendingRequests.set(id, setTimeout(() => setSlow(true), SLOW_REQUEST_MS));
+}
+
+function trackEnd(config) {
+  const id = config && config.__athlyRequestId;
+  if (id && pendingRequests.has(id)) {
+    clearTimeout(pendingRequests.get(id));
+    pendingRequests.delete(id);
+  }
+  if (pendingRequests.size === 0) setSlow(false);
+}
+
 // Référence vers la fonction signOut de AuthContext, injectée au montage du provider.
 // Permet à l'intercepteur (code hors-React) de déclencher la déconnexion proprement.
 let _signOutCallback = null;
@@ -47,56 +100,76 @@ export function triggerSignOut() {
 }
 
 // Message d'erreur affiché à l'utilisateur quand le token est expiré.
-export const SESSION_EXPIRED_MSG = 'Votre session a expiré. Veuillez vous reconnecter.';
+export const SESSION_EXPIRED_MSG = SESSION_EXPIRED_TEXT;
 
-// Normalise l'URL fournie dans .env et s'assure d'avoir le préfixe `/api`
-const normalizedEnv = API_URL ? API_URL.replace(/\/+$/g, '') : '';
-const baseURL = normalizedEnv.endsWith('/api')
-  ? normalizedEnv
-  : normalizedEnv
-  ? `${normalizedEnv}/api`
-  : '';
+// En développement, l'API tourne sur la même machine que le serveur Expo. Si
+// .env pointe vers une adresse locale (localhost ou IP du Wi-Fi), on reprend
+// l'adresse par laquelle le téléphone a ouvert l'app : l'IP du Mac change d'un
+// réseau à l'autre, et une IP figée dans .env donnait "Impossible de joindre
+// le serveur".
+function currentDevHost() {
+  if (typeof __DEV__ === 'undefined' || !__DEV__) return null;
+  if (Platform.OS === 'web') return typeof window !== 'undefined' ? window.location.hostname : null;
+  return Constants.expoConfig?.hostUri?.split(':')[0] || null;
+}
+
+const { baseURL, error: apiConfigError } = resolveApiConfig({
+  envUrl: resolveDevApiUrl(API_URL, currentDevHost()),
+  isProduction: process.env.NODE_ENV === 'production',
+});
+
+// Lu par App.js, qui affiche l'erreur à la place de l'application.
+export const API_CONFIG_ERROR = apiConfigError;
 
 // Instance Axios avec timeout et baseURL normalisée
 const API = axios.create({
   baseURL,
-  timeout: 30000, // 30s — absorbe le cold-start du serveur Render (free tier ~20-30s)
+  timeout: 30000, // 30 s : absorbe le démarrage à froid du serveur Render (offre gratuite, ~20-30 s)
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
+// Routes d'authentification : publiques. Un 401 y signifie "identifiants
+// incorrects", jamais "session expirée" (aucune session n'existe encore).
+const AUTH_ROUTE_PATTERN = /^\/?auth\//;
+
 // Intercepteur pour ajouter le token JWT à chaque requête
 API.interceptors.request.use(
   async (config) => {
-    // Try to obtain token; if absent, wait a short time and retry a few times
-    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
     let token = await getToken();
-    if (!token) {
-      // retry up to ~500ms total
-      const maxAttempts = 5;
-      const delay = 100;
-      for (let i = 0; i < maxAttempts && !token; i++) {
-        await wait(delay);
+
+    // Juste après la connexion, le token peut ne pas être encore écrit : on
+    // patiente brièvement (500 ms max), sauf sur les routes publiques d'auth
+    // qui n'en ont pas besoin (sinon chaque connexion prendrait 500 ms de plus).
+    if (!token && !AUTH_ROUTE_PATTERN.test(config.url || '')) {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      for (let i = 0; i < 5 && !token; i++) {
+        await wait(100);
         token = await getToken();
       }
     }
-
-    // production: do not log token presence
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     } else {
       delete config.headers.Authorization;
     }
+    // Jeton envoyé avec CETTE requête : sert à ne déconnecter que si c'est
+    // bien la session en cours qui est refusée (voir intercepteur de réponse).
+    config.sentToken = token || null;
+    trackStart(config);
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Intercepteur de réponse — gestion centralisée des erreurs + déconnexion JWT
+// Intercepteur de réponse : gestion centralisée des erreurs + déconnexion JWT.
+// Toute erreur rejetée porte `userMessage` (et `message`), une phrase lisible
+// prête à afficher (voir utils/errorMessages.js).
 API.interceptors.response.use(
   (response) => {
+    trackEnd(response.config);
     // Alimente le cache dégradé avec les GET réussis
     if (response.config?.method === 'get' && response.config?.url) {
       writeApiCache(response.config.url, response.data);
@@ -104,9 +177,9 @@ API.interceptors.response.use(
     return response;
   },
   async (error) => {
+    trackEnd(error.config);
     const err = {
       isAxiosError: error.isAxiosError || false,
-      message: error.message,
       code: error.code || null,
     };
 
@@ -114,23 +187,26 @@ API.interceptors.response.use(
       err.status = error.response.status;
       err.statusText = error.response.statusText;
       err.data = error.response.data;
+      err.userMessage = describeApiError(error);
+      err.message = err.userMessage;
       err.toString = () => `HTTP ${err.status} ${err.statusText}`;
 
-      // ── 401 : token expiré ou invalide → déconnexion automatique ────────────
-      if (err.status === 401) {
-        const serverMsg = (err.data?.message || '').toLowerCase();
-        const isExpired = serverMsg.includes('expired') || serverMsg.includes('jwt')
-          || serverMsg.includes('token') || serverMsg.includes('unauthorized');
-
-        if (isExpired || !serverMsg) {
-          // Nettoie le token côté client
+      // ── 401 hors routes d'auth : session expirée → déconnexion automatique ──
+      // Seulement si le jeton refusé est encore celui en place : une réponse
+      // lente partie avant la connexion (sans jeton) ou avec un ancien compte
+      // ne doit jamais déconnecter la session qui vient de s'ouvrir.
+      const url = error.config?.url || '';
+      if (err.status === 401 && !AUTH_ROUTE_PATTERN.test(url)) {
+        const sent = error.config?.sentToken || null;
+        let current = null;
+        try { current = await getToken(); } catch { /* ignore */ }
+        if (sent && sent === current) {
           try { await removeToken(); } catch { /* ignore */ }
-          // Déclenche la déconnexion React (réinitialise le contexte + redirige vers Login)
           if (_signOutCallback) await _signOutCallback();
-          // Propage une erreur lisible pour les appelants qui souhaitent réagir
-          err.message = SESSION_EXPIRED_MSG;
-          err.isSessionExpired = true;
         }
+        err.userMessage = SESSION_EXPIRED_MSG;
+        err.message = SESSION_EXPIRED_MSG;
+        err.isSessionExpired = true;
       }
 
       return Promise.reject(err);
@@ -138,7 +214,8 @@ API.interceptors.response.use(
 
     if (error.request) {
       err.network = true;
-      err.message = "Aucune réponse du serveur. Vérifiez votre connexion réseau.";
+      err.userMessage = describeApiError(error);
+      err.message = err.userMessage || NETWORK_ERROR_MSG;
 
       // ── Mode dégradé : GET en échec réseau → réponse servie depuis le cache ──
       const cfg = error.config;
@@ -157,6 +234,8 @@ API.interceptors.response.use(
       return Promise.reject(err);
     }
 
+    err.userMessage = describeApiError(null);
+    err.message = err.userMessage;
     return Promise.reject(err);
   }
 );

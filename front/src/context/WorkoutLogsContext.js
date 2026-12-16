@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AppState } from 'react-native';
-import { listLogs, addLog, removeLog, totalCumulativeXP, addRitualLog, addBonusXpLog } from '../services';
+import { listLogs, addLog, removeLog, totalSyncableXP, addRitualLog, addBonusXpLog, logsCloud } from '../services';
 import { syncXp, retryPendingXpSync } from '../services';
+import { maintainHistory } from '../services/historyRecovery.service';
+import { getErrorMessage } from '../utils/errorMessages';
+import { withoutDebugLogs } from '../utils/debugLogs';
 
 // Context global pour l'historique des séances finalisées (logs).
 // Source de vérité unique pour StatsScreen, ExerciseStatsScreen, ProfileScreen.
@@ -18,13 +21,26 @@ export function WorkoutLogsProvider({ children }) {
     setLoading(true);
     setError(null);
     try {
-      const list = await listLogs();
+      let list = await listLogs();
       setItems(list);
+      // Historique sauvegardé dans le compte : sur un nouvel appareil (rien en
+      // local), on attend sa restauration (silhouettes) plutôt que d'afficher
+      // "Prêt à démarrer" à un habitué. Sinon l'écran s'affiche tout de suite
+      // et se met à jour si un autre appareil a ajouté des séances.
+      if (list.length > 0) setLoading(false);
+      const merged = await logsCloud.pullAndMerge();
+      // Sauvegarde joignable : séances perdues avant elle, doublons, XP déjà
+      // gagnée sur le compte (voir historyRecovery.service.js).
+      const recovered = merged ? await maintainHistory() : false;
+      if (merged?.changed || recovered) {
+        list = await listLogs();
+        setItems(list);
+      }
       // Check-up de cohérence au démarrage (Section X) : pousse le total XP
       // local vers le backend, fire-and-forget — voir xpSync.service.js.
-      syncXp(totalCumulativeXP(list));
+      syncXp(totalSyncableXP(list));
     } catch (e) {
-      setError(e && e.message ? e.message : 'Erreur de chargement');
+      setError(getErrorMessage(e, 'Tes données n\'ont pas pu être chargées.'));
     } finally {
       setLoading(false);
     }
@@ -41,7 +57,13 @@ export function WorkoutLogsProvider({ children }) {
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (appState.current.match(/inactive|background/) && nextState === 'active') {
-        retryPendingXpSync(totalCumulativeXP(items));
+        retryPendingXpSync(totalSyncableXP(items));
+        // Retour au premier plan : séances faites sur un autre appareil, et
+        // envoi de ce qui n'a pas pu partir hors ligne.
+        logsCloud.pullAndMerge().then(async (merged) => {
+          const recovered = merged ? await maintainHistory() : false;
+          if (merged?.changed || recovered) setItems(await listLogs());
+        });
       }
       appState.current = nextState;
     });
@@ -54,7 +76,7 @@ export function WorkoutLogsProvider({ children }) {
     let newTotal;
     setItems((prev) => {
       const next = [item, ...prev];
-      newTotal = totalCumulativeXP(next);
+      newTotal = totalSyncableXP(next);
       return next;
     });
     // Événement clé (Section X) : fin de séance (solo ou Multi) — sync fire-and-forget.
@@ -67,19 +89,25 @@ export function WorkoutLogsProvider({ children }) {
     setItems((prev) => prev.filter((x) => x.id !== id));
   }, []);
 
-  const totalXP = useMemo(() => totalCumulativeXP(items), [items]);
+  // XP affichée = XP du compte côté serveur : sans l'XP des entrées des outils
+  // de test, comme la somme que historyRecovery.service compare au plancher.
+  const totalXP = useMemo(() => totalSyncableXP(items), [items]);
+
+  // Les entrées des outils de test (utils/debugLogs.js) restent sur l'appareil :
+  // ni historique, ni séries, ni XP affichée.
+  const realItems = useMemo(() => withoutDebugLogs(items), [items]);
 
   // sessionLogs : séances uniquement (pas de quêtes, pas de rituels, pas de bonus) — pour l'historique.
   const sessionLogs = useMemo(
-    () => items.filter((l) => l.type !== 'quest_reward' && l.type !== 'ritual' && l.type !== 'item_bonus'),
-    [items],
+    () => realItems.filter((l) => l.type !== 'quest_reward' && l.type !== 'ritual' && l.type !== 'item_bonus'),
+    [realItems],
   );
 
   // activityLogs : toute activité valide pour le streak (pas de quêtes, pas de bonus, pas de shortSession).
   // item_bonus (objet consommé, bonus de groupe) ne doit jamais compter comme une séance.
   const activityLogs = useMemo(
-    () => items.filter((l) => l.type !== 'quest_reward' && l.type !== 'item_bonus' && !l.shortSession),
-    [items],
+    () => realItems.filter((l) => l.type !== 'quest_reward' && l.type !== 'item_bonus' && !l.shortSession),
+    [realItems],
   );
 
   const clearAll = useCallback(() => {
@@ -93,7 +121,7 @@ export function WorkoutLogsProvider({ children }) {
     let newTotal;
     setItems((prev) => {
       const next = [item, ...prev];
-      newTotal = totalCumulativeXP(next);
+      newTotal = totalSyncableXP(next);
       return next;
     });
     syncXp(newTotal);
@@ -109,7 +137,7 @@ export function WorkoutLogsProvider({ children }) {
     let newTotal;
     setItems((prev) => {
       const next = [item, ...prev];
-      newTotal = totalCumulativeXP(next);
+      newTotal = totalSyncableXP(next);
       return next;
     });
     // Événement clé (Section X) : bonus XP (ex: bonus de groupe Multi) — sync fire-and-forget.

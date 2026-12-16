@@ -1,0 +1,249 @@
+# Journal des preuves
+
+## 2026-12-14 : mise en place du suivi (#55)
+
+J'ai créé 16 étiquettes, 4 jalons et les issues #55 à #78 (24). Elles sont rangées dans le projet privé "Athly - Pilotage".
+J'ai ajouté les modèles d'issues et de PR dans `.github/` et le modèle de décision dans `docs/decisions/`.
+
+Preuves :
+- [Issues](https://github.com/ClemLy/Athly/issues) : `gh issue list --state all`
+- [Jalons](https://github.com/ClemLy/Athly/milestones) : `gh api repos/ClemLy/Athly/milestones`
+- [Étiquettes](https://github.com/ClemLy/Athly/labels) : `gh label list`
+- [Projet](https://github.com/users/ClemLy/projects/1) : `gh project view 1 --owner ClemLy`
+
+## 2026-12-14 : backlog des fonctionnalités et planning (#79 à #88)
+
+J'ai relu le code pour lister ce qui manque à l'application : 3 anomalies (#79 à #81), 5 évolutions (#82 à #86) et 11 idées à valider avec les utilisateurs référents.
+Les jalons sont fixés au 14/02 (M0), 30/04 (M1), 30/06 (M2) et 13/08/2027 (M3), suivis dans #87.
+
+Preuves : [issues](https://github.com/ClemLy/Athly/issues), [jalons](https://github.com/ClemLy/Athly/milestones), [#87](https://github.com/ClemLy/Athly/issues/87).
+
+## 2026-12-14 : périmètre du planning (#87)
+
+J'ai sorti #77, #79, #82, #83 et #85 du planning et réduit #76 à un test de fumée. L'échéance de M2 est fixée au 07/07/2027.
+
+Preuves : [#87](https://github.com/ClemLy/Athly/issues/87), [#76](https://github.com/ClemLy/Athly/issues/76), [jalons](https://github.com/ClemLy/Athly/milestones).
+
+## 2026-12-14 : mise à jour des dépendances (#57)
+
+J'ai mis à jour les dépendances du back et du front, et adapté la préparation des tests du back aux nouvelles versions.
+
+`npm audit --omit=dev` après mise à jour : aucune alerte dans le back, aucune alerte critique ni haute dans le front.
+
+Tests (`npm test`) : back 536 sur 536 sous Node 24 et Node 20, front 250 sur 250. Lint du back et build de la PWA sans erreur. La CI reste à vérifier après le push.
+
+Preuve : [#57](https://github.com/ClemLy/Athly/issues/57).
+
+## 2026-12-14 : audit des dépendances dans la CI (#56)
+
+Sur `develop`, l'étape d'audit passe dans les deux jobs depuis la mise à jour de #57 (`gh run view 49303016710`).
+
+J'ai aligné le front sur le seuil du back (`high`), planifié l'audit chaque lundi et fait tourner les deux jobs quand `ci.yml` change.
+
+Vérifications en local :
+
+- `npx npm@10 audit --omit=dev --audit-level=high` : code 0 dans le back et le front
+- `actionlint .github/workflows/ci.yml` : aucune erreur
+- `npm test` : front 250 sur 250, back 536 sur 536 au second passage. Au premier, un test a dépassé le délai de 30 s (#88)
+
+La CI passe sur `develop` après la fusion ([exécution](https://github.com/ClemLy/Athly/actions/runs/49311982973)). Reste à vérifier : l'exécution planifiée depuis `main`.
+
+Preuve : [#56](https://github.com/ClemLy/Athly/issues/56).
+
+## 2026-12-14 : configuration de Dependabot (#58)
+
+J'ai ajouté `.github/dependabot.yml` : npm pour `back/` et `front/`, actions GitHub, chaque lundi à 08h00 UTC, PR vers `develop`. Les mises à jour mineures et les correctifs sont groupés par dossier, les majeures restent séparées, 5 PR ouvertes au maximum. `react`, `react-dom` et `react-native` sont ignorés. Pour les autres paquets dont le SDK Expo fixe la version, seuls les correctifs sont proposés.
+
+Vérifications en local :
+
+- validation avec le schéma `https://json.schemastore.org/dependabot-2.0.json` (bibliothèque Python `jsonschema`) : aucune erreur
+- `gh label list` : les étiquettes du fichier existent
+- `npx expo install --check` dans `front/` : dépendances à jour. Liste des paquets ignorés établie d'après `expo/bundledNativeModules.json`
+- `npm test` : front 250 sur 250, back 536 sur 536 au dernier passage. Des passages précédents en local ont échoué (délais dépassés, deux arrêts de Node), suivi dans #88. La CI de `develop` passe la suite ([exécution](https://github.com/ClemLy/Athly/actions/runs/49311982973))
+
+Reste à vérifier sur GitHub : Dependabot ne lit ce fichier que sur `main`. Aucune PR n'a encore été ouverte.
+
+Preuve : [#58](https://github.com/ClemLy/Athly/issues/58).
+
+## 2026-12-14 : fusion dans la mauvaise branche
+
+La PR [#94](https://github.com/ClemLy/Athly/pull/94) a été fusionnée dans `main` au lieu de `develop`. La fusion est annulée par la PR [#107](https://github.com/ClemLy/Athly/pull/107) et la branche est fusionnée dans `develop` par la PR [#108](https://github.com/ClemLy/Athly/pull/108).
+
+## 2026-12-14 : sauvegarde et restauration de MongoDB (#64)
+
+J'ai écrit la [procédure](../exploitation/sauvegarde-mongodb.md), deux scripts `mongosh` (comptage, neutralisation de la copie) et un test d'XP, puis répété sauvegarde et restauration sur des données fictives : [rapport](preuves/2026-12-14-repetition-restauration.md).
+
+Le test montre que la synchronisation peut faire baisser l'XP, et que le calcul de `xpFloor` la sous-estime (#109, décision 0001).
+
+Reste à faire : la sauvegarde de production et l'essai de restauration avec cette archive.
+
+## 2026-12-15 : XP à la synchronisation (#109)
+
+J'ai corrigé le calcul de `xpFloor` (seul le dernier ajout du serveur est retranché) et l'XP du compte vaut maintenant le maximum entre la somme de l'historique et `xpFloor`, avant le plafond d'ancienneté. J'ai supprimé le seuil de 200 XP et 2 % sur l'entrée de complément de l'application. La décision 0001 est acceptée.
+
+Tests : back 543 sur 543, front 252 sur 252, lint du back sans erreur. Six tests ajoutés au back (historique complet, partiel, dernière séance comptée deux fois, nouvel appareil, suppression d'une séance récente et d'une ancienne), plus un test du plafond et un test front sur l'entrée de complément. Trois tests existants changent de valeur.
+
+Prévu, non fait : réparation des `xpFloor` déjà enregistrés (scripts de simulation écrits, jamais lancés sur des données réelles).
+
+Preuve : [rapport](preuves/2026-12-15-plancher-xp.md), [#109](https://github.com/ClemLy/Athly/issues/109).
+
+
+## 2026-12-15 : sauvegarde de MongoDB avec un serveur 8.0 (#64)
+
+J'ai installé `mongodb-community@8.0` (8.0.40) et refait la répétition de restauration sur des données fictives : 25 documents restaurés, comptes et index identiques, XP de 3684 dans les quatre cas. La procédure indique que l'offre gratuite n'a pas de sauvegarde automatique et que les deux `mongodump` sont les seules copies.
+
+J'ai aussi écrit `back/scripts/mongo/sauvegarde-production.sh` : une commande qui compte, sauvegarde, calcule l'empreinte SHA-256 et affiche un résumé, sans écrire l'URI. Essayé sur le serveur local 8.0.40 : sauvegarde réussie avec empreinte vérifiée, droits 700 sur le dossier et 600 sur les fichiers. Quatre échecs simulés (identifiants faux, hôte injoignable, dossier dans un dépôt Git, mauvaise base) s'arrêtent avec un message qui ne contient ni l'hôte ni les identifiants.
+
+Le script propose `athly` quand l'URI n'a pas de nom de base, compte les documents de la base `test` et archive une seconde base si `SAUVEGARDE_BASE_SUPPLEMENTAIRE` est défini.
+
+J'ai restauré l'archive réelle sur le serveur local 8.0.40 : 108 documents, 0 échec, comptes et index identiques au résumé, XP inchangée dans les quatre cas du script. Détail dans le rapport.
+
+Reste à faire : décider si la base `test` mérite une archive.
+
+Preuve : [rapport](preuves/2026-12-15-repetition-restauration-8-0.md), [#64](https://github.com/ClemLy/Athly/issues/64).
+
+## 2026-12-15 : restauration vers une base de répétition (#64)
+
+J'ai écrit `back/scripts/mongo/restaurer-staging.sh` et `neutraliser-staging.js` : restauration d'une archive vers la base `athly_staging` avec `--nsFrom` et `--nsTo`, effacement des jetons de notification, comptage. Le script refuse toute autre base, en particulier `athly` et `test`.
+
+Essai sur le serveur local 8.0.40 avec des données fictives : 25 documents restaurés, jetons effacés, comptes identiques ; URI visant `athly` ou `test` refusée ; archive absente refusée ; la base source reste inchangée. Le script contrôle la connexion avec `mongosh` avant la restauration et ajoute `serverSelectionTimeoutMS` et `connectTimeoutMS` à 15 s dans l'URI : un hôte qui ne répond pas arrête le script en 15,3 s, un port fermé en 0,3 s, sans afficher l'hôte ni les identifiants. Il refuse `ATHLY_STAGING`, `Athly_Staging`, un nom avec espace avant ou après, `athly`, `test` et un nom encodé en pourcentage.
+
+Prévu, non fait : la restauration sur le cluster et la création du service de répétition.
+
+## 2026-12-15 : outils de répétition et squelette du cahier de recettes (#64, #71)
+
+J'ai ajouté à `neutraliser-staging.js` une étape facultative qui fixe un mot de passe de test sur un compte de `athly_staging` (variables `STAGING_COMPTE_TEST` et, pour `restaurer-staging.sh`, `STAGING_MOT_DE_PASSE_TEST` ou saisie sans écho). Aucune valeur n'est dans le dépôt. J'ai écrit `corriger-index-referralcode.js`, qui recrée l'index `referralCode` en unique et sparse.
+
+Essais sur le serveur local 8.0.40 avec des données fictives : le hash enregistré vérifie le mot de passe de test, la base source reste inchangée, un mot de passe de moins de 8 caractères est refusé. L'index est recréé sur `athly_staging` et sur une base nommée explicitement, rien ne change au second passage, `athly`, `test` et une URI qui ne correspond pas à la base demandée sont refusées, des codes en double bloquent la recréation.
+
+J'ai écrit le squelette du [cahier de recettes](../recette/cahier-de-recettes.md) : 32 cas, aucun joué.
+
+Prévu, non fait : la restauration et les contrôles sur la base de répétition.
+
+
+## 2026-12-15 : premiers cas du cahier de recettes sur la répétition (#71)
+
+J'ai joué sur l'environnement de répétition (commit cf4fc14, base restaurée de la sauvegarde du jour) la connexion avec un compte existant, l'affichage de l'accueil, des séances, des stats, du social et du profil, et j'ai vérifié que le site n'appelle que l'API de répétition. 7 cas, 6 OK et 1 anomalie, renseignés dans le [cahier de recettes](../recette/cahier-de-recettes.md). L'anomalie : « Récents » affiche une entrée au libellé `[DEBUG:XP]`, issue [#114](https://github.com/ClemLy/Athly/issues/114). Les 31 autres cas ne sont pas joués. Aucune capture n'est jointe à ces 7 cas.
+
+## 2026-12-15 : parcours de séance sur la répétition (#71)
+
+J'ai joué sur l'environnement de répétition (commit 1fa71fc, base restaurée de la sauvegarde du jour) une séance Jambes : 2 séries de squat à 60 kg x 10, fin à moins de 5 minutes (l'application prévient qu'aucune XP ni série ne sera comptée), puis fin à 5 min 23 s (+508 XP, dont 500 de la quête Forgeron, niveau supérieur atteint). La quête Titan de l'Acier ne se déclenche pas à 1,2 t, le record de squat à 60 kg s'affiche, et après un rechargement complet l'XP est cohérente avec celle d'avant. Le compte reste connecté après rechargement ; la séance en cours après rechargement n'est pas testée. Pour SEA-02, l'XP après coup n'est pas vérifiée.
+
+8 cas joués, 7 OK et 1 anomalie, renseignés dans le [cahier de recettes](../recette/cahier-de-recettes.md) (SEA-02, SEA-04, XP-01, QUE-01, REC-01, PER-01, PER-02, AFF-06). Anomalie : sur l'écran de fin, le compteur affiche « +0 XP » avant de monter à « +508 », issue [#116](https://github.com/ClemLy/Athly/issues/116). J'ai ajouté au cahier quatre cas : connexion avec un email sans compte (CON-05), route protégée sans jeton (CON-06) et avec jeton invalide (CON-07), fermeture des 14 routes de test (ROU-02, #60). Aucune capture n'est jointe.
+
+## 2026-12-15 : connexion, jetons et routes de test sur la répétition (#71, #60)
+
+J'ai joué sur l'environnement de répétition (commit 1fa71fc) : un email sans compte renvoie 401 `INVALID_CREDENTIALS` (CON-05), une route protégée renvoie 401 sans jeton (CON-06) et avec un jeton invalide (CON-07, code d'erreur exact non relevé), un email mal formé renvoie 400 `VALIDATION_ERROR` (CON-08, cas ajouté). Les routes de test répondent 404 sur la répétition (ROU-01).
+
+ROU-02 est partiel : les 14 routes POST sous `/api/debug` répondent 404 `NOT_FOUND` sans jeton. Le test avec un jeton valide n'est pas fait.
+
+Non testé : la production. ROU-01 et ROU-02 ne disent rien de l'API de production.
+
+6 cas joués, 5 OK et 1 partiel. Le cahier compte 49 cas : 18 OK, 1 partiel, 2 anomalies, 28 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : routes de test avec jeton, déconnexion, réglages (#71, #60)
+
+J'ai rejoué ROU-02 sur l'environnement de répétition (commit f9355e9) : les 14 routes POST sous `/api/debug` répondent 404 `NOT_FOUND` sans jeton et avec un jeton valide. Le cas passe de partiel à OK.
+
+J'ai ajouté et joué deux cas : déconnexion puis reconnexion (CON-09) et réglages sans outil de debug (AFF-07). Les deux sont OK.
+
+Non testé : l'API de production. Je lancerai moi-même la commande de vérification, elle n'a pas encore été exécutée. #60 reste ouverte pour cette raison.
+
+Le cahier compte 51 cas : 21 OK, 2 anomalies, 28 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : limite d'XP du jour sur la répétition (#71)
+
+J'ai joué XP-02 sur l'environnement de répétition (commit f9355e9) : avec trois séances de plus de 5 minutes le même jour, les deux premières donnent de l'XP et la troisième affiche +0 XP avec le message de limite du jour. L'XP et le niveau sont identiques après rechargement. Le cas est OK.
+
+Le cahier compte 51 cas : 22 OK, 2 anomalies, 27 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : suppression d'une séance sur la répétition (#71)
+
+J'ai joué XP-04 sur l'environnement de répétition : supprimer la séance du jour sans XP laisse l'XP inchangée ; supprimer la séance du jour avec 3 XP baisse l'XP d'exactement 3 sans changer le niveau ; le nombre de séances baisse de 1 à chaque suppression. Le plancher n'est pas en jeu pour ce compte, donc le cas ne montre pas qu'il retient l'XP.
+
+La baisse de 3 XP est enregistrée côté serveur, confirmé par XP-03 (entrée suivante). Le cas XP-04 est partiel : la baisse exacte de 3 XP et sa confirmation côté serveur sont démontrées, le plancher reste à démontrer avec `plancher-xp.js` sur une copie (la suppression ne doit pas descendre sous l'XP déjà acquise).
+
+Le cahier compte 51 cas : 23 OK, 2 anomalies, 26 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : connexion depuis un nouvel appareil sur la répétition (#71)
+
+J'ai joué XP-03 sur l'environnement de répétition (pointe de develop 31c9a89) : après avoir vidé le stockage local du navigateur, équivalent d'un nouvel appareil, et m'être reconnecté, l'historique, le niveau et l'XP sont restaurés à l'identique de ce qui était affiché avant, sans baisse. Le cas est OK.
+
+Ce résultat confirme que la baisse de 3 XP de XP-04 est enregistrée côté serveur.
+
+Le cahier compte 51 cas : 23 OK, 1 partiel (XP-04), 2 anomalies, 25 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : classement sur la répétition (#71)
+
+J'ai joué deux cas sur l'environnement de répétition (pointe de develop 31c9a89), tous deux partiels.
+
+CLA-01 : le classement entre amis de la semaine s'affiche avec l'utilisateur et ses amis, classé par XP. Le montant d'XP de la semaine de l'utilisateur est à vérifier : il ne correspond pas aux séances du jour.
+
+CLA-02 : un compte avec une demande d'ami en attente n'apparaît pas dans le classement. Les autres cas de non-amis ne sont pas testés.
+
+AMI-01 n'est pas joué : les amis actuels viennent de l'outil de debug, le parcours réel demande un second compte de test.
+
+Le cahier compte 51 cas : 23 OK, 3 partiels (XP-04, CLA-01, CLA-02), 2 anomalies, 23 non joués (comptage par script des lignes du tableau).
+
+## 2026-12-15 : entrées de test hors synchronisation et hors affichage (#114)
+
+J'ai marqué les entrées des outils de test (`debug: true`, en plus des quatre libellés exacts pour les anciennes). L'application ne les envoie plus au compte, ne les reprend plus à la récupération et ne les affiche ni dans « Récents », ni dans les séances, ni dans les séries. Le serveur ignore celles qu'un ancien client envoie, ne les renvoie pas et les exclut de la somme d'XP de l'historique ; le plancher d'XP est inchangé. L'XP locale de l'appareil qui les a créées continue de les compter.
+
+J'ai écrit `back/scripts/mongo/nettoyer-entrees-debug.js` : dry-run par défaut, un seul compte, base nommée explicitement, archive du jour vérifiée avant d'écrire, entrées marquées `deleted: true` et `data: null`, XP du compte non modifiée. Essayé sur un serveur local 8.0.40 avec des données fictives : comptage en dry-run, marquage, seconde passe sans effet, refus de `athly` et `test`, d'une URI d'une autre base, d'un compte inconnu, d'une archive absente et d'une empreinte différente. Rien n'a été lancé contre une base du cluster.
+
+Tests : back 549 sur 549 (`npm test`), front 265 sur 265 (`npx jest --runInBand`), lint du back sans erreur. Six tests ajoutés au back, treize tests au front. Le front n'a pas de commande de lint.
+
+Décision 0001 complétée : effet du nettoyage sur l'XP et le niveau, deux options à trancher.
+
+Prévu, non fait : le script sur `athly_staging`, le rejeu d'AFF-01 (AFF-08, non joué) après déploiement.
+
+Preuve : [décision 0001](../decisions/0001-xp-a-la-synchronisation.md), [#114](https://github.com/ClemLy/Athly/issues/114).
+
+## 2026-12-15 : XP affichée comptait encore les entrées de test (#114)
+
+Après le déploiement du correctif sur la répétition, l'XP affichée dépassait celle du serveur d'un montant égal à l'XP de l'ancienne entrée de test. Cause : l'application calculait l'écart d'XP du compte sans les entrées de test, mais son total affiché les comptait encore quand elles restaient dans le stockage local. L'entrée de complément et l'entrée de test s'ajoutaient donc.
+
+J'ai fait calculer l'XP affichée sans ces entrées (`totalSyncableXP`), comme l'XP envoyée au serveur. J'ai ajouté trois tests front (appareil qui garde l'entrée, appareil au stockage vide, plancher inférieur à la somme) et un test back (grosse entrée déjà enregistrée, plancher inchangé). Les outils de test d'XP et de niveau ne modifient plus l'XP affichée.
+
+Constat lié : tant que la somme de l'historique reste sous `xpFloor`, une nouvelle séance n'augmente pas l'XP du compte. Issue [#124](https://github.com/ClemLy/Athly/issues/124).
+
+Prévu, non fait : rejouer le cas sur la répétition après déploiement.
+
+Preuve : [décision 0001](../decisions/0001-xp-a-la-synchronisation.md), [#114](https://github.com/ClemLy/Athly/issues/114).
+
+## 2026-12-15 : rejeu d'AFF-01 et XP affichée après le correctif de #114 (#71, #114)
+
+J'ai rejoué sur l'environnement de répétition (pointe de develop 230c8ac, après la fusion du correctif d'affichage de l'XP) l'affichage de l'accueil : l'entrée de test a disparu de « Récents », de « Séances » et de l'historique des Stats. AFF-01 passe de l'anomalie à OK, et AFF-08, qui prévoyait ce rejeu, est OK.
+
+J'ai ajouté XP-05 : l'XP affichée par l'application égale celle que renvoie `GET /api/users/me`. Le cas est OK.
+
+Le cahier compte 53 cas : 26 OK, 3 partiels (XP-04, CLA-01, CLA-02), 1 anomalie (AFF-06), 23 non joués (comptage par script des lignes du tableau).
+
+Prévu, non fait : le nettoyage des entrées déjà sauvegardées (script écrit, non lancé sur une base du cluster), le choix d'option de la décision 0001, #124.
+
+Preuve : [cahier de recettes](../recette/cahier-de-recettes.md), [#114](https://github.com/ClemLy/Athly/issues/114).
+
+## 2026-12-15 : nettoyage des entrées de test, option 2 (#124)
+
+Option 2 de la décision 0001 retenue : l'XP des entrées de test est retranchée du plancher du seul compte concerné, au moment de la bascule, sur la copie restaurée. La décision est mise à jour.
+
+J'ai ajouté `OPTION_XP=2` à `back/scripts/mongo/nettoyer-entrees-debug.js`. L'XP des entrées nettoyées est retranchée de `xpFloor` sans descendre sous zéro. L'XP du compte devient le maximum entre la somme des vraies séances et le nouveau plancher, sans dépasser l'XP actuelle, avec niveau et rang recalculés. Sans l'option, le script ne touche pas à l'XP. Dry-run par défaut, une seule passe efficace, refus de `athly`, `test`, d'une URI d'une autre base, d'une option inconnue, d'un compte inconnu, d'une archive du jour absente ou modifiée.
+
+J'ai écrit `back/scripts/mongo/essai-nettoyer-entrees-debug.sh`, qui monte un serveur local sur des données fictives. Résultat : 22 vérifications réussies, 0 en échec (`bash back/scripts/mongo/essai-nettoyer-entrees-debug.sh`). Lint du back sans erreur.
+
+Prévu, non fait : le script sur `athly_staging` puis sur la base de la nouvelle API, avec `OPTION_XP=2`.
+
+Preuve : [décision 0001](../decisions/0001-xp-a-la-synchronisation.md), [#124](https://github.com/ClemLy/Athly/issues/124).
+
+
+## 2026-12-16 : préparation de la bascule, phase A (#64, #79, #82, #85)
+
+Les fonctionnalités inachevées sont masquées par des drapeaux dans `front/src/constants/features.js` : bouton Google (#82), réglages d'unités (#79). Le message indiquant que la version web n'a pas encore de rappels reste affiché (#85).
+
+J'ai écrit `back/scripts/mongo/restaurer-bascule.sh`, qui restaure une archive dans une base nommée par `BASE_CIBLE`, sans neutralisation. Il refuse `athly`, `test`, les bases système, une URI d'une autre base, une archive sans empreinte et une cible non vide. Seule la syntaxe est vérifiée (`zsh -n`), le script n'a pas été lancé.
+
+Le front n'a plus d'adresse d'API de repli : un build de production sans `API_URL` affiche une erreur au démarrage. J'ai vérifié l'écran sur un build web local sans `.env`, dans Chrome sans interface.
+
+Tests : front 272 réussis sur 272 (`cd front && npx jest --runInBand --forceExit`), back 550 sur 550 (`cd back && npm test`), lint du back sans erreur (`npm run lint`).
+
+Prévu, non fait : la restauration sur la base de la nouvelle API, la création des variables d'environnement chez les hébergeurs, la mise en production.

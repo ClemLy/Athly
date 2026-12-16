@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main, develop]
   workflow_dispatch: # permet aussi un déclenchement manuel depuis l'UI GitHub
+  schedule:
+    - cron: '0 6 * * 1' # chaque lundi à 06h00 UTC : un avis peut sortir sans changement de code
 
 # Si un nouveau commit arrive sur la même branche pendant un run,
 # annule l'ancien run pour ne pas gaspiller les minutes GitHub Actions.
@@ -30,12 +32,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
         id: filter
+        if: github.event_name != 'schedule'
         with:
           filters: |
             backend:
               - 'back/**'
+              - '.github/workflows/ci.yml'
             frontend:
               - 'front/**'
+              - '.github/workflows/ci.yml'
 
   # ────────────────────────────────────────────────────────────────────────────
   # JOB 1 — Backend  (Node.js / Express)
@@ -44,7 +49,7 @@ jobs:
   backend-validation:
     name: "Backend — Lint, Audit & Tests"
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
+    if: github.event_name == 'schedule' || needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -80,8 +85,9 @@ jobs:
         run: node --check server.js
 
       # ── Sécurité des dépendances ──────────────────────────────────────────
-      # Bloque le merge si une dépendance DE PRODUCTION a une vulnérabilité
-      # high/critical. Les devDependencies (outillage) ne bloquent pas.
+      # Seuil commun au back et au front : une alerte high ou critical sur une
+      # dépendance de production bloque. Les devDependencies ne sont pas auditées.
+      # Aucune exception.
       - name: Security audit — npm audit (prod, high+)
         run: npm audit --omit=dev --audit-level=high
 
@@ -98,14 +104,15 @@ jobs:
   # JOB 2 — Frontend PWA  (React Native / Expo)
   # --legacy-peer-deps OBLIGATOIRE : React 19 casse les peer deps de certains
   # packages Expo qui attendent React 18.
-  # Le build lance expo export --platform web + copy-sw.js.
+  # Le build lance expo export --platform web (public/ est copié tel quel :
+  # index.html, manifeste, icônes, service worker).
   # Si un composant natif non-polyfillé ou un import Lottie broken crashe
   # la compilation web, ce job le détecte immédiatement.
   # ────────────────────────────────────────────────────────────────────────────
   frontend-pwa-validation:
     name: "Frontend — PWA Build"
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    if: github.event_name == 'schedule' || needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -124,12 +131,18 @@ jobs:
           cache: 'npm'
           cache-dependency-path: front/package-lock.json
 
+      # legacy-peer-deps est aussi déclaré dans front/.npmrc (utilisé par Vercel)
       - name: Install dependencies (--legacy-peer-deps)
         run: npm ci --legacy-peer-deps
 
       # ── Sécurité des dépendances ──────────────────────────────────────────
+      # Même seuil que le back.
       - name: Security audit — npm audit (prod, high+)
         run: npm audit --omit=dev --audit-level=high
+
+      # ── Tests unitaires (données, services, formats, messages d'erreur) ──
+      - name: Unit tests
+        run: npm test
 
       - name: Build PWA — expo export --platform web
         run: npm run build:web

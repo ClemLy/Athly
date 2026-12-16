@@ -1,8 +1,11 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { SUBMUSCLE_TO_GROUP, normalizeId } from '../constants/exerciseFilters';
+import { createCloudCollection } from './cloudCollection';
+import { isDebugLog, withoutDebugLogs } from '../utils/debugLogs';
+import * as bigStorage from '../utils/bigStorage';
+import { bodyweightFactorFor, trackingFor } from '../data/exerciseCatalog';
+import { resolveMuscleGroup, normalizeId } from '../constants/exerciseFilters';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Service de statistiques (100% local AsyncStorage).
+// Service de statistiques (local-first, sauvegardé dans le compte).
 // Fournit :
 //   1. CRUD des logs de séances finalisées
 //   2. Calculs purs (memo-friendly) : totalVolume, distribution musculaire, XP
@@ -25,18 +28,17 @@ function genId() {
 }
 
 async function readAll() {
-  try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return [];
-  }
+  const parsed = await bigStorage.getJson(STORAGE_KEY, []);
+  return Array.isArray(parsed) ? parsed : [];
 }
 
+// Historique sauvegardé dans le compte (voir cloudCollection.js) : chaque
+// écriture est répercutée sur le serveur, y compris les suppressions.
+// Les entrées des outils de test restent sur l'appareil (voir utils/debugLogs.js).
+export const logsCloud = createCloudCollection({ kind: 'logs', storageKey: STORAGE_KEY, sortKey: (l) => l.date, localOnly: isDebugLog });
+
 async function writeAll(items) {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  await bigStorage.setJson(STORAGE_KEY, items);
 }
 
 // ─── XP & Niveaux ────────────────────────────────────────────────────────────
@@ -60,13 +62,13 @@ export function xpForLevel(n) {
 //   90j  : ×2.0    180j : ×3.0    365j : ×4.5     730j+ : ×7.0 (cap)
 export const STREAK_MILESTONES = [
   { days: 0,   multiplier: 1.0, label: null,               color: null,      tier: 'base'      },
-  { days: 3,   multiplier: 1.1, label: 'On Fire',          color: '#FE7439', tier: 'fire'      },
-  { days: 7,   multiplier: 1.2, label: 'Week Warrior',     color: '#FE7439', tier: 'fire'      },
-  { days: 30,  multiplier: 1.5, label: 'Godly Streak',     color: '#FFD700', tier: 'godly'     },
-  { days: 90,  multiplier: 2.0, label: '3 Mois de Feu',    color: '#8B5CF6', tier: 'quarter'   },
-  { days: 180, multiplier: 3.0, label: 'Semi-Annuel',      color: '#A855F7', tier: 'halfyear'  },
-  { days: 365, multiplier: 4.5, label: 'Streak Annuel',    color: '#C084FC', tier: 'annual'    },
-  { days: 730, multiplier: 7.0, label: 'Streak Légendaire',color: '#FFD700', tier: 'legendary' },
+  { days: 3,   multiplier: 1.1, label: 'En feu',           color: '#FE7439', tier: 'fire'      },
+  { days: 7,   multiplier: 1.2, label: 'Semaine de feu',   color: '#FE7439', tier: 'fire'      },
+  { days: 30,  multiplier: 1.5, label: 'Mois divin',       color: '#FFD700', tier: 'godly'     },
+  { days: 90,  multiplier: 2.0, label: '3 mois de feu',    color: '#8B5CF6', tier: 'quarter'   },
+  { days: 180, multiplier: 3.0, label: 'Semestre de fer',  color: '#A855F7', tier: 'halfyear'  },
+  { days: 365, multiplier: 4.5, label: 'Année complète',   color: '#C084FC', tier: 'annual'    },
+  { days: 730, multiplier: 7.0, label: 'Série légendaire', color: '#FFD700', tier: 'legendary' },
 ];
 
 const _PTS = STREAK_MILESTONES.map((m) => [m.days, m.multiplier]);
@@ -143,27 +145,47 @@ export function getRank(level) {
   return           { name: 'Novice',             tier: 'novice',      color: '#FE7439', glowColor: null,                    shimmer: false };
 }
 
-// Formule : par exercice, XP = setsCompleted × 10 + (volume × multiplier) / 20
+// Poids du corps par défaut quand le profil n'en a pas (kg)
+export const DEFAULT_BODYWEIGHT = 70;
+
+// Part du poids du corps soulevée par l'exercice (0 en salle, 0,65 pour une
+// pompe, 1 pour une traction…), stockée sur le log ou retrouvée au catalogue.
+const bwOf = (ex) => (typeof ex?.bwFactor === 'number' ? ex.bwFactor : bodyweightFactorFor(ex));
+const isWarmup = (s) => !!(s && s.warmup);
+const secondsOf = (s) => Number(s && s.seconds) || 0;
+
+// Charge réelle d'une série : lest + part du poids du corps
+export function effectiveLoad(ex, set, bodyweightKg = DEFAULT_BODYWEIGHT) {
+  return (Number(set && set.weight) || 0) + bwOf(ex) * (Number(bodyweightKg) || DEFAULT_BODYWEIGHT);
+}
+
+// Formule : par exercice, XP = séries × 10 + (volume × multiplier) / 20
+//   - volume = charge réelle × répétitions (le poids du corps compte en
+//     calisthénie : une traction ≈ son propre poids)
 //   - multiplier = 1.2 si isCompound, 1 sinon
-// Bodyweight (volume=0) : 10 XP/set. Session ~10 sets ≈ 100–250 XP de base.
+//   - tenue chronométrée : + secondes × 3 × difficulté² (planche sur les
+//     coudes ≈ 0,5 XP/s, planche complète ≈ 3,3 XP/s)
+// Les séries d'échauffement ne comptent pas.
 export function computeXP(log) {
   let xp = 0;
   if (!log || !Array.isArray(log.exercises)) return 0;
+  const bw = Number(log.bodyweightKg) || DEFAULT_BODYWEIGHT;
   for (const ex of log.exercises) {
     if (!Array.isArray(ex.sets)) continue;
     let exVolume = 0;
     let exSetsCompleted = 0;
+    let holdXp = 0;
+    const factor = bwOf(ex);
     for (const s of ex.sets) {
-      if (!s) continue;
-      if (s.completed) {
-        exSetsCompleted += 1;
-        const w = Number(s.weight) || 0;
-        const r = Number(s.reps) || 0;
-        if (w && r) exVolume += w * r;
-      }
+      if (!s || !s.completed || isWarmup(s)) continue;
+      exSetsCompleted += 1;
+      const r = Number(s.reps) || 0;
+      const sec = secondsOf(s);
+      if (r) exVolume += effectiveLoad(ex, s, bw) * r;
+      else if (sec) holdXp += sec * 3 * Math.max(0.15, factor) ** 2;
     }
     const multiplier = ex.isCompound ? 1.2 : 1;
-    xp += exSetsCompleted * 10 + (exVolume * multiplier) / 20;
+    xp += exSetsCompleted * 10 + (exVolume * multiplier) / 20 + holdXp;
   }
   return Math.round(xp);
 }
@@ -179,34 +201,41 @@ export function computeWorkoutStats(workout) {
   if (!workout || !Array.isArray(workout.exercises)) {
     return { totalVolume: 0, setsCompleted: 0, muscleDistribution: {}, xpEarned: 0 };
   }
+  const bw = Number(workout.bodyweightKg) || DEFAULT_BODYWEIGHT;
   for (const ex of workout.exercises) {
     if (!Array.isArray(ex.sets)) continue;
     let exVolume = 0;
     let exCompletedReps = 0;
+    let holdEquivalent = 0;
     for (const s of ex.sets) {
-      if (!s || !s.completed) continue;
-      const w = Number(s.weight) || 0;
+      if (!s || !s.completed || isWarmup(s)) continue;
       const r = Number(s.reps) || 0;
-      if (w && r) {
-        exVolume += w * r;
-        totalVolume += w * r;
+      const load = effectiveLoad(ex, s, bw);
+      if (load && r) {
+        exVolume += load * r;
+        totalVolume += load * r;
+      } else if (secondsOf(s)) {
+        // Tenue : pas de tonnage, mais compte dans la répartition musculaire
+        holdEquivalent += (bwOf(ex) * bw * secondsOf(s)) / 3;
       }
       if (r > 0) exCompletedReps += r;
       setsCompleted += 1;
     }
     // Inclure aussi les exercices poids du corps (weight=0) si des reps ont été effectuées
-    if (exVolume > 0 || exCompletedReps > 0) {
-      const groupId = ex.targetMuscleGroup
-        || SUBMUSCLE_TO_GROUP[normalizeId(ex.targetMuscle || '')]
+    if (exVolume > 0 || exCompletedReps > 0 || holdEquivalent > 0) {
+      // Un groupe stocké « other » (ancien bug) est traité comme inconnu.
+      const stored = ex.targetMuscleGroup && ex.targetMuscleGroup !== 'other' ? ex.targetMuscleGroup : null;
+      const groupId = stored
+        || resolveMuscleGroup(ex.targetMuscle)
         || 'other';
-      muscleDistribution[groupId] = (muscleDistribution[groupId] || 0) + exVolume;
+      muscleDistribution[groupId] = (muscleDistribution[groupId] || 0) + exVolume + holdEquivalent;
     }
   }
   const xpEarned = computeXP(workout);
   return { totalVolume, setsCompleted, muscleDistribution, xpEarned };
 }
 
-// Construit un log à partir d'un workout state. Attaché à AsyncStorage par addLog().
+// Construit un log à partir d'un workout state. Enregistré par addLog().
 // prevLogs : logs existants (avant cette séance) — sert à calculer le streak actif
 // et appliquer le multiplicateur XP correspondant.
 export function buildLogFromWorkout(workout, prevLogs = []) {
@@ -232,14 +261,20 @@ export function buildLogFromWorkout(workout, prevLogs = []) {
           id: ex.id || null,
           name: ex.name || '',
           targetMuscleGroup: ex.targetMuscleGroup
-            || SUBMUSCLE_TO_GROUP[normalizeId(ex.targetMuscle || '')]
+            || resolveMuscleGroup(ex.targetMuscle)
             || null,
           targetMuscle: ex.targetMuscle || '',
           isCompound: !!ex.isCompound,
+          // Calisthénie : part du poids du corps et mode de suivi, figés au
+          // moment de la séance (le catalogue peut évoluer ensuite).
+          ...(bwOf(ex) ? { bwFactor: bwOf(ex) } : {}),
+          ...(trackingFor(ex) === 'time' ? { tracking: 'time' } : {}),
           sets: Array.isArray(ex.sets)
             ? ex.sets.map((s) => ({
                 weight: Number((s && s.weight) || 0),
                 reps: Number((s && s.reps) || 0),
+                ...(secondsOf(s) ? { seconds: secondsOf(s) } : {}),
+                ...(isWarmup(s) ? { warmup: true } : {}),
                 completed: !!(s && s.completed),
               }))
             : [],
@@ -248,11 +283,13 @@ export function buildLogFromWorkout(workout, prevLogs = []) {
     totalVolume: stats.totalVolume,
     setsCompleted: stats.setsCompleted,
     totalSets: (Array.isArray(workout && workout.exercises) ? workout.exercises : []).reduce(
-      (n, ex) => n + (Array.isArray(ex.sets) ? ex.sets.length : 0), 0,
+      (n, ex) => n + (Array.isArray(ex.sets) ? ex.sets.filter((st) => !isWarmup(st)).length : 0), 0,
     ),
     muscleDistribution: stats.muscleDistribution,
     xpEarned,
     durationSeconds: duration,
+    bodyweightKg: Number(workout && workout.bodyweightKg) || DEFAULT_BODYWEIGHT,
+    ...(workout && workout.warmup ? { warmup: workout.warmup } : {}),
     notes: (workout && workout.notes) || '',
     streakAtFinish: streak,
     xpMultiplier: streakData.multiplier,
@@ -261,58 +298,78 @@ export function buildLogFromWorkout(workout, prevLogs = []) {
 
 // ─── CRUD logs ───────────────────────────────────────────────────────────────
 
+// Séances enregistrées avant le correctif des groupes musculaires : les
+// exercices des séances types (« Pectoraux », « Dos (large) »…) y sont
+// classés « Autre ». On recalcule leur répartition depuis leurs exercices, en
+// mémoire uniquement (les données stockées ne sont pas réécrites).
+export function repairMuscleDistribution(log) {
+  if (!log || !log.muscleDistribution || !('other' in log.muscleDistribution)) return log;
+  if (!Array.isArray(log.exercises) || log.exercises.length === 0) return log;
+  const { muscleDistribution } = computeWorkoutStats({ exercises: log.exercises });
+  return { ...log, muscleDistribution };
+}
+
 export async function listLogs() {
   const all = await readAll();
   // Tri descendant par date (plus récent en premier)
-  return [...all].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  return [...all]
+    .map(repairMuscleDistribution)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
 export async function addLog(log) {
-  const all = await readAll();
+  return logsCloud.transaction(async () => {
+    const all = await readAll();
 
-  let xpEarned = Number(log.xpEarned) || 0;
+    let xpEarned = Number(log.xpEarned) || 0;
 
-  // Anti-cheat quotidien : max 2 séances avec XP par jour calendaire.
-  // Les rituels ont leur propre quota (1/jour) géré dans addRitualLog.
-  if (log.type !== 'ritual') {
-    const todayKey = log.date ? log.date.slice(0, 10) : new Date().toISOString().slice(0, 10);
-    const xpSessionsToday = all.filter(
-      (l) => l.type !== 'ritual' && l.date && l.date.slice(0, 10) === todayKey && (Number(l.xpEarned) || 0) > 0,
-    );
-    if (xpSessionsToday.length >= 2) xpEarned = 0;
-  }
+    // Anti-cheat quotidien : max 2 séances avec XP par jour calendaire.
+    // Les rituels ont leur propre quota (1/jour) géré dans addRitualLog.
+    if (log.type !== 'ritual') {
+      const todayKey = log.date ? log.date.slice(0, 10) : new Date().toISOString().slice(0, 10);
+      // Seules les séances comptent : un objet consommé, un bonus ou une
+      // récompense de quête ne prend pas la place d'une séance du jour.
+      const xpSessionsToday = all.filter(
+        (l) => l.type !== 'ritual' && l.type !== 'item_bonus' && l.type !== 'quest_reward'
+          && l.date && l.date.slice(0, 10) === todayKey && (Number(l.xpEarned) || 0) > 0,
+      );
+      if (xpSessionsToday.length >= 2) xpEarned = 0;
+    }
 
-  const finalLog = { ...log, xpEarned };
-  await writeAll([finalLog, ...all]);
-  return finalLog;
+    const finalLog = { ...log, xpEarned };
+    await writeAll([finalLog, ...all]);
+    return finalLog;
+  });
 }
 
 // Crée un log de rituel (max 1 par jour). Retourne null si déjà effectué aujourd'hui.
 export async function addRitualLog(ritualId, ritualLabel, durationSeconds = 300, xpEarned = 20) {
-  const all = await readAll();
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const ritualToday = all.find(
-    (l) => l.type === 'ritual' && l.date && l.date.slice(0, 10) === todayKey,
-  );
-  if (ritualToday) return null;
+  return logsCloud.transaction(async () => {
+    const all = await readAll();
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const ritualToday = all.find(
+      (l) => l.type === 'ritual' && l.date && l.date.slice(0, 10) === todayKey,
+    );
+    if (ritualToday) return null;
 
-  const log = {
-    id: genId(),
-    date: new Date().toISOString(),
-    name: ritualLabel,
-    type: 'ritual',
-    ritualId,
-    exercises: [],
-    totalVolume: 0,
-    setsCompleted: 0,
-    totalSets: 0,
-    muscleDistribution: {},
-    durationSeconds,
-    xpEarned,
-    notes: '',
-  };
-  await writeAll([log, ...all]);
-  return log;
+    const log = {
+      id: genId(),
+      date: new Date().toISOString(),
+      name: ritualLabel,
+      type: 'ritual',
+      ritualId,
+      exercises: [],
+      totalVolume: 0,
+      setsCompleted: 0,
+      totalSets: 0,
+      muscleDistribution: {},
+      durationSeconds,
+      xpEarned,
+      notes: '',
+    };
+    await writeAll([log, ...all]);
+    return log;
+  });
 }
 
 // Enregistre un gain d'XP dont la source n'est pas une séance (objet
@@ -321,33 +378,37 @@ export async function addRitualLog(ritualId, ritualLabel, durationSeconds = 300,
 // des logs) avec les gains accordés côté backend. Exclu du streak et de
 // l'historique de séances (voir WorkoutLogsContext : sessionLogs/activityLogs).
 export async function addBonusXpLog(source, xpEarned) {
-  if (!xpEarned || xpEarned <= 0) return null;
-  const all = await readAll();
-  const log = {
-    id: genId(),
-    date: new Date().toISOString(),
-    name: source,
-    type: 'item_bonus',
-    exercises: [],
-    totalVolume: 0,
-    setsCompleted: 0,
-    totalSets: 0,
-    muscleDistribution: {},
-    durationSeconds: 0,
-    xpEarned: Math.round(xpEarned),
-    notes: '',
-  };
-  await writeAll([log, ...all]);
-  return log;
+  return logsCloud.transaction(async () => {
+    if (!xpEarned || xpEarned <= 0) return null;
+    const all = await readAll();
+    const log = {
+      id: genId(),
+      date: new Date().toISOString(),
+      name: source,
+      type: 'item_bonus',
+      exercises: [],
+      totalVolume: 0,
+      setsCompleted: 0,
+      totalSets: 0,
+      muscleDistribution: {},
+      durationSeconds: 0,
+      xpEarned: Math.round(xpEarned),
+      notes: '',
+    };
+    await writeAll([log, ...all]);
+    return log;
+  });
 }
 
 export async function removeLog(id) {
-  const all = await readAll();
-  await writeAll(all.filter((x) => x.id !== id));
+  return logsCloud.transaction(async () => {
+    const all = await readAll();
+    await writeAll(all.filter((x) => x.id !== id));
+  });
 }
 
 export async function clearLogs() {
-  await AsyncStorage.removeItem(STORAGE_KEY);
+  await bigStorage.removeItem(STORAGE_KEY);
 }
 
 // ─── Helpers période ────────────────────────────────────────────────────────
@@ -520,15 +581,21 @@ export function aggregateExercise(logs, exerciseRef) {
   let prWeight = 0;
   let prVolume = 0;
   let prEstimate1RM = 0;
+  let prReps = 0;
+  let prSeconds = 0;
 
-  // Points pour le graphique : { date, maxWeight, volume }
+  // Points pour le graphique : { date, maxWeight, volume, maxReps, maxSeconds }
   const points = sessions.map((s) => {
     let maxW = 0;
     let volume = 0;
+    let maxR = 0;
+    let maxS = 0;
     for (const set of s.sets) {
-      if (!set || !set.completed) continue;
+      if (!set || !set.completed || isWarmup(set)) continue;
       const w = Number(set.weight) || 0;
       const r = Number(set.reps) || 0;
+      if (r > maxR) maxR = r;
+      if (secondsOf(set) > maxS) maxS = secondsOf(set);
       if (w > maxW) maxW = w;
       if (w && r) volume += w * r;
       // Estimation Epley du 1RM = w × (1 + r/30)
@@ -539,13 +606,17 @@ export function aggregateExercise(logs, exerciseRef) {
     }
     if (maxW > prWeight) prWeight = maxW;
     if (volume > prVolume) prVolume = volume;
-    return { date: s.date, maxWeight: maxW, volume };
+    if (maxR > prReps) prReps = maxR;
+    if (maxS > prSeconds) prSeconds = maxS;
+    return { date: s.date, maxWeight: maxW, volume, maxReps: maxR, maxSeconds: maxS };
   });
 
   return {
     points,
     prWeight,
     prVolume,
+    prReps,
+    prSeconds,
     prEstimate1RM: Math.round(prEstimate1RM * 10) / 10,
     totalSessions: sessions.length,
     suggestedNext: suggestNextWeight(sessions),
@@ -562,8 +633,10 @@ export function aggregateExercise(logs, exerciseRef) {
 //
 export function suggestNextWeight(sessions) {
   if (!Array.isArray(sessions) || sessions.length === 0) return null;
-  const last = sessions[sessions.length - 1]; // ordre asc → dernier = plus récent
-  if (!last || !Array.isArray(last.sets) || last.sets.length === 0) return null;
+  const lastRaw = sessions[sessions.length - 1]; // ordre asc → dernier = plus récent
+  if (!lastRaw || !Array.isArray(lastRaw.sets)) return null;
+  const last = { ...lastRaw, sets: lastRaw.sets.filter((st) => !isWarmup(st)) };
+  if (last.sets.length === 0) return null;
   const maxWeight = last.sets.reduce((m, s) => {
     const w = Number(s && s.weight) || 0;
     return w > m ? w : m;
@@ -583,6 +656,11 @@ export function suggestNextWeight(sessions) {
 export function totalCumulativeXP(logs) {
   if (!Array.isArray(logs)) return 0;
   return logs.reduce((acc, l) => acc + (Number(l.xpEarned) || 0), 0);
+}
+
+// Total envoyé au serveur : sans l'XP des entrées des outils de test.
+export function totalSyncableXP(logs) {
+  return totalCumulativeXP(withoutDebugLogs(logs));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -760,6 +838,7 @@ function makeDebugLog(xpEarned, dayOffset = 0, logName = '[DEBUG:XP]') {
     id: genId(),
     date: d.toISOString(),
     name: logName,
+    debug: true,
     exercises: [],
     totalVolume: 0,
     setsCompleted: 0,
@@ -771,18 +850,22 @@ function makeDebugLog(xpEarned, dayOffset = 0, logName = '[DEBUG:XP]') {
 
 // Injecte `amount` XP bruts, sans anti-cheat.
 export async function debugAddXP(amount) {
-  const all = await readAll();
-  await writeAll([makeDebugLog(Math.max(0, Math.round(amount))), ...all]);
+  return logsCloud.transaction(async () => {
+    const all = await readAll();
+    await writeAll([makeDebugLog(Math.max(0, Math.round(amount))), ...all]);
+  });
 }
 
 // Met le total XP au niveau exact de `targetXP` (injecte le delta manquant).
 // Ne fait rien si on est déjà au-dessus.
 export async function debugSetXP(targetXP) {
-  const all = await readAll();
-  const current = all.reduce((s, l) => s + (Number(l.xpEarned) || 0), 0);
-  const delta = Math.max(0, Math.round(targetXP) - current);
-  if (delta === 0) return;
-  await writeAll([makeDebugLog(delta), ...all]);
+  return logsCloud.transaction(async () => {
+    const all = await readAll();
+    const current = all.reduce((s, l) => s + (Number(l.xpEarned) || 0), 0);
+    const delta = Math.max(0, Math.round(targetXP) - current);
+    if (delta === 0) return;
+    await writeAll([makeDebugLog(delta), ...all]);
+  });
 }
 
 // Injecte suffisamment de sessions + XP pour déverrouiller tous les trophées :
@@ -790,44 +873,50 @@ export async function debugSetXP(targetXP) {
 //   - Promesse  : level  >= 10  → xpForLevel(10) XP minimum
 //   - Centurion : sessions >= 50 → 50 logs minimum
 export async function debugUnlockAll(currentSessions) {
-  const all = await readAll();
-  const currentXP = all.reduce((s, l) => s + (Number(l.xpEarned) || 0), 0);
-  const xpNeeded = Math.max(0, xpForLevel(10) - currentXP);
-  const sessionsNeeded = Math.max(0, 50 - (Number(currentSessions) || 0));
+  return logsCloud.transaction(async () => {
+    const all = await readAll();
+    const currentXP = all.reduce((s, l) => s + (Number(l.xpEarned) || 0), 0);
+    const xpNeeded = Math.max(0, xpForLevel(10) - currentXP);
+    const sessionsNeeded = Math.max(0, 50 - (Number(currentSessions) || 0));
 
-  if (xpNeeded === 0 && sessionsNeeded === 0) return; // tout déjà débloqué
+    if (xpNeeded === 0 && sessionsNeeded === 0) return; // tout déjà débloqué
 
-  const newLogs = [];
-  // Un log avec l'XP nécessaire (dayOffset 0 = aujourd'hui)
-  if (xpNeeded > 0) newLogs.push(makeDebugLog(xpNeeded, 0));
-  // Sessions fantômes sur des jours distincts (pas d'XP → pas d'anti-cheat pertinent)
-  for (let i = 0; i < sessionsNeeded; i++) {
-    newLogs.push(makeDebugLog(0, i + 1));
-  }
-  await writeAll([...newLogs, ...all]);
+    const newLogs = [];
+    // Un log avec l'XP nécessaire (dayOffset 0 = aujourd'hui)
+    if (xpNeeded > 0) newLogs.push(makeDebugLog(xpNeeded, 0));
+    // Sessions fantômes sur des jours distincts (pas d'XP → pas d'anti-cheat pertinent)
+    for (let i = 0; i < sessionsNeeded; i++) {
+      newLogs.push(makeDebugLog(0, i + 1));
+    }
+    await writeAll([...newLogs, ...all]);
+  });
 }
 
 // Positionne le total XP exactement au niveau `targetLevel`.
 // Préserve les vrais logs, supprime les anciens logs DEBUG, injecte le delta.
 export async function debugSetLevel(targetLevel) {
-  const level = Math.max(0, Math.min(200, Math.round(Number(targetLevel) || 0)));
-  const all = await readAll();
-  // Retire uniquement les logs XP debug — les logs STREAK et SESSION restent intacts
-  const nonXpLogs = all.filter((l) => l.name !== '[DEBUG:XP]' && l.name !== '[DEBUG]');
-  const nonXpXP = nonXpLogs.reduce((s, l) => s + (Number(l.xpEarned) || 0), 0);
-  const targetXP = xpForLevel(level);
-  if (targetXP > nonXpXP) {
-    await writeAll([makeDebugLog(targetXP - nonXpXP, 0, '[DEBUG:XP]'), ...nonXpLogs]);
-  } else {
-    await writeAll(nonXpLogs);
-  }
+  return logsCloud.transaction(async () => {
+    const level = Math.max(0, Math.min(200, Math.round(Number(targetLevel) || 0)));
+    const all = await readAll();
+    // Retire uniquement les logs XP debug — les logs STREAK et SESSION restent intacts
+    const nonXpLogs = all.filter((l) => l.name !== '[DEBUG:XP]' && l.name !== '[DEBUG]');
+    const nonXpXP = nonXpLogs.reduce((s, l) => s + (Number(l.xpEarned) || 0), 0);
+    const targetXP = xpForLevel(level);
+    if (targetXP > nonXpXP) {
+      await writeAll([makeDebugLog(targetXP - nonXpXP, 0, '[DEBUG:XP]'), ...nonXpLogs]);
+    } else {
+      await writeAll(nonXpLogs);
+    }
+  });
 }
 
 // Injecte `count` sessions fictives réparties sur les `count` derniers jours.
 export async function debugAddSessions(count = 50) {
-  const all = await readAll();
-  const newLogs = Array.from({ length: count }, (_, i) => makeDebugLog(150, i + 1, '[DEBUG:SESSION]'));
-  await writeAll([...newLogs, ...all]);
+  return logsCloud.transaction(async () => {
+    const all = await readAll();
+    const newLogs = Array.from({ length: count }, (_, i) => makeDebugLog(150, i + 1, '[DEBUG:SESSION]'));
+    await writeAll([...newLogs, ...all]);
+  });
 }
 
 // Helper : log debug avec exercices et répétitions réels pour les stats.
@@ -840,6 +929,7 @@ function makeRepsDebugLog(dayOffset, reps) {
     id: genId(),
     date: d.toISOString(),
     name: '[DEBUG:REPS]',
+    debug: true,
     exercises: [{
       name: 'Simulation',
       isCompound: true,
@@ -857,44 +947,52 @@ function makeRepsDebugLog(dayOffset, reps) {
 
 // Injecte des séances simulant ~totalReps répétitions complétées.
 export async function debugSimulateReps(totalReps = 3000) {
-  const repsPerSession = 200;
-  const numSessions = Math.ceil(totalReps / repsPerSession);
-  const all = await readAll();
-  const newLogs = Array.from({ length: numSessions }, (_, i) =>
-    makeRepsDebugLog(i + 1, repsPerSession)
-  );
-  await writeAll([...newLogs, ...all]);
+  return logsCloud.transaction(async () => {
+    const repsPerSession = 200;
+    const numSessions = Math.ceil(totalReps / repsPerSession);
+    const all = await readAll();
+    const newLogs = Array.from({ length: numSessions }, (_, i) =>
+      makeRepsDebugLog(i + 1, repsPerSession)
+    );
+    await writeAll([...newLogs, ...all]);
+  });
 }
 
 // Simule une série de `days` jours consécutifs (injecte 1 session par jour).
 // Remplace les anciens logs DEBUG de streak.
 export async function debugSetStreak(days) {
-  const n = Math.max(1, Math.min(365, Math.round(Number(days) || 0)));
-  const all = await readAll();
-  // Retire uniquement les logs STREAK debug — les logs XP et SESSION restent intacts
-  const nonStreakLogs = all.filter((l) => l.name !== '[DEBUG:STREAK]');
-  const streakLogs = Array.from({ length: n }, (_, i) => makeDebugLog(0, i, '[DEBUG:STREAK]'));
-  await writeAll([...streakLogs, ...nonStreakLogs]);
+  return logsCloud.transaction(async () => {
+    const n = Math.max(1, Math.min(365, Math.round(Number(days) || 0)));
+    const all = await readAll();
+    // Retire uniquement les logs STREAK debug — les logs XP et SESSION restent intacts
+    const nonStreakLogs = all.filter((l) => l.name !== '[DEBUG:STREAK]');
+    const streakLogs = Array.from({ length: n }, (_, i) => makeDebugLog(0, i, '[DEBUG:STREAK]'));
+    await writeAll([...streakLogs, ...nonStreakLogs]);
+  });
 }
 
 // Décale les séances XP d'aujourd'hui à hier, réinitialisant le quota quotidien (max 2/jour).
 export async function debugResetDailyXP() {
-  const all = await readAll();
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const updated = all.map((l) => {
-    if (l.date && l.date.slice(0, 10) === todayKey && (Number(l.xpEarned) || 0) > 0) {
-      return { ...l, date: l.date.replace(todayKey, yesterday) };
-    }
-    return l;
+  return logsCloud.transaction(async () => {
+    const all = await readAll();
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const updated = all.map((l) => {
+      if (l.date && l.date.slice(0, 10) === todayKey && (Number(l.xpEarned) || 0) > 0) {
+        return { ...l, date: l.date.replace(todayKey, yesterday) };
+      }
+      return l;
+    });
+    await writeAll(updated);
   });
-  await writeAll(updated);
 }
 
 // Supprime tous les logs DEBUG (tous les types : XP, STREAK, SESSION, REPS, legacy).
 export async function debugClearDebugLogs() {
-  const all = await readAll();
-  await writeAll(all.filter((l) => !String(l.name || '').startsWith('[DEBUG')));
+  return logsCloud.transaction(async () => {
+    const all = await readAll();
+    await writeAll(all.filter((l) => !String(l.name || '').startsWith('[DEBUG')));
+  });
 }
 
 // ─── Détection PRs dans un log fraîchement enregistré ───────────────────────
@@ -908,21 +1006,22 @@ export function findNewPRsInLog(newLog, allLogs) {
   const prs = [];
   for (const ex of newLog.exercises) {
     if (!Array.isArray(ex.sets) || ex.sets.length === 0) continue;
-    const newMax = ex.sets.reduce((m, s) => {
-      if (!s || !s.completed) return m;
-      const w = Number(s.weight) || 0;
-      return w > m ? w : m;
-    }, 0);
-    if (newMax <= 0) continue;
+    const done = ex.sets.filter((st) => st && st.completed && !isWarmup(st));
+    const maxOf = (fn) => done.reduce((m, st) => Math.max(m, fn(st)), 0);
+    const newW = maxOf((st) => Number(st.weight) || 0);
     const oldStats = aggregateExercise(olderLogs, ex);
-    const oldMax = oldStats.prWeight || 0;
-    if (newMax > oldMax) {
-      prs.push({
-        name: ex.name,
-        oldPR: oldMax,
-        newPR: newMax,
-        delta: Math.round((newMax - oldMax) * 10) / 10,
-      });
+    // Record de charge en priorité ; sans charge (poids du corps), record de
+    // répétitions ; pour une tenue, record de durée.
+    let unit = 'kg'; let newPR = newW; let oldPR = oldStats.prWeight || 0;
+    if (newW <= 0) {
+      const sec = maxOf(secondsOf);
+      if (sec > 0) { unit = 's'; newPR = sec; oldPR = oldStats.prSeconds || 0; }
+      else { unit = 'reps'; newPR = maxOf((st) => Number(st.reps) || 0); oldPR = oldStats.prReps || 0; }
+      // Première fois : pas de « record » à fêter sans charge
+      if (!oldStats.totalSessions) continue;
+    }
+    if (newPR > 0 && newPR > oldPR) {
+      prs.push({ name: ex.name, oldPR, newPR, unit, delta: Math.round((newPR - oldPR) * 10) / 10 });
     }
   }
   return prs;

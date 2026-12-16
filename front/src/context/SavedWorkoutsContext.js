@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   listSavedWorkouts,
+  savedWorkoutsCloud,
   saveWorkout,
   updateSavedWorkout,
   removeSavedWorkout,
 } from '../services';
+import { getErrorMessage } from '../utils/errorMessages';
 
 // Context global pour les séances sauvegardées (favoris / réutilisables).
 // Chargement initial depuis AsyncStorage, mise à jour optimiste après chaque action.
@@ -22,8 +24,12 @@ export function SavedWorkoutsProvider({ children }) {
     try {
       const list = await listSavedWorkouts();
       setItems(list);
+      // Nouvel appareil : rien en local, on attend la sauvegarde du compte.
+      if (list.length > 0) setLoading(false);
+      const merged = await savedWorkoutsCloud.pullAndMerge();
+      if (merged?.changed) setItems(await listSavedWorkouts());
     } catch (e) {
-      setError(e && e.message ? e.message : 'Erreur de chargement');
+      setError(getErrorMessage(e, 'Tes données n\'ont pas pu être chargées.'));
     } finally {
       setLoading(false);
     }
