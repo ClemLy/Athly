@@ -8,6 +8,7 @@ import {
   GOOGLE_ANDROID_CLIENT_ID,
   GOOGLE_WEB_CLIENT_ID,
 } from '@env';
+import { FEATURES } from '../constants/features';
 
 // Ferme proprement l'onglet du navigateur système ouvert par promptAsync()
 // une fois l'auth terminée — sans ça l'onglet reste bloqué en attente sur
@@ -54,11 +55,11 @@ function isStandaloneDisplayMode() {
 // jamais pendant la vie de l'app (.env + plateforme), donc on choisit une fois
 // pour toutes, au chargement du module, entre la vraie requête et un hook
 // inerte : l'ordre des hooks reste stable d'un rendu à l'autre.
-const PLATFORM_CLIENT_ID = Platform.select({
+const PLATFORM_CLIENT_ID = FEATURES.googleSignIn && (Platform.select({
   ios: GOOGLE_IOS_CLIENT_ID,
   android: GOOGLE_ANDROID_CLIENT_ID,
   default: GOOGLE_WEB_CLIENT_ID,
-}) || GOOGLE_EXPO_CLIENT_ID;
+}) || GOOGLE_EXPO_CLIENT_ID);
 
 const GOOGLE_CONFIG = {
   clientId: GOOGLE_EXPO_CLIENT_ID || undefined,

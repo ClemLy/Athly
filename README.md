@@ -255,7 +255,7 @@ Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute deux jobs indé
 ### Mettre la PWA en ligne sur Vercel
 
 1. Importer le dépôt dans Vercel et choisir `front` comme **Root Directory**. Le reste (installation, build, dossier `dist`, en-têtes de sécurité, redirections) est déjà décrit dans `front/vercel.json`.
-2. Dans **Settings > Environment Variables**, définir `API_URL` (ex. `https://athly-api.onrender.com/api`), et si besoin `SUPPORT_EMAIL` et les Client IDs Google.
+2. Dans **Settings > Environment Variables**, définir `API_URL` (obligatoire, ex. `https://athly-api.onrender.com/api`), et si besoin `SUPPORT_EMAIL` et les Client IDs Google.
 3. Côté Render, définir `NODE_ENV=production` et `CORS_ORIGINS` avec le domaine Vercel (ex. `https://athly.vercel.app`).
 4. Si l'API change de domaine, l'ajouter à la directive `connect-src` de la politique de sécurité dans `front/vercel.json`, sinon le navigateur bloquera les appels.
 

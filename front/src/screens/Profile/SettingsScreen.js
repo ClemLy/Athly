@@ -46,6 +46,7 @@ import {
 } from '../../services';
 import { getErrorMessage } from '../../utils/errorMessages';
 import { DEV_TOOLS_ENABLED } from '../../constants/devTools';
+import { FEATURES } from '../../constants/features';
 import { expo as expoConfig } from '../../../app.json';
 import { clearAccountScope } from '../../services/accountScope.service';
 
@@ -727,21 +728,25 @@ export default function SettingsScreen({ navigation }) {
         </Text>
 
         {/* ═══ UNITÉS ═══════════════════════════════════════════════════════════ */}
-        <SectionLabel label="Unités" />
-        <SettingsGroup>
-          <SettingsRow label="Poids" last={false}>
-            <View style={styles.segRow}>
-              <SegBtn label="kg"  active={weightUnit === 'kg'}  onPress={() => saveWeightUnit('kg')} />
-              <SegBtn label="lbs" active={weightUnit === 'lbs'} onPress={() => saveWeightUnit('lbs')} />
-            </View>
-          </SettingsRow>
-          <SettingsRow label="Distance" last>
-            <View style={styles.segRow}>
-              <SegBtn label="km"    active={distUnit === 'km'}    onPress={() => saveDistUnit('km')} />
-              <SegBtn label="miles" active={distUnit === 'miles'} onPress={() => saveDistUnit('miles')} />
-            </View>
-          </SettingsRow>
-        </SettingsGroup>
+        {FEATURES.unitSettings && (
+          <>
+            <SectionLabel label="Unités" />
+            <SettingsGroup>
+              <SettingsRow label="Poids" last={false}>
+                <View style={styles.segRow}>
+                  <SegBtn label="kg"  active={weightUnit === 'kg'}  onPress={() => saveWeightUnit('kg')} />
+                  <SegBtn label="lbs" active={weightUnit === 'lbs'} onPress={() => saveWeightUnit('lbs')} />
+                </View>
+              </SettingsRow>
+              <SettingsRow label="Distance" last>
+                <View style={styles.segRow}>
+                  <SegBtn label="km"    active={distUnit === 'km'}    onPress={() => saveDistUnit('km')} />
+                  <SegBtn label="miles" active={distUnit === 'miles'} onPress={() => saveDistUnit('miles')} />
+                </View>
+              </SettingsRow>
+            </SettingsGroup>
+          </>
+        )}
 
         {/* ═══ APPARENCE ════════════════════════════════════════════════════════ */}
         <SectionLabel label="Apparence" />
@@ -790,22 +795,26 @@ export default function SettingsScreen({ navigation }) {
         </SettingsGroup>
 
         {/* ═══ NOTIFICATIONS ════════════════════════════════════════════════════ */}
-        <SectionLabel label="Notifications" />
-        <SettingsGroup>
-          {Platform.OS === 'web' ? (
-            <View style={styles.row}>
-              <Text style={styles.webNotice}>
-                Les rappels d'entraînement ne sont pas encore disponibles sur la version web d'Athly.
-              </Text>
-            </View>
-          ) : (
-            <SettingsRow label="Rappels d'entraînement" last>
-              <Switch value={notifEnabled} onValueChange={handleNotifToggle}
-                accessibilityLabel="Rappels d'entraînement"
-                trackColor={{ false: 'rgba(255,255,255,0.12)', true: Colors.primary }} thumbColor="#fff" />
-            </SettingsRow>
-          )}
-        </SettingsGroup>
+        {(Platform.OS !== 'web' || FEATURES.webNotificationsNotice) && (
+          <>
+            <SectionLabel label="Notifications" />
+            <SettingsGroup>
+              {Platform.OS === 'web' ? (
+                <View style={styles.row}>
+                  <Text style={styles.webNotice}>
+                    Les rappels d'entraînement ne sont pas encore disponibles sur la version web d'Athly.
+                  </Text>
+                </View>
+              ) : (
+                <SettingsRow label="Rappels d'entraînement" last>
+                  <Switch value={notifEnabled} onValueChange={handleNotifToggle}
+                    accessibilityLabel="Rappels d'entraînement"
+                    trackColor={{ false: 'rgba(255,255,255,0.12)', true: Colors.primary }} thumbColor="#fff" />
+                </SettingsRow>
+              )}
+            </SettingsGroup>
+          </>
+        )}
 
         {/* ═══ INFORMATIONS ═════════════════════════════════════════════════════ */}
         <SectionLabel label="Informations" />
