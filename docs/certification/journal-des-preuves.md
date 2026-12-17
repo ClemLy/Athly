@@ -352,3 +352,28 @@ Test avec minuteurs simulés (`front/src/utils/__tests__/sessionClock.test.js`) 
 Correctif : `createSessionClock` (`front/src/utils/sessionClock.js`). L'écran relit l'heure au retour au premier plan et au moment de valider la séance, pour la vérification des 5 minutes et la durée envoyée. Le serveur et l'API ne changent pas.
 
 Prévu, non fait : un essai dans un navigateur avec un onglet masqué plus de 5 minutes.
+
+## 2026-12-17 : politique de release et blocs de la V2 (#147)
+
+J'ai écrit la décision 0003 : `main` reçoit `develop` pour un défaut touchant la production ou en fin de bloc, les tags rc sont posés aux jalons ou en fin de bloc, la v2.0.0 sort à la sortie officielle. J'ai écarté la fusion après chaque correction et la fusion aux seuls jalons.
+
+Prévu, dans cet ordre, une issue par bloc, aucun n'est commencé :
+1. Domaine propre et connexion Google (#148, lie #82).
+2. Notifications dans la PWA (#149, lie #85).
+3. Revue de l'expérience utilisateur écran par écran (#150).
+4. Retouche du rendu de l'application et des cadres (#151, dépend de #150).
+5. Revue du tutoriel (#152, dépend de #150 et #151).
+
+Les blocs 3 à 5 s'enchaînent car chacun reprend les constats du précédent. Les blocs 1 et 2 passent avant pour ne pas relire des écrans qui vont changer.
+
+Rattachement aux jalons (milestones GitHub), état au 2026-12-17 :
+- M0, 14/02/2027, 15 issues ouvertes : #55, #56, #58 (Dependabot), #61, #62, #63, #67 (accessibilité, déplacée depuis M1), #71 (déplacée depuis M1), #87, #92, #109, #116, #124, #135 et #153 (entretiens avec des utilisateurs).
+- M1, 30/04/2027, 19 issues ouvertes : #59, #65, #66, #68 (accessibilité, page de connexion), #69, #70, #72, #80, #81, #82, #85, #143, #146, les cinq blocs #148 à #152 et #154. #154 « Sortie officielle de la v2 » regroupe la v2.0.0 (app.json, package.json, lockfiles), le CHANGELOG (#59), `eas.json`, le domaine propre (#148), le nettoyage de la base de production, le nouveau compte et le tag v2.0.0.
+- M2, 07/07/2027 : dossiers et supports d'oral, corrections issues de l'usage réel, pas de nouvelle fonctionnalité.
+- M3, 13/08/2027 : gel, sauf défaut bloquant.
+
+#147 (politique de release) n'a pas de jalon.
+
+L'usage réel avec des amis, de février à avril, se fera sur une pré-version. Les données de cette période pourront être nettoyées à la sortie officielle.
+
+Preuve : [décision 0003](../decisions/0003-politique-de-release.md), [#147](https://github.com/ClemLy/Athly/issues/147).
