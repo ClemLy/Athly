@@ -154,6 +154,7 @@ describe('Intégration profonde — trophées sync, vitrine, leaderboard exos, p
     });
 
     it('✅ PUT /users/me/showcase enregistre la vitrine (max 3, allowlist)', async () => {
+      await User.updateOne({ _id: alice.userId }, { $push: { achievements: { $each: ['ignition', 'titan', 'promise', 'apprenti'].map((achievementId) => ({ achievementId })) } } });
       const res = await request(app)
         .put('/api/users/me/showcase')
         .set('Authorization', `Bearer ${alice.token}`)
@@ -276,7 +277,7 @@ describe('Intégration profonde — trophées sync, vitrine, leaderboard exos, p
 
       const referrer = await User.findById(alice.userId);
       expect(referrer.inventory.find((i) => i.itemType === 'STREAK_FREEZE')).toBeDefined();
-      expect(referrer.inventory.find((i) => i.itemType === 'LEVEL_COUPON')).toBeDefined();
+      expect(referrer.inventory.find((i) => i.itemType === 'LEVEL_COUPON')).toBeUndefined();
       expect(referrer.achievements.find((a) => a.achievementId === 'FIRST_REFERRAL')).toBeDefined();
 
       // Amitié auto, statut accepted

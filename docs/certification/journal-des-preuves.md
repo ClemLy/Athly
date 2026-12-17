@@ -454,3 +454,17 @@ Un contrôle manquait : une forme ou une couleur de cadre réservée à un cosm�
 Résultat de `cd back && npm test` : 34 suites et 768 tests réussis, lint sans erreur. Quelques règles métier restent à trancher avant d'ajouter d'autres contrôles. Je ne les modifie pas dans ce lot.
 
 Preuve : [#61](https://github.com/ClemLy/Athly/issues/61).
+
+## 2026-12-17 : parrainage et vitrine de trophées (#61)
+
+Parrainage : le coupon de niveau du parrain est donné quand le compte du filleul est vérifié, et au plus 10 filleuls sont récompensés par parrain. Le contrôle est dans `back/services/referral.service.js`. Il est appelé à la saisie du code, à la vérification de l'e-mail, à la réinitialisation du mot de passe et à la liaison avec un compte Google. Un marqueur sur le filleul garantit un seul traitement par filleul. Un filleul qui vérifie son compte plus tard déclenche le coupon à ce moment. Les récompenses du filleul et le reste de celles du parrain ne changent pas.
+
+Vitrine de trophées : `PUT /api/users/me/showcase` limite la liste aux trophées du compte. Un trophée déjà affiché n'est retiré que si le client l'omet de la liste.
+
+Limite connue : le serveur ne contrôle pas le niveau requis pour les cadres ordinaires, le catalogue restant dans l'application. L'enjeu est cosmétique seulement. Aucune copie du catalogue n'est faite côté serveur.
+
+Tests : `back/tests/parrainageVitrine.test.js` (coupon avant et après vérification, une seule fois, limite de 10, vitrine). Deux tests existants de `deepIntegration` et `trophyUnification` ont été adaptés. Résultat de `cd back && npm test` : 35 suites et 781 tests réussis, `npm run lint` sans erreur. Le front n'est pas modifié.
+
+Prévu, non fait : les comptes existants n'ont pas de marqueur. Leur traitement reste à décider.
+
+Preuve : [#61](https://github.com/ClemLy/Athly/issues/61).

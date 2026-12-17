@@ -223,6 +223,11 @@ const UserSchema = new mongoose.Schema(
     // ObjectId du parrain (null si compte non parrainé)
     referredBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
 
+    // Filleul : le coupon du parrain a été traité (donné ou refusé par la limite).
+    referrerRewardSettled: { type: Boolean, default: false },
+    // Parrain : nombre de filleuls ayant donné un coupon (voir referral.service.js).
+    referralRewardsGiven: { type: Number, default: 0 },
+
     // ── Trophées / Succès V2 ─────────────────────────────────────────────────
     // Tableau des trophées débloqués. Le catalogue complet vit dans reward.controller.js.
     achievements: { type: [AchievementEntrySchema], default: [] },

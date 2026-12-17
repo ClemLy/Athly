@@ -188,6 +188,7 @@ describe('Unification des catalogues de trophées — sync local, vitrine, profi
   describe('PUT /api/users/me/showcase — updateShowcase', () => {
 
     it('✅ Enregistre la vitrine (max 3), filtre les ids inconnus', async () => {
+      await User.updateOne({ _id: alice.userId }, { $push: { achievements: { $each: ['ignition', 'titan'].map((achievementId) => ({ achievementId })) } } });
       const res = await request(app)
         .put('/api/users/me/showcase')
         .set('Authorization', `Bearer ${alice.token}`)
@@ -198,6 +199,7 @@ describe('Unification des catalogues de trophées — sync local, vitrine, profi
     });
 
     it("✅ Accepte aussi un id du catalogue backend (ex: FRIENDSHIP_LEVEL_5)", async () => {
+      await User.updateOne({ _id: alice.userId }, { $push: { achievements: { achievementId: 'FRIENDSHIP_LEVEL_5' } } });
       const res = await request(app)
         .put('/api/users/me/showcase')
         .set('Authorization', `Bearer ${alice.token}`)
