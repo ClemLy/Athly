@@ -433,6 +433,6 @@ J'ai ajouté la route `GET /health/ready` : elle répond 200 quand la base répo
 
 J'ai écrit `docs/exploitation/supervision.md` : périmètre (API, base, PWA), indicateurs, seuils (sonde toutes les 5 minutes, alerte après 2 échecs de suite, délai maximal de 30 secondes), mise en place, essai d'alerte et marche à suivre quand une alerte arrive.
 
-Prévu, non fait : créer les sondes sur la production, recevoir une alerte de test, et conserver les captures du tableau et de l'e-mail. Les critères « les sondes tournent sur la production » et « une alerte de test est reçue » ne sont pas remplis.
+Prévu, non fait : créer les sondes sur la production et recevoir une alerte de test. La date et le délai observé seront notés ici. Les captures du tableau et de l'e-mail seront conservées hors du dépôt public et apportées à part pour la soutenance. Les critères « les sondes tournent sur la production » et « une alerte de test est reçue » ne sont pas remplis.
 
 Preuve : [procédure](../exploitation/supervision.md), [#62](https://github.com/ClemLy/Athly/issues/62).
