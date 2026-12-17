@@ -377,3 +377,28 @@ Rattachement aux jalons (milestones GitHub), état au 2026-12-17 :
 L'usage réel avec des amis, de février à avril, se fera sur une pré-version. Les données de cette période pourront être nettoyées à la sortie officielle.
 
 Preuve : [décision 0003](../decisions/0003-politique-de-release.md), [#147](https://github.com/ClemLy/Athly/issues/147).
+
+## 2026-12-17 : rééquilibrage du jalon M0 (#87)
+
+M0 se termine le 14/02/2027. J'ai comparé le reste à faire de ses issues ouvertes au temps disponible. Les charges ci-dessous sont mes estimations de reste à faire, pas des mesures. Je n'ai qu'un écart mesuré entre estimation et réel (#56 : 0,5 jour estimé, 0,1 réel), donc pas d'historique pour les corriger.
+
+Temps disponible : 59 jours, soit un peu plus de 8 semaines. Je compte 3 jours par semaine au plus, 1,5 jour sur les deux semaines de fêtes, et 20 % de marge pour les imprévus et la recette. Cela donne environ 18 jours utiles. À 2 jours par semaine, avec 1 jour sur les semaines de fêtes, cela donne environ 12 jours utiles. Je n'ai pas encore fixé laquelle des deux hypothèses je retiens.
+
+Avant : 15 issues ouvertes en M0, environ 15 jours (de 10 à 24). Le cas haut ne tient pas dans 18 jours.
+
+Changements :
+- #67 (accessibilité à la main) passe en M1, rattachée au bloc revue de l'expérience utilisateur (#150). L'accessibilité est traitée avec la revue UX sur les mêmes écrans. L'audit ne se fait donc plus avant le 14/02/2027 : il suit les blocs 1 et 2.
+- #116 (compteur « +0 XP » de l'écran de fin) passe en M1, rattachée à #150. Elle est cosmétique.
+- #58 (Dependabot) est fermée : des PR s'ouvrent sur `develop` (#99, #104) et la fréquence et le périmètre sont écrits dans `.github/dependabot.yml`.
+- #124 : les critères sont réécrits. La décision 0001 est conservée. L'issue reste ouverte tant que l'écran de fin n'a pas été vu en conditions réelles.
+
+Issues vérifiées et laissées ouvertes :
+- #56 : le seuil commun et le calendrier de l'audit sont dans `ci.yml` sur `main`. Aucune exécution planifiée n'a encore eu lieu.
+- #55 : le projet est privé et les modèles sont sur `main`. Plusieurs issues n'ont pas de charge estimée, dont #116, #124, #135, #143, #146, #148 à #154.
+- #87 : la section « Décision » est vide, et l'effet sur le planning écrit (#82 et #85 sortent du planning) ne correspond plus à leur rattachement à M1.
+
+Après : 12 issues ouvertes en M0, environ 10 jours (de 7 à 16), dans la limite de 18 jours utiles. À 12 jours utiles, le cas central tient avec peu de marge et le cas haut ne tient pas.
+
+Prévu, non fait : choix de l'hypothèse de temps, et décision sur #153 ou #63 si ce sont 2 jours par semaine.
+
+Preuve : [#87](https://github.com/ClemLy/Athly/issues/87), [#124](https://github.com/ClemLy/Athly/issues/124), [#67](https://github.com/ClemLy/Athly/issues/67), [#116](https://github.com/ClemLy/Athly/issues/116), [#58](https://github.com/ClemLy/Athly/issues/58).
