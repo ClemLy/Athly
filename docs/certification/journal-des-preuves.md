@@ -402,3 +402,27 @@ Après : 12 issues ouvertes en M0, environ 10 jours (de 7 à 16), dans la limite
 Prévu, non fait : choix de l'hypothèse de temps, et décision sur #153 ou #63 si ce sont 2 jours par semaine.
 
 Preuve : [#87](https://github.com/ClemLy/Athly/issues/87), [#124](https://github.com/ClemLy/Athly/issues/124), [#67](https://github.com/ClemLy/Athly/issues/67), [#116](https://github.com/ClemLy/Athly/issues/116), [#58](https://github.com/ClemLy/Athly/issues/58).
+
+## 2026-12-17 : découpage de M1 et M2, scénario B (#154)
+
+J'ai classé les issues ouvertes de M1 selon le calendrier de ma proposition de certification : engagement, critère de bloc, ou souhait de V2. Le total de M1 dépassait le temps disponible entre le 14/02/2027 et le 30/04/2027, même à 3 jours par semaine. Les charges sont des estimations de reste à faire, pas des mesures.
+
+Changements :
+- Jalon « V2.1 après la certification », sans date. #80, #116, #143 et #146 y passent. Ce ne sont pas des engagements de la proposition.
+- #151, #152 et #154 passent en M2. Le développement s'arrête le 31/05/2027 : ce qui n'est pas fini passe en V2.1.
+- #149 : périmètre minimal, un seul type de notification, estimation ramenée de 5 à 3 jours. Le type reste à choisir.
+- #81 : estimation ramenée de 1 à 0,5 jour. La décision 0002 est écrite et la durée de 7 jours est fixée en production. Il reste un test d'expiration du jeton et l'essai « une séance en cours survit à une reconnexion ».
+
+M1 après découpage : #59, #65, #66, #67, #68, #69, #70, #72, #81, #148, #149 et #150, soit 25,5 jours. En début de M2 : #151, #152 et #154, soit 9,5 jours. Total : 35 jours.
+
+Temps disponible, avec 20 % de marge pour les imprévus et la recette, sans semaine réduite :
+- 14/02 au 30/04/2027, environ 11 semaines : environ 26 jours utiles à 3 jours par semaine, environ 17 à 2 jours par semaine.
+- 14/02 au 31/05/2027, environ 15 semaines : environ 36 jours utiles à 3 jours par semaine, environ 24 à 2 jours par semaine.
+
+Résultat du scénario B :
+- À 3 jours par semaine, M1 tient en 25,5 jours pour 26 utiles. La fin de #154, donc la v2.0.0, tombe vers le 27/05/2027, avant le 31/05/2027, avec peu de marge.
+- À 2 jours par semaine, M1 ne tient pas avant le 30/04/2027, et la v2.0.0 tomberait vers le 17/07/2027. Ce qui n'est pas fini le 31/05/2027 passe en V2.1.
+
+Hypothèses : M0 se termine à temps, aucune semaine réduite entre le 14/02 et le 31/05/2027, et rien d'autre que ces issues. Je n'ai pas fixé si je travaille 2 ou 3 jours par semaine sur la période. Les dossiers et supports d'oral de mai et juin ne sont pas chiffrés et réduisent le temps disponible : les dates sont donc des minimums.
+
+Preuve : [#154](https://github.com/ClemLy/Athly/issues/154), [#149](https://github.com/ClemLy/Athly/issues/149), [#81](https://github.com/ClemLy/Athly/issues/81).
