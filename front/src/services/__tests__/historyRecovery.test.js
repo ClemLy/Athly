@@ -4,7 +4,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { aggregateGlobal, totalSyncableXP, totalCumulativeXP } from '../stats.service';
 import { mergeRemote } from '../cloudCollection';
 import { isDebugLog } from '../../utils/debugLogs';
-import { planRecovery, logFromServerWorkout, RESTORED_PREFIX, ACCOUNT_XP_ID } from '../historyRecovery.service';
+import { planRecovery, logFromServerWorkout, accountXpGain, absorbedXpMessage, RESTORED_PREFIX, ACCOUNT_XP_ID } from '../historyRecovery.service';
 
 const day = (n, h = 18) => new Date(Date.UTC(2026, 8, n, h, 0, 0)).toISOString();
 const workout = (id, finishedAt, overrides = {}) => ({
@@ -125,6 +125,43 @@ describe('nouvelle séance sous le plancher (#124)', () => {
     const after = planRecovery([...base, log('log-new', day(14), 6)], null, 400);
     expect(after.find((l) => l.id === ACCOUNT_XP_ID)).toBeUndefined();
     expect(totalSyncableXP(after)).toBe(506);
+  });
+});
+
+describe("accountXpGain : gain réellement ajouté à l'XP du compte (#124)", () => {
+  const withComplement = () => planRecovery([log('log-a', day(10), 300), log('log-b', day(12), 200)], null, 1000);
+
+  it("sous le plancher, une petite séance n'ajoute rien", () => {
+    expect(accountXpGain(withComplement(), 6)).toEqual({ gained: 0, absorbed: 6 });
+  });
+
+  it("une séance plus grande que l'écart au plancher n'ajoute que l'excédent", () => {
+    expect(accountXpGain(withComplement(), 600)).toEqual({ gained: 100, absorbed: 500 });
+  });
+
+  it("sans entrée de complément, tout le gain compte", () => {
+    const logs = planRecovery([log('log-a', day(10), 300), log('log-b', day(12), 200)], null, 400);
+    expect(accountXpGain(logs, 6)).toEqual({ gained: 6, absorbed: 0 });
+    expect(accountXpGain([], 120)).toEqual({ gained: 120, absorbed: 0 });
+  });
+
+  it("un gain nul ou invalide ne produit ni gain ni absorption", () => {
+    expect(accountXpGain(withComplement(), 0)).toEqual({ gained: 0, absorbed: 0 });
+    expect(accountXpGain(withComplement(), NaN)).toEqual({ gained: 0, absorbed: 0 });
+  });
+});
+
+describe("absorbedXpMessage (#124)", () => {
+  it("gain entièrement absorbé", () => {
+    expect(absorbedXpMessage(0, 6)).toBe("Cette séance est enregistrée. Ton XP ne monte pas encore, car ton compte avait déjà de l'XP gagnée avant.");
+  });
+
+  it("gain en partie absorbé", () => {
+    expect(absorbedXpMessage(100, 500)).toBe("Une partie de cette séance rejoint l'XP que ton compte avait déjà.");
+  });
+
+  it("aucune part absorbée : pas de texte", () => {
+    expect(absorbedXpMessage(6, 0)).toBeNull();
   });
 });
 

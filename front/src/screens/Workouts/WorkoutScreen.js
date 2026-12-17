@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { haptics } from '../../services';
+import { accountXpGain } from '../../services/historyRecovery.service';
 
 import { Colors } from '../../constants/theme';
 import { useExerciseSorting, isFiltering } from '../../hooks';
@@ -56,7 +57,7 @@ export default function WorkoutScreen({ route, navigation }) {
     state, actions, loadWorkout, startedAt,
     resumable, restoreChecked, resumeWorkout,
   } = useWorkoutInProgress();
-  const { totalXP, addBonusXp } = useWorkoutLogs();
+  const { totalXP, items: logItems, addBonusXp } = useWorkoutLogs();
   const { bypassAnticheat } = useDevSettings();
   const [allInOne, setAllInOne] = useState(false);
 
@@ -295,6 +296,7 @@ export default function WorkoutScreen({ route, navigation }) {
     setIsFinalizing(true);
     clearInterval(timerRef.current);
     const prevTotalXP = totalXP;
+    const logsBefore = logItems;
 
     try {
       const result = await actions.finalize({ notes: state.notes, durationSeconds: elapsed, ...opts });
@@ -315,6 +317,7 @@ export default function WorkoutScreen({ route, navigation }) {
             : result.setsCompleted,
           durationSeconds: elapsed,
           xpEarned: result.xp + (result.questXP || 0),
+          xpAbsorbed: accountXpGain(logsBefore, result.xp + (result.questXP || 0)).absorbed,
           xpMultiplier: result.log?.xpMultiplier ?? 1.0,
           questXP: result.questXP || 0,
           dailyCapReached: result.dailyCapReached || false,
@@ -363,7 +366,7 @@ export default function WorkoutScreen({ route, navigation }) {
     } finally {
       setIsFinalizing(false);
     }
-  }, [actions, state.notes, state.id, totalXP, elapsed, addBonusXp]);
+  }, [actions, state.notes, state.id, totalXP, logItems, elapsed, addBonusXp]);
 
   // ─── TERMINER LA SÉANCE ───────────────────────────────────────────────────
   const handleTerminate = useCallback(async () => {

@@ -334,3 +334,11 @@ Je n'ai pas changé le code : corriger ce comportement modifie la règle de la d
 Tests ajoutés : `back/tests/cloud.test.js` (trois cas, séquence d'envoi avec complément) et `front/src/services/__tests__/historyRecovery.test.js` (deux cas, réduction du complément). Ils décrivent le comportement actuel.
 
 Preuve : [#124](https://github.com/ClemLy/Athly/issues/124), [décision 0001](../decisions/0001-xp-a-la-synchronisation.md).
+
+## 2026-12-17 : gain absorbé par le plancher sur l'écran de fin de séance (#124)
+
+Le script `plancher-xp.js` additionne toutes les entrées d'historique non supprimées, y compris l'entrée de complément et les entrées de test. Le serveur exclut les entrées de test. Quand le complément est à jour, la somme du script égale le plancher et le compte est classé « supérieur ou égal ». Elle dépasse le plancher quand une séance est arrivée avant la réduction du complément, ou quand des entrées de test sont sauvegardées. Le résumé « plancher inférieur à la somme » peut donc venir de cette différence de calcul. Je n'ai lu aucune base : l'explication n'est pas vérifiée sur le compte concerné.
+
+Correctif côté application : `accountXpGain` (historyRecovery.service.js) retire du gain le montant du complément. L'écran de fin n'affiche que le gain ajouté à l'XP du compte et un texte court quand une part est absorbée. Le serveur, l'API et la décision 0001 ne changent pas.
+
+Tests : quatre cas pour `accountXpGain`, écrits avant le correctif (ils échouaient avec « accountXpGain is not a function »), et trois cas pour les phrases de `absorbedXpMessage`, dans `historyRecovery.test.js`. L'écran n'a pas été ouvert dans un navigateur.

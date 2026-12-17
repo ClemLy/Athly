@@ -77,6 +77,33 @@ export function logFromServerWorkout(w) {
 }
 
 /**
+ * Phrase affichée en fin de séance quand une part du gain est absorbée (#124).
+ * @param {number} gained — XP ajoutée au compte
+ * @param {number} absorbed — XP absorbée par l'XP déjà acquise
+ * @returns {string|null}
+ */
+export function absorbedXpMessage(gained, absorbed) {
+  if (!(absorbed > 0)) return null;
+  if (gained > 0) return "Une partie de cette séance rejoint l'XP que ton compte avait déjà.";
+  return "Cette séance est enregistrée. Ton XP ne monte pas encore, car ton compte avait déjà de l'XP gagnée avant.";
+}
+
+/**
+ * Part d'un gain d'XP réellement ajoutée à l'XP du compte. Tant que la somme des
+ * vraies séances est sous le plancher, l'entrée de complément absorbe le gain.
+ * @param {Array} logs — historique avant le gain
+ * @param {number} gain — XP gagnée (séance, quêtes)
+ * @returns {{gained: number, absorbed: number}}
+ */
+export function accountXpGain(logs, gain) {
+  const total = Math.max(0, Math.round(Number(gain) || 0));
+  const entry = (logs || []).find((l) => l.id === ACCOUNT_XP_ID);
+  const gap = entry ? Math.max(0, Number(entry.xpEarned) || 0) : 0;
+  const absorbed = Math.min(total, gap);
+  return { gained: total - absorbed, absorbed };
+}
+
+/**
  * Calcule le nouvel historique. Pure, testée dans __tests__.
  * @param {object[]} logs — historique local actuel
  * @param {object[]|null} workouts — séances du serveur (null : pas de reconstruction)
