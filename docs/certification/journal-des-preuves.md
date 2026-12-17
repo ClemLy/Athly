@@ -482,3 +482,7 @@ Limite connue : le parrain reçoit toujours un `STREAK_FREEZE` par filleul, sans
 Prévu, non fait : l'essai sur le staging, la migration de la production et le choix de la base nommée pour l'appliquer. Le script n'a été lancé sur aucune base réelle.
 
 Preuve : [#61](https://github.com/ClemLy/Athly/issues/61).
+
+## 2026-12-17 : correction de l'ordre de la migration du parrainage (#61)
+
+J'ai corrigé la section « Ordre » de [migration-parrainage.md](../exploitation/migration-parrainage.md) : la migration est relancée juste après le déploiement pour marquer les filleuls inscrits avec l'ancien code entre-temps. J'ai retiré une phrase inexacte sur un filleul compté deux fois. Aucun test ni script modifié.
