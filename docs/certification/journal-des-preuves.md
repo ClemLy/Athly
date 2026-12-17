@@ -312,3 +312,25 @@ Sur deux boîtes Yahoo testées, un mail envoyé n'est pas arrivé sur l'une (l'
 Séance de plus de 5 minutes sur un compte neuf : l'XP affichée est celle du serveur et elle tient après rechargement (XP-05). La perte d'XP décrite dans #124 ne se reproduit pas sur un compte neuf. La cause sur un compte plus ancien reste non établie.
 
 Preuve : [cahier de recettes](../recette/cahier-de-recettes.md), [#124](https://github.com/ClemLy/Athly/issues/124).
+
+## 2026-12-17 : l'XP annoncée redescend après la synchronisation (#124)
+
+J'ai fait tourner le client de l'application (ajout de séance, envoi immédiat du total, file de synchronisation, maintenance de l'historique) contre le serveur du back, avec une base en mémoire et des valeurs fictives. Aucune base réelle n'a été utilisée.
+
+Hypothèses testées :
+- Complément « XP déjà gagnée » réduit après coup : confirmée. Quand la somme des vraies séances est sous `xpFloor`, le serveur monte à la réception de la séance (somme avec l'ancien complément), puis revient à `xpFloor` quand le complément réduit arrive. Le total local ne bouge pas : la séance est absorbée par le plancher, comme décrit dans la décision 0001.
+- Entrées de test exclues de la somme : écartée comme cause du retour. Elles sont exclues côté serveur, le comportement est le même avec ou sans elles.
+- Séance supprimée entre deux synchronisations : écartée. Le plancher maintient l'XP, sans retour supplémentaire.
+- Ordre ou concurrence des deux requêtes : écartée. Quinze essais avec envoi du total et de la file en parallèle donnent la même valeur finale.
+- Calcul de `xpFloor` au mauvais moment : écartée sur un compte sans plancher (XP gardée) et sur un compte avec plancher déjà posé.
+
+Non expliqué : un compte dont `xpFloor` serait réellement inférieur à la somme des vraies séances. Dans ce cas je n'observe aucun retour. Il faut comparer, sur le compte concerné, le plancher et la somme calculée sans l'entrée de complément.
+
+Je n'ai pas changé le code : corriger ce comportement modifie la règle de la décision 0001 (une séance n'augmente pas l'XP tant que la somme reste sous `xpFloor`). Options à trancher :
+- l'écran de fin n'annonce pas de gain tant que la somme reste sous `xpFloor` ;
+- le complément ne baisse que pour les séances reconstruites, pas pour les séances nouvelles (l'XP monte alors au-dessus du plancher, la décision change) ;
+- ne rien changer et le documenter dans l'application.
+
+Tests ajoutés : `back/tests/cloud.test.js` (trois cas, séquence d'envoi avec complément) et `front/src/services/__tests__/historyRecovery.test.js` (deux cas, réduction du complément). Ils décrivent le comportement actuel.
+
+Preuve : [#124](https://github.com/ClemLy/Athly/issues/124), [décision 0001](../decisions/0001-xp-a-la-synchronisation.md).

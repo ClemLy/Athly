@@ -274,6 +274,40 @@ describe('Cloud API — sauvegarde du compte', () => {
         expect((await me()).xp).toBe(3500);
       });
 
+      // #124 : séquence envoyée par l'app avec une entrée de complément. La séance
+      // est envoyée avant la réduction du complément, d'où une valeur transitoire.
+      describe('nouvelle séance quand la somme réelle est sous le plancher (#124)', () => {
+        const withComplement = async () => {
+          await setXp(1000);
+          await sync('logs', { puts: [log('log-a', 300), log('log-b', 200), log('log-account-xp', 500)] });
+          expect((await me()).xp).toBe(1000);
+        };
+
+        it("la séance envoyée seule fait monter l'XP, puis la réduction du complément la ramène au plancher", async () => {
+          await withComplement();
+          await sync('logs', { puts: [log('log-new', 6)] });
+          expect((await me()).xp).toBe(1006);
+          await sync('logs', { puts: [log('log-account-xp', 494)] });
+          expect((await me()).xp).toBe(1000);
+        });
+
+        it("envoyées ensemble, la séance et le complément réduit laissent l'XP au plancher", async () => {
+          await withComplement();
+          await sync('logs', { puts: [log('log-new', 6), log('log-account-xp', 494)] });
+          expect((await me()).xp).toBe(1000);
+        });
+
+        it("sans complément, la séance ajoutée au-dessus du plancher reste comptée", async () => {
+          await setXp(400);
+          await sync('logs', { puts: [log('log-a', 300), log('log-b', 200)] });
+          expect((await me()).xp).toBe(500);
+          await sync('logs', { puts: [log('log-new', 6)] });
+          expect((await me()).xp).toBe(506);
+          await sync('logs', { puts: [log('log-b', 200)] });
+          expect((await me()).xp).toBe(506);
+        });
+      });
+
       it("le plafond d'ancienneté s'applique après le maximum", async () => {
         await setXp(20000);
         await sync('logs', { puts: [log('log-a', 100)] });
