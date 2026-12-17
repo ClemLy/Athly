@@ -111,6 +111,23 @@ describe('planRecovery', () => {
   });
 });
 
+describe('nouvelle séance sous le plancher (#124)', () => {
+  it("le complément baisse du gain : le total affiché reste au plancher", () => {
+    const base = planRecovery([log('log-a', day(10), 300), log('log-b', day(12), 200)], null, 1000);
+    expect(base.find((l) => l.id === ACCOUNT_XP_ID).xpEarned).toBe(500);
+    const after = planRecovery([...base, log('log-new', day(14), 6)], null, 1000);
+    expect(after.find((l) => l.id === ACCOUNT_XP_ID).xpEarned).toBe(494);
+    expect(totalSyncableXP(after)).toBe(1000);
+  });
+
+  it("au-dessus du plancher, le gain est gardé et aucun complément n'existe", () => {
+    const base = [log('log-a', day(10), 300), log('log-b', day(12), 200)];
+    const after = planRecovery([...base, log('log-new', day(14), 6)], null, 400);
+    expect(after.find((l) => l.id === ACCOUNT_XP_ID)).toBeUndefined();
+    expect(totalSyncableXP(after)).toBe(506);
+  });
+});
+
 describe("XP affichée avec une grosse entrée de test (#114)", () => {
   const FLOOR = 6800;
   const real = [log('log-a', day(10), 1200), log('log-b', day(12), 800)];
