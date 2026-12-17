@@ -181,8 +181,9 @@ class UserService {
 
   /**
    * Met à jour atomiquement la vitrine de trophées (max 3 IDs).
-   * Les IDs sont filtrés sur le catalogue unifié (backend + local) : aucune
-   * valeur arbitraire ne peut être stockée puis affichée chez un ami.
+   * Les IDs sont filtrés sur le catalogue unifié (backend + local) et sur les
+   * trophées du compte : aucune valeur arbitraire ne peut être stockée puis
+   * affichée chez un ami.
    * @param {string} userId
    * @param {string[]} achievementIds
    */
@@ -190,8 +191,17 @@ class UserService {
     const { ACHIEVEMENT_CATALOG } = require('../controllers/reward.controller');
     const { LOCAL_TROPHY_CATALOG } = require('../data/localTrophyCatalog');
 
+    const owner = await User.findById(userId).select('achievements showcasedAchievements').lean();
+    if (!owner) throw userNotFound();
+    // Un trophée déjà affiché reste acceptable même s'il n'est pas dans les
+    // trophées du compte : seule la liste envoyée par le client le retire.
+    const allowed = new Set([
+      ...(owner.achievements || []).map((a) => a.achievementId),
+      ...(owner.showcasedAchievements || []),
+    ]);
+
     const validIds = [...new Set(achievementIds)]
-      .filter((id) => ACHIEVEMENT_CATALOG[id] || LOCAL_TROPHY_CATALOG[id])
+      .filter((id) => (ACHIEVEMENT_CATALOG[id] || LOCAL_TROPHY_CATALOG[id]) && allowed.has(id))
       .slice(0, 3);
 
     const updatedUser = await User.findByIdAndUpdate(

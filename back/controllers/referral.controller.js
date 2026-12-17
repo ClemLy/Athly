@@ -2,6 +2,7 @@
 
 const User = require('../models/User');
 const { addItemAtomic } = require('../services/inventory.service');
+const { rewardReferrerIfEligible } = require('../services/referral.service');
 const { checkAndUnlockAchievements } = require('./reward.controller');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -26,7 +27,9 @@ function createError(message, statusCode = 400) {
  *  - Code inexistant en base (404)
  *
  * Récompenses :
- *  - Filleul et Parrain : 1 STREAK_FREEZE + 1 LEVEL_COUPON chacun
+ *  - Filleul : 1 STREAK_FREEZE + 1 LEVEL_COUPON
+ *  - Parrain : 1 STREAK_FREEZE, et 1 LEVEL_COUPON quand le compte du filleul
+ *    est vérifié (dans la limite de filleuls récompensés par parrain)
  *  - Trophée FIRST_REFERRAL potentiellement débloqué pour le Parrain
  */
 exports.claimReferral = async (req, res, next) => {
@@ -70,8 +73,9 @@ exports.claimReferral = async (req, res, next) => {
       addItemAtomic(myId, 'STREAK_FREEZE', 'rare', 1),
       addItemAtomic(myId, 'LEVEL_COUPON', 'legendary', 1),
       addItemAtomic(referrer._id, 'STREAK_FREEZE', 'rare', 1),
-      addItemAtomic(referrer._id, 'LEVEL_COUPON', 'legendary', 1),
     ]);
+    // Le coupon du parrain dépend du compte du filleul : voir referral.service.js.
+    await rewardReferrerIfEligible(myId);
 
     // ── Déblocage des trophées (FIRST_REFERRAL pour le parrain) ──────────
     // Les deux saves ci-dessus doivent être terminés avant les checks.

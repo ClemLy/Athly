@@ -7,6 +7,7 @@ const jwt         = require("jsonwebtoken");
 const config      = require("../config/env");
 const emailService = require("./email.service");
 const { addItemAtomic } = require("./inventory.service");
+const { rewardReferrerIfEligible } = require("./referral.service");
 const { containsProfanity } = require("../utils/profanityFilter");
 
 const MAX_OTP_ATTEMPTS  = 5;
@@ -24,6 +25,15 @@ function getDummyHash() {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+// Le coupon du parrain ne doit jamais faire échouer la vérification du filleul.
+async function rewardReferrerSafely(userId) {
+  try {
+    await rewardReferrerIfEligible(userId);
+  } catch (err) {
+    console.error("[referral] Coupon du parrain :", err.message);
+  }
+}
 
 // Code OTP à 6 chiffres tiré d'une source cryptographique (Math.random est
 // prévisible et ne doit jamais servir à générer un secret).
@@ -172,7 +182,6 @@ class AuthService {
     if (referrer) {
       try {
         await addItemAtomic(referrer._id, "STREAK_FREEZE", "rare", 1);
-        await addItemAtomic(referrer._id, "LEVEL_COUPON", "legendary", 1);
 
         // Liés en amis d'office — le parrainage EST la preuve de la relation
         await Friendship.create({
@@ -307,6 +316,7 @@ class AuthService {
         user.googleId = payload.sub;
         if (!user.isVerified) user.isVerified = true; // Google a déjà vérifié cet email
         await user.save();
+        await rewardReferrerSafely(user._id);
       }
     }
 
@@ -385,6 +395,7 @@ class AuthService {
     user.lastCodeSentAt   = null;
     user.verifyAttempts   = 0;
     await user.save();
+    await rewardReferrerSafely(user._id);
 
     const token = makeToken(user._id);
     return {
@@ -498,6 +509,7 @@ class AuthService {
     // Recevoir le code par email prouve la possession de l'adresse
     if (!user.isVerified) user.isVerified = true;
     await user.save();
+    await rewardReferrerSafely(user._id);
 
     return { message: "Mot de passe modifié. Tu peux te connecter avec ton nouveau mot de passe." };
   }
