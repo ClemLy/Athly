@@ -468,3 +468,17 @@ Tests : `back/tests/parrainageVitrine.test.js` (coupon avant et après vérifica
 Prévu, non fait : les comptes existants n'ont pas de marqueur. Leur traitement reste à décider.
 
 Preuve : [#61](https://github.com/ClemLy/Athly/issues/61).
+
+## 2026-12-17 : migration des comptes existants pour le parrainage (#61)
+
+J'ai écrit `back/scripts/mongo/migrer-parrainage.js`. Il marque comme traités les filleuls enregistrés avant la limite de coupons et règle le compteur de chaque parrain sur le nombre de ses filleuls déjà récompensés, sans dépasser la limite. Les filleuls créés par l'outil de test sont marqués mais ne comptent pas. Le script lit l'URI dans une variable d'environnement, n'écrit rien sans `APPLIQUER=oui`, n'affiche aucune adresse, refuse d'appliquer sans archive du jour et ne trouve plus rien à faire à la seconde exécution.
+
+`back/tests/migrationParrainage.test.js` lance le script avec mongosh sur la base en mémoire des tests : simulation sans écriture, application, limite, filleuls de test, idempotence, refus sans archive, commande de retour arrière de la procédure. La suite est ignorée sur une machine sans mongosh.
+
+La procédure est dans [migration-parrainage.md](../exploitation/migration-parrainage.md) : sauvegarde, essai sur le staging, simulation, application, vérification, retour arrière.
+
+Limite connue : le parrain reçoit toujours un `STREAK_FREEZE` par filleul, sans limite. Seul le coupon de niveau est limité.
+
+Prévu, non fait : l'essai sur le staging, la migration de la production et le choix de la base nommée pour l'appliquer. Le script n'a été lancé sur aucune base réelle.
+
+Preuve : [#61](https://github.com/ClemLy/Athly/issues/61).
