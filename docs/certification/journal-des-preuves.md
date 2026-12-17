@@ -486,3 +486,7 @@ Preuve : [#61](https://github.com/ClemLy/Athly/issues/61).
 ## 2026-12-17 : correction de l'ordre de la migration du parrainage (#61)
 
 J'ai corrigé la section « Ordre » de [migration-parrainage.md](../exploitation/migration-parrainage.md) : la migration est relancée juste après le déploiement pour marquer les filleuls inscrits avec l'ancien code entre-temps. J'ai retiré une phrase inexacte sur un filleul compté deux fois. Aucun test ni script modifié.
+
+## 2026-12-17 : intervalles des sondes (#62)
+
+J'ai fixé les intervalles dans [supervision.md](../exploitation/supervision.md) : 30 minutes pour l'API, 5 minutes pour la PWA, alerte après 2 échecs de suite, délai maximal de 30 secondes. L'intervalle de l'API vient de l'offre gratuite de l'hébergeur. Les sondes ne sont pas encore créées : les critères de #62 ne sont pas remplis.
