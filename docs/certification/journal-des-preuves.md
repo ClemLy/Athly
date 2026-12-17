@@ -342,3 +342,13 @@ Le script `plancher-xp.js` additionne toutes les entrées d'historique non suppr
 Correctif côté application : `accountXpGain` (historyRecovery.service.js) retire du gain le montant du complément. L'écran de fin n'affiche que le gain ajouté à l'XP du compte et un texte court quand une part est absorbée. Le serveur, l'API et la décision 0001 ne changent pas.
 
 Tests : quatre cas pour `accountXpGain`, écrits avant le correctif (ils échouaient avec « accountXpGain is not a function »), et trois cas pour les phrases de `absorbedXpMessage`, dans `historyRecovery.test.js`. L'écran n'a pas été ouvert dans un navigateur.
+
+## 2026-12-17 : chrono de séance en arrière-plan (#135)
+
+Lecture du code : le chrono est calculé depuis l'heure de début à chaque tick. La valeur affichée, la vérification des 5 minutes et la durée envoyée au serveur venaient pourtant du dernier tick. Quand les minuteurs sont suspendus (onglet masqué, navigateur intégré), ce tick reste en retard jusqu'à la reprise. Le serveur applique ses seuils (5 et 15 minutes) à la durée envoyée par l'application.
+
+Test avec minuteurs simulés (`front/src/utils/__tests__/sessionClock.test.js`) : après 60 s puis une suspension de 10 minutes, le dernier tick vaut 60 s alors que la durée réelle est de 660 s. Je n'ai pas reproduit l'écart dans un navigateur : l'observation d'origine (un seul essai dans le navigateur intégré d'une app de bureau) n'est pas rejouée.
+
+Correctif : `createSessionClock` (`front/src/utils/sessionClock.js`). L'écran relit l'heure au retour au premier plan et au moment de valider la séance, pour la vérification des 5 minutes et la durée envoyée. Le serveur et l'API ne changent pas.
+
+Prévu, non fait : un essai dans un navigateur avec un onglet masqué plus de 5 minutes.
