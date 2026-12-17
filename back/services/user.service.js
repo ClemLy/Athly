@@ -17,6 +17,12 @@ function userNotFound() {
   return err;
 }
 
+// Formes et couleurs de cadre qui ne s'obtiennent qu'en réclamant un cosmétique
+// Unique (voir CLAIMABLE_COSMETICS dans inventory.controller.js). Les autres
+// cadres se débloquent par niveau, côté application.
+const UNIQUE_FRAME_SHAPES = { dragonfang: "FRAME_SHAPE_DRAGONFANG" };
+const UNIQUE_FRAME_COLORS = { bloodsang: "FRAME_COLOR_BLOODSANG" };
+
 /**
  * Service gérant la logique liée aux utilisateurs (profil, progression, XP).
  */
@@ -229,6 +235,21 @@ class UserService {
    * @param {string} colorId
    */
   async updateEquippedFrame(userId, shapeId, colorId) {
+    const required = [
+      Object.hasOwn(UNIQUE_FRAME_SHAPES, shapeId) ? UNIQUE_FRAME_SHAPES[shapeId] : null,
+      Object.hasOwn(UNIQUE_FRAME_COLORS, colorId) ? UNIQUE_FRAME_COLORS[colorId] : null,
+    ].filter(Boolean);
+    if (required.length > 0) {
+      const owner = await User.findById(userId).select('unlockedCosmetics').lean();
+      if (!owner) throw userNotFound();
+      const unlocked = owner.unlockedCosmetics || [];
+      if (required.some((flag) => !unlocked.includes(flag))) {
+        const err = new Error("Ce cadre n'est pas encore débloqué.");
+        err.statusCode = 403;
+        throw err;
+      }
+    }
+
     const updatedUser = await User.findByIdAndUpdate(
       userId,
       { $set: { 'equippedFrame.shapeId': shapeId, 'equippedFrame.colorId': colorId } },
