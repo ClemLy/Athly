@@ -426,3 +426,13 @@ Résultat du scénario B :
 Hypothèses : M0 se termine à temps, aucune semaine réduite entre le 14/02 et le 31/05/2027, et rien d'autre que ces issues. Je n'ai pas fixé si je travaille 2 ou 3 jours par semaine sur la période. Les dossiers et supports d'oral de mai et juin ne sont pas chiffrés et réduisent le temps disponible : les dates sont donc des minimums.
 
 Preuve : [#154](https://github.com/ClemLy/Athly/issues/154), [#149](https://github.com/ClemLy/Athly/issues/149), [#81](https://github.com/ClemLy/Athly/issues/81).
+
+## 2026-12-17 : supervision de la disponibilité (#62)
+
+J'ai ajouté la route `GET /health/ready` : elle répond 200 quand la base répond à une requête de test, et 503 sinon, avec un délai de 3 secondes et sans détail sur la cause. `/health` seul ne détecte pas une base en panne. Six tests dans `back/tests/health.test.js` couvrent les deux routes, dont le 503 avec une connexion fermée et avec une requête de test qui échoue.
+
+J'ai écrit `docs/exploitation/supervision.md` : périmètre (API, base, PWA), indicateurs, seuils (sonde toutes les 5 minutes, alerte après 2 échecs de suite, délai maximal de 30 secondes), mise en place, essai d'alerte et marche à suivre quand une alerte arrive.
+
+Prévu, non fait : créer les sondes sur la production, recevoir une alerte de test, et conserver les captures du tableau et de l'e-mail. Les critères « les sondes tournent sur la production » et « une alerte de test est reçue » ne sont pas remplis.
+
+Preuve : [procédure](../exploitation/supervision.md), [#62](https://github.com/ClemLy/Athly/issues/62).

@@ -1,4 +1,5 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
@@ -93,6 +94,25 @@ app.use("/api/auth", authLimiter);
 // Route de santé pour le CI/CD et le monitoring (n'expose aucune info interne)
 app.get("/health", (req, res) => {
   res.status(200).json({ status: "OK" });
+});
+
+// Sonde de disponibilité : vérifie aussi que la base répond. Même réponse
+// minimale que /health, sans détail sur la cause d'un échec.
+const READY_TIMEOUT_MS = 3000;
+app.get("/health/ready", async (req, res) => {
+  let timer;
+  try {
+    if (mongoose.connection.readyState !== 1) throw new Error("db not connected");
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("db ping timeout")), READY_TIMEOUT_MS);
+    });
+    await Promise.race([mongoose.connection.db.admin().ping(), timeout]);
+    res.status(200).json({ status: "OK" });
+  } catch (_) {
+    res.status(503).json({ status: "UNAVAILABLE" });
+  } finally {
+    clearTimeout(timer);
+  }
 });
 
 // --- Routes ---
