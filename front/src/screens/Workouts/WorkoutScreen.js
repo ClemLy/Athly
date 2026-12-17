@@ -7,10 +7,12 @@ import {
   ActivityIndicator,
   FlatList,
   Platform,
+  AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { haptics } from '../../services';
+import { createSessionClock } from '../../utils/sessionClock';
 import { accountXpGain } from '../../services/historyRecovery.service';
 
 import { Colors } from '../../constants/theme';
@@ -91,7 +93,6 @@ export default function WorkoutScreen({ route, navigation }) {
 
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const timerRef = useRef(null);
   const [shortWarningVisible, setShortWarningVisible] = useState(false);
 
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -124,20 +125,23 @@ export default function WorkoutScreen({ route, navigation }) {
   const pendingRecapRef = useRef(null);
 
   // Chronomètre : calculé depuis l'heure de début de la séance (et non compté
-  // seconde par seconde), pour rester exact après une mise en arrière-plan ou
-  // une reprise de séance interrompue.
+  // seconde par seconde), pour rester exact après une reprise de séance. Les
+  // minuteurs peuvent être suspendus en arrière-plan : on relit l'heure au retour
+  // au premier plan et au moment de valider la séance (#135).
   const startedAtRef = useRef(startedAt);
   startedAtRef.current = startedAt;
+  const clockRef = useRef(null);
   useEffect(() => {
-    const localStart = Date.now();
-    const tick = () => {
-      const origin = startedAtRef.current || localStart;
-      setElapsed(Math.max(0, Math.floor((Date.now() - origin) / 1000)));
-    };
-    tick();
-    timerRef.current = setInterval(tick, 1000);
-    return () => clearInterval(timerRef.current);
+    const clock = createSessionClock({
+      getStartedAt: () => startedAtRef.current,
+      onTick: setElapsed,
+    });
+    clockRef.current = clock;
+    clock.start();
+    const sub = AppState.addEventListener('change', (next) => { if (next === 'active') clock.tick(); });
+    return () => { sub.remove(); clock.stop(); };
   }, []);
+  const readElapsed = useCallback(() => (clockRef.current ? clockRef.current.read() : 0), []);
 
   // Charge la séance reçue par navigation params
   useEffect(() => {
@@ -294,12 +298,13 @@ export default function WorkoutScreen({ route, navigation }) {
   // ─── Logique de finalisation partagée ────────────────────────────────────
   const executeFinalize = useCallback(async (opts = {}) => {
     setIsFinalizing(true);
-    clearInterval(timerRef.current);
+    const elapsedNow = readElapsed();
+    if (clockRef.current) clockRef.current.stop();
     const prevTotalXP = totalXP;
     const logsBefore = logItems;
 
     try {
-      const result = await actions.finalize({ notes: state.notes, durationSeconds: elapsed, ...opts });
+      const result = await actions.finalize({ notes: state.notes, durationSeconds: elapsedNow, ...opts });
 
       if (state.id) {
         completeWorkout(state.id).catch(() => {});
@@ -315,7 +320,7 @@ export default function WorkoutScreen({ route, navigation }) {
                 0,
               )
             : result.setsCompleted,
-          durationSeconds: elapsed,
+          durationSeconds: elapsedNow,
           xpEarned: result.xp + (result.questXP || 0),
           xpAbsorbed: accountXpGain(logsBefore, result.xp + (result.questXP || 0)).absorbed,
           xpMultiplier: result.log?.xpMultiplier ?? 1.0,
@@ -356,7 +361,7 @@ export default function WorkoutScreen({ route, navigation }) {
       }
     } catch (e) {
       setRecapData({
-        stats: { totalVolume: 0, setsCompleted: 0, totalSets: 0, durationSeconds: elapsed, xpEarned: 0 },
+        stats: { totalVolume: 0, setsCompleted: 0, totalSets: 0, durationSeconds: elapsedNow, xpEarned: 0 },
         newPRs: [],
         completedQuests: [],
         bonusUnlocked: false,
@@ -366,7 +371,7 @@ export default function WorkoutScreen({ route, navigation }) {
     } finally {
       setIsFinalizing(false);
     }
-  }, [actions, state.notes, state.id, totalXP, logItems, elapsed, addBonusXp]);
+  }, [actions, state.notes, state.id, totalXP, logItems, readElapsed, addBonusXp]);
 
   // ─── TERMINER LA SÉANCE ───────────────────────────────────────────────────
   const handleTerminate = useCallback(async () => {
@@ -376,7 +381,7 @@ export default function WorkoutScreen({ route, navigation }) {
     if (isFinalizing || recapVisible || multiWaiting) return;
 
     // Anti-cheat 5 min : bloque si < 300s et bypass désactivé
-    if (elapsed < 300 && !bypassAnticheat) {
+    if (readElapsed() < 300 && !bypassAnticheat) {
       setShortWarningVisible(true);
       return;
     }
@@ -431,7 +436,7 @@ export default function WorkoutScreen({ route, navigation }) {
     }
 
     executeFinalize();
-  }, [isFinalizing, recapVisible, multiWaiting, elapsed, bypassAnticheat, executeFinalize, lobbyId]);
+  }, [isFinalizing, recapVisible, multiWaiting, readElapsed, bypassAnticheat, executeFinalize, lobbyId]);
 
   useEffect(() => () => { if (lobbyPollRef.current) clearInterval(lobbyPollRef.current); }, []);
 
