@@ -436,3 +436,21 @@ J'ai écrit `docs/exploitation/supervision.md` : périmètre (API, base, PWA), i
 Prévu, non fait : créer les sondes sur la production et recevoir une alerte de test. La date et le délai observé seront notés ici. Les captures du tableau et de l'e-mail seront conservées hors du dépôt public et apportées à part pour la soutenance. Les critères « les sondes tournent sur la production » et « une alerte de test est reçue » ne sont pas remplis.
 
 Preuve : [procédure](../exploitation/supervision.md), [#62](https://github.com/ClemLy/Athly/issues/62).
+
+## 2026-12-17 : droits, XP et récompenses (#61)
+
+J'ai relu les routes qui lisent ou modifient l'XP, les récompenses ou les données d'un compte : séances, enregistrements d'exercices, sauvegarde, profil, cadre, vitrines, coffres, objets, trophées, titres, parrainage, social. Le serveur filtre déjà par compte sur les séances, les enregistrements et la sauvegarde, et il consomme les objets et les clés de façon atomique.
+
+Un contrôle manquait : une forme ou une couleur de cadre réservée à un cosmétique Unique pouvait être équipée sans l'avoir débloqué. J'ai ajouté ce contrôle sur `PUT /api/users/me/frame` (403). Les deux tests de refus ont échoué avant la correction.
+
+`back/tests/droitsXpRecompenses.test.js` ajoute :
+- un test sans jeton et un test avec le jeton d'un compte supprimé pour chaque route protégée, lues dans les routeurs ;
+- les séances et les enregistrements d'exercices d'un autre compte : lecture, suppression, brouillon, finalisation et clôture refusés ;
+- la sauvegarde : deux comptes avec le même identifiant d'entrée restent séparés ;
+- `PUT /api/users/me` : les champs d'XP, de niveau, d'inventaire et de vérification sont refusés ;
+- `/inventory/claim`, l'usage d'un objet et l'ouverture d'un coffre sans le posséder ;
+- la synchronisation des trophées et le cadre.
+
+Résultat de `cd back && npm test` : 34 suites et 768 tests réussis, lint sans erreur. Quelques règles métier restent à trancher avant d'ajouter d'autres contrôles. Je ne les modifie pas dans ce lot.
+
+Preuve : [#61](https://github.com/ClemLy/Athly/issues/61).
