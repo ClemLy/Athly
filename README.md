@@ -198,7 +198,7 @@ eas login
 eas build --platform android --profile production
 ```
 
-Le profil `production` dans `front/eas.json` pointe vers l'API déployée. Pour cibler un autre backend, modifier `API_URL` dans la section `env` de ce profil.
+Le profil `production` dans `front/eas.json` pointe encore vers l'ancienne API. Pour cibler un autre backend, modifier `API_URL` dans la section `env` de ce profil.
 
 ### PWA web
 
@@ -233,6 +233,25 @@ npm test
 
 ---
 
+## Sauvegarde et restauration
+
+La base n'a pas de sauvegarde automatique. Les scripts sont dans `back/scripts/mongo/`, la procédure détaillée dans [docs/exploitation/sauvegarde-mongodb.md](docs/exploitation/sauvegarde-mongodb.md). L'adresse de connexion est demandée au clavier et n'est écrite nulle part.
+
+```bash
+# Sauvegarde : utilisateur de base en lecture seule sur la base visée
+BASE_CIBLE=<base> zsh back/scripts/mongo/sauvegarde-production.sh
+
+# Restauration : la base source est lue dans l'archive
+BASE_CIBLE=<base cible> zsh back/scripts/mongo/restaurer-bascule.sh ~/AthlySauvegardes/<archive>.gz
+
+# Essai des deux scripts, sans base de données
+bash back/scripts/mongo/essai-sauvegarde-restauration.sh
+```
+
+L'archive porte le nom de la base et la date, avec son empreinte SHA-256. La restauration refuse une base cible qui contient déjà des documents, sauf avec `REMPLACER=oui`. Les bases `athly`, `test` et les bases système ne sont pas acceptées dans `BASE_CIBLE`.
+
+---
+
 ## Intégration continue
 
 Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute deux jobs indépendants, filtrés par dossier modifié :
@@ -255,8 +274,8 @@ Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute deux jobs indé
 ### Mettre la PWA en ligne sur Vercel
 
 1. Importer le dépôt dans Vercel et choisir `front` comme **Root Directory**. Le reste (installation, build, dossier `dist`, en-têtes de sécurité, redirections) est déjà décrit dans `front/vercel.json`.
-2. Dans **Settings > Environment Variables**, définir `API_URL` (obligatoire, ex. `https://athly-api.onrender.com/api`), et si besoin `SUPPORT_EMAIL` et les Client IDs Google.
-3. Côté Render, définir `NODE_ENV=production` et `CORS_ORIGINS` avec le domaine Vercel (ex. `https://athly.vercel.app`).
+2. Dans **Settings > Environment Variables**, définir `API_URL` (obligatoire, sous la forme `https://<service-api>.onrender.com/api`), et si besoin `SUPPORT_EMAIL`. La PWA de production est construite depuis `main`.
+3. Côté Render, le service de l'API est construit depuis `main` avec `back` comme dossier racine. Définir `NODE_ENV=production`, `CORS_ORIGINS` avec le domaine Vercel (ex. `https://athly.vercel.app`), `MONGO_URI` (base propre à la production, avec un utilisateur limité à cette base), `JWT_SECRET`, `JWT_EXPIRES_IN`, `NODE_VERSION` et les variables `SMTP_*`.
 4. Si l'API change de domaine, l'ajouter à la directive `connect-src` de la politique de sécurité dans `front/vercel.json`, sinon le navigateur bloquera les appels.
 
 Sur ordinateur, la PWA affiche une page d'installation avec un QR code ; sur téléphone et tablette, l'application elle-même.

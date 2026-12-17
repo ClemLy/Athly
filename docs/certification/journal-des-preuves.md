@@ -247,3 +247,68 @@ Le front n'a plus d'adresse d'API de repli : un build de production sans `API_UR
 Tests : front 272 réussis sur 272 (`cd front && npx jest --runInBand --forceExit`), back 550 sur 550 (`cd back && npm test`), lint du back sans erreur (`npm run lint`).
 
 Prévu, non fait : la restauration sur la base de la nouvelle API, la création des variables d'environnement chez les hébergeurs, la mise en production.
+
+## 2026-12-16 : mise en production (#132, #60, #81)
+
+J'ai réintégré `main` dans `develop` par une fusion de stratégie `ours`, sans changement de contenu (#129), puis fusionné `develop` dans `main` (#130). La CI de `main` est passée sur ce commit (`gh run list --branch main`).
+
+J'ai créé une base de production séparée et un utilisateur de base limité à cette seule base. J'y ai restauré une sauvegarde faite le jour même, avec un contrôle des comptages avant et après.
+
+J'ai créé un nouveau service API chez l'hébergeur et un nouveau projet front, construits tous les deux depuis `main`. L'ancien service et l'ancienne base sont conservés intacts pour le retour arrière.
+
+Sur la production, les 14 routes de test répondent 404 depuis la PWA, sans jeton. Le cas avec un jeton valide n'y est pas testé.
+
+La durée de session est fixée à 7 jours ([décision 0002](../decisions/0002-duree-session-jwt.md)).
+
+Preuve : [#130](https://github.com/ClemLy/Athly/pull/130), [cahier de recettes](../recette/cahier-de-recettes.md), [#132](https://github.com/ClemLy/Athly/issues/132).
+
+## 2026-12-16 : vérification de la production (#132, #60, #135)
+
+Sur la PWA de production, après une séance réelle de plus de 5 minutes, l'XP affichée égale celle du serveur et le niveau est cohérent (XP-05).
+
+Les 14 chemins sous `/api/debug` répondent 404 sans jeton (ROU-01). Avec un jeton valide, `give-chests` répond aussi 404 ; les autres routes n'ont pas été essayées avec un jeton sur la production (ROU-02).
+
+Les e-mails passent par Brevo sur le port 2525 : Render bloque les ports SMTP 25, 465 et 587 sur son offre gratuite depuis septembre 2025. Sur un port différent de 465, le code se connecte en STARTTLS. L'e-mail de réinitialisation de mot de passe a été reçu sur une boîte de test.
+
+Limites connues :
+
+- l'expéditeur Brevo partagé a une réputation faible chez certains fournisseurs (Yahoo). Piste : un domaine propre authentifié (SPF, DKIM, DMARC) ;
+- signalement d'un chrono de séance qui n'avance pas quand l'onglet est en arrière-plan. À la lecture du code, la durée est calculée depuis l'heure de début. Non reproduit, à vérifier (#135).
+
+Preuve : [cahier de recettes](../recette/cahier-de-recettes.md), [#60](https://github.com/ClemLy/Athly/issues/60), [#135](https://github.com/ClemLy/Athly/issues/135).
+
+## 2026-12-16 : sauvegarde et restauration de la base de production (#133)
+
+`sauvegarde-production.sh` accepte `BASE_CIBLE` et nomme l'archive d'après la base. `restaurer-bascule.sh` lit la base source dans l'archive et la renomme vers `BASE_CIBLE`.
+
+J'ai écrit `back/scripts/mongo/essai-sauvegarde-restauration.sh`, sans base de données : 39 vérifications réussies, 0 en échec (`bash back/scripts/mongo/essai-sauvegarde-restauration.sh`). J'ai aussi enchaîné une sauvegarde et une restauration avec `mongodump` et `mongorestore` sur un serveur local et des données fictives : les comptages sont identiques.
+
+Prévu, non fait : la première sauvegarde de la base de production et un essai de restauration avec cette archive.
+
+Preuve : [#133](https://github.com/ClemLy/Athly/issues/133).
+
+## 2026-12-16 : test des routes de test fermées (#60)
+
+J'ai écrit `back/tests/debugRoutesFermees.test.js`. Il lit les routes dans `debug.routes.js`, vérifie qu'il y en a 14, et que chacune répond 404 sans jeton et avec un jeton valide, avec `NODE_ENV=production` puis sur un hébergeur Render sans cette variable. Hors production, chacune demande un jeton, ce qui montre que le 404 vient du verrou.
+
+Résultat : 44 tests réussis sur 44 (`cd back && npx jest tests/debugRoutesFermees.test.js`). Avec le verrou retiré à la main, 28 échouent.
+
+Sur l'API déployée, l'essai avec un jeton valide n'a porté que sur `give-chests` (ROU-02).
+
+Preuve : [#60](https://github.com/ClemLy/Athly/issues/60).
+
+## 2026-12-16 : tests instables du back (#88)
+
+Cause : sur macOS, une partie des requêtes des tests arrivait à un autre programme qui tenait le même port sur `127.0.0.1`. Les tests passent maintenant par un serveur ouvert sur cette adresse. La suite a réussi cinq fois de suite, 595 tests sur 595 (`cd back && npm test`).
+
+Preuve : [rapport](preuves/2026-12-16-tests-instables.md), [#88](https://github.com/ClemLy/Athly/issues/88).
+
+## 2026-12-16 : inscription et XP sur la production (#71, #124)
+
+Inscription avec une adresse neuve sur la PWA de production : le mail de vérification arrive par Brevo et le compte est vérifié (INS-01, INS-04 partiel : le refus d'un mauvais code n'est pas essayé).
+
+Sur deux boîtes Yahoo testées, un mail envoyé n'est pas arrivé sur l'une (l'autre l'a reçu). La cause n'est pas établie et la livraison n'est pas confirmée dans les journaux de l'expéditeur partagé. Piste : un domaine propre authentifié (SPF, DKIM, DMARC).
+
+Séance de plus de 5 minutes sur un compte neuf : l'XP affichée est celle du serveur et elle tient après rechargement (XP-05). La perte d'XP décrite dans #124 ne se reproduit pas sur un compte neuf. La cause sur un compte plus ancien reste non établie.
+
+Preuve : [cahier de recettes](../recette/cahier-de-recettes.md), [#124](https://github.com/ClemLy/Athly/issues/124).
