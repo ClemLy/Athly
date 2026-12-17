@@ -14,10 +14,10 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 
 | Id | Domaine | Cas | Résultat attendu | Observation | Résultat | Date | Preuve |
 |---|---|---|---|---|---|---|---|
-| INS-01 | Inscription | Créer un compte avec un email, un pseudo et un mot de passe valides | le compte est créé, un code est demandé | | | | |
+| INS-01 | Inscription | Créer un compte avec un email, un pseudo et un mot de passe valides | le compte est créé, un code est demandé | Production : inscription avec une adresse neuve, le mail de vérification est reçu avec le code. | OK | 2026-12-16 | |
 | INS-02 | Inscription | Mot de passe de moins de 8 caractères, ou sans chiffre | refus avec un message lisible | | | | |
 | INS-03 | Inscription | Email déjà utilisé | refus sans révéler d'autre information | | | | |
-| INS-04 | Inscription | Valider le compte avec le bon code, puis avec un mauvais code | le bon code ouvre la session, le mauvais est refusé | | | | |
+| INS-04 | Inscription | Valider le compte avec le bon code, puis avec un mauvais code | le bon code ouvre la session, le mauvais est refusé | Production : le bon code vérifie le compte. Le refus d'un mauvais code n'est pas essayé. | Partiel | 2026-12-16 | |
 | CON-01 | Connexion | Connexion avec des identifiants valides | accès à l'accueil | Je me connecte avec un compte existant de la base restaurée et j'arrive sur l'accueil. | OK | 2026-12-15 | |
 | CON-02 | Connexion | Mot de passe erroné | message d'erreur identique à celui d'un email inconnu | | | | |
 | CON-03 | Connexion | Plus de 20 tentatives en 15 minutes | limitation de débit avec un message | | | | |
@@ -37,7 +37,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | XP-02 | XP | Plus de 2 séances avec XP le même jour | la troisième ne donne pas d'XP | Avec trois séances de plus de 5 minutes le même jour, les deux premières donnent de l'XP. La troisième affiche +0 XP et le message « Limite d'XP du jour atteinte. Reviens demain pour en gagner à nouveau. » XP et niveau identiques après rechargement. | OK | 2026-12-15 |  |
 | XP-03 | XP | Se connecter depuis un nouvel appareil | l'historique et l'XP sont restaurés, sans baisse | Après avoir vidé le stockage local du navigateur (équivalent d'un nouvel appareil) et m'être reconnecté, l'historique, le niveau et l'XP sont restaurés à l'identique de ce qui était affiché avant, sans baisse. | OK | 2026-12-15 |  |
 | XP-04 | XP | Supprimer une séance récente | l'XP baisse sans descendre sous l'XP déjà acquise | Supprimer la séance du jour sans XP laisse l'XP inchangée. Supprimer la séance du jour avec 3 XP baisse l'XP d'exactement 3, le niveau reste le même, et cette baisse est enregistrée côté serveur (confirmé par XP-03). Le nombre de séances baisse de 1 à chaque suppression. Le plancher n'est pas en jeu pour ce compte : « sans descendre sous l'XP déjà acquise » reste à démontrer avec `plancher-xp.js` sur une copie. | Partiel | 2026-12-15 |  |
-| XP-05 | XP | Comparer l'XP affichée à celle du serveur après la correction de #114 | l'XP affichée égale l'XP renvoyée par GET /api/users/me | Production (2026-12-16) : après une séance réelle de plus de 5 minutes sur la PWA, l'XP affichée égale celle du serveur et le niveau est cohérent. Répétition (2026-12-15) : L'XP affichée égale celle de GET /api/users/me. | OK | 2026-12-16 | #114 |
+| XP-05 | XP | Comparer l'XP affichée à celle du serveur après la correction de #114 | l'XP affichée égale l'XP renvoyée par GET /api/users/me | Production (2026-12-16) : après une séance réelle de plus de 5 minutes sur la PWA, l'XP affichée égale celle du serveur et le niveau est cohérent. Répétition (2026-12-15) : L'XP affichée égale celle de GET /api/users/me. Production, compte neuf (2026-12-16) : après une séance de plus de 5 minutes, l'XP affichée est celle du serveur et elle tient après rechargement. | OK | 2026-12-16 | #114 |
 | GRA-01 | Graphiques | Afficher la progression d'un exercice | la courbe correspond aux séances saisies | | | | |
 | GRA-02 | Graphiques | Compte sans séance | état vide lisible, sans erreur | | | | |
 | AMI-01 | Amis | Envoyer, accepter et refuser une demande | l'état de la relation est cohérent des deux côtés | Non joué : les amis actuels viennent de l'outil de debug, le parcours réel demande un second compte de test. | non joué |  |  |
@@ -82,3 +82,4 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | 2026-12-15 | répétition, pointe de develop 31c9a89, base restaurée de la sauvegarde du 2026-12-15 | 2 dont 2 partiels (CLA-01, CLA-02) | 0 | 0 | 0 | |
 | 2026-12-15 | répétition, pointe de develop 230c8ac, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (AFF-01) | 3 | 0 | 0 | |
 | 2026-12-16 | production, branche main | 3 rejoués (XP-05, ROU-01, ROU-02 avec jeton sur une seule route) | 3 | 0 | 0 | |
+| 2026-12-16 | production, branche main | 3 dont 1 partiel (INS-04) | 2 | 0 | 0 | |

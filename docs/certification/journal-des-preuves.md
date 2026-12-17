@@ -302,3 +302,13 @@ Preuve : [#60](https://github.com/ClemLy/Athly/issues/60).
 Cause : sur macOS, une partie des requêtes des tests arrivait à un autre programme qui tenait le même port sur `127.0.0.1`. Les tests passent maintenant par un serveur ouvert sur cette adresse. La suite a réussi cinq fois de suite, 595 tests sur 595 (`cd back && npm test`).
 
 Preuve : [rapport](preuves/2026-12-16-tests-instables.md), [#88](https://github.com/ClemLy/Athly/issues/88).
+
+## 2026-12-16 : inscription et XP sur la production (#71, #124)
+
+Inscription avec une adresse neuve sur la PWA de production : le mail de vérification arrive par Brevo et le compte est vérifié (INS-01, INS-04 partiel : le refus d'un mauvais code n'est pas essayé).
+
+Sur deux boîtes Yahoo testées, un mail envoyé n'est pas arrivé sur l'une (l'autre l'a reçu). La cause n'est pas établie et la livraison n'est pas confirmée dans les journaux de l'expéditeur partagé. Piste : un domaine propre authentifié (SPF, DKIM, DMARC).
+
+Séance de plus de 5 minutes sur un compte neuf : l'XP affichée est celle du serveur et elle tient après rechargement (XP-05). La perte d'XP décrite dans #124 ne se reproduit pas sur un compte neuf. La cause sur un compte plus ancien reste non établie.
+
+Preuve : [cahier de recettes](../recette/cahier-de-recettes.md), [#124](https://github.com/ClemLy/Athly/issues/124).
