@@ -524,3 +524,15 @@ Fiches reçues dans l'outil depuis le front et depuis le back (script `erreur-te
 Prévu, non fait : l'essai sur la production, en janvier. Les critères de #63 ne sont pas remplis.
 
 Preuve : [#63](https://github.com/ClemLy/Athly/issues/63).
+
+## 2026-12-18 : sonde de la PWA (#62)
+
+L'outil de sondes est UptimeRobot (offre gratuite). La sonde de la PWA est en place depuis le 2026-12-18, toutes les 5 minutes, avec une alerte par e-mail. L'outil alerte à la première défaillance confirmée par une revérification interne : j'ai corrigé [supervision.md](../exploitation/supervision.md), qui parlait de deux échecs de suite.
+
+Essai d'alerte réalisé le même jour : une sonde sur une adresse inexistante a déclenché l'alerte en moins de 2 minutes, puis je l'ai supprimée. Les captures de la liste des sondes et des e-mails sont conservées hors du dépôt.
+
+Prévu, non fait : les sondes de l'API (`/health` et `/health/ready`, toutes les 30 minutes), en janvier avec la release. Les critères de #62 ne sont pas remplis.
+
+J'ai aussi remplacé, dans le README et dans `back/.env.example`, l'exemple d'adresse CORS par un exemple neutre.
+
+Preuve : [#62](https://github.com/ClemLy/Athly/issues/62).
