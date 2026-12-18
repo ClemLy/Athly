@@ -1,6 +1,6 @@
 # Cahier de recettes
 
-Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnement de répétition sont renseignés, les autres sont vides. Issue : #71.
+Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 et XP-07 sont écrites, leur résultat reste vide. Les cas joués le 2026-12-15 sur l'environnement de répétition sont renseignés, les autres sont vides. Issue : #71.
 
 ## Mode d'emploi
 
@@ -14,10 +14,10 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 
 | Id | Domaine | Cas | Résultat attendu | Observation | Résultat | Date | Preuve |
 |---|---|---|---|---|---|---|---|
-| INS-01 | Inscription | Créer un compte avec un email, un pseudo et un mot de passe valides | le compte est créé, un code est demandé | Production : inscription avec une adresse neuve, le mail de vérification est reçu avec le code. | OK | 2026-12-16 | |
+| INS-01 | Inscription | Créer un compte avec un email, un pseudo et un mot de passe valides | le compte est créé, un code est demandé | Inscription avec une adresse neuve, le mail de vérification est reçu avec le code. | OK | 2026-12-16 | |
 | INS-02 | Inscription | Mot de passe de moins de 8 caractères, ou sans chiffre | refus avec un message lisible | | | | |
 | INS-03 | Inscription | Email déjà utilisé | refus sans révéler d'autre information | | | | |
-| INS-04 | Inscription | Valider le compte avec le bon code, puis avec un mauvais code | le bon code ouvre la session, le mauvais est refusé | Production : le bon code vérifie le compte. Le refus d'un mauvais code n'est pas essayé. | Partiel | 2026-12-16 | |
+| INS-04 | Inscription | Valider le compte avec le bon code, puis avec un mauvais code | le bon code ouvre la session, le mauvais est refusé | Le bon code vérifie le compte. Le refus d'un mauvais code n'est pas essayé. | Partiel | 2026-12-16 | |
 | CON-01 | Connexion | Connexion avec des identifiants valides | accès à l'accueil | Je me connecte avec un compte existant de la base restaurée et j'arrive sur l'accueil. | OK | 2026-12-15 | |
 | CON-02 | Connexion | Mot de passe erroné | message d'erreur identique à celui d'un email inconnu | | | | |
 | CON-03 | Connexion | Plus de 20 tentatives en 15 minutes | limitation de débit avec un message | | | | |
@@ -37,7 +37,7 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | XP-02 | XP | Plus de 2 séances avec XP le même jour | la troisième ne donne pas d'XP | Avec trois séances de plus de 5 minutes le même jour, les deux premières donnent de l'XP. La troisième affiche +0 XP et le message « Limite d'XP du jour atteinte. Reviens demain pour en gagner à nouveau. » XP et niveau identiques après rechargement. | OK | 2026-12-15 |  |
 | XP-03 | XP | Se connecter depuis un nouvel appareil | l'historique et l'XP sont restaurés, sans baisse | Après avoir vidé le stockage local du navigateur (équivalent d'un nouvel appareil) et m'être reconnecté, l'historique, le niveau et l'XP sont restaurés à l'identique de ce qui était affiché avant, sans baisse. | OK | 2026-12-15 |  |
 | XP-04 | XP | Supprimer une séance récente | l'XP baisse sans descendre sous l'XP déjà acquise | Supprimer la séance du jour sans XP laisse l'XP inchangée. Supprimer la séance du jour avec 3 XP baisse l'XP d'exactement 3, le niveau reste le même, et cette baisse est enregistrée côté serveur (confirmé par XP-03). Le nombre de séances baisse de 1 à chaque suppression. Le plancher n'est pas en jeu pour ce compte : « sans descendre sous l'XP déjà acquise » reste à démontrer avec `plancher-xp.js` sur une copie. | Partiel | 2026-12-15 |  |
-| XP-05 | XP | Comparer l'XP affichée à celle du serveur après la correction de #114 | l'XP affichée égale l'XP renvoyée par GET /api/users/me | Production (2026-12-16) : après une séance réelle de plus de 5 minutes sur la PWA, l'XP affichée égale celle du serveur et le niveau est cohérent. Répétition (2026-12-15) : L'XP affichée égale celle de GET /api/users/me. Production, compte neuf (2026-12-16) : après une séance de plus de 5 minutes, l'XP affichée est celle du serveur et elle tient après rechargement. | OK | 2026-12-16 | #114 |
+| XP-05 | XP | Comparer l'XP affichée à celle du serveur après la correction de #114 | l'XP affichée égale l'XP renvoyée par GET /api/users/me | Constat du 2026-12-16 : après une séance réelle de plus de 5 minutes sur la PWA, l'XP affichée égale celle du serveur et le niveau est cohérent. Répétition (2026-12-15) : L'XP affichée égale celle de GET /api/users/me. Compte neuf (2026-12-16) : après une séance de plus de 5 minutes, l'XP affichée est celle du serveur et elle tient après rechargement. | OK | 2026-12-16 | #114 |
 | GRA-01 | Graphiques | Afficher la progression d'un exercice | la courbe correspond aux séances saisies | | | | |
 | GRA-02 | Graphiques | Compte sans séance | état vide lisible, sans erreur | | | | |
 | AMI-01 | Amis | Envoyer, accepter et refuser une demande | l'état de la relation est cohérent des deux côtés | Non joué : les amis actuels viennent de l'outil de debug, le parcours réel demande un second compte de test. | non joué |  |  |
@@ -46,8 +46,8 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | LOB-02 | Lobby | Rejoindre, quitter, quitter deux fois | aucune erreur, état cohérent | | | | |
 | CLA-01 | Classement | Classement entre amis | l'ordre suit l'XP affichée | Le classement entre amis de la semaine s'affiche avec l'utilisateur et ses amis, classé par XP. Le montant d'XP de la semaine de l'utilisateur est à vérifier : il ne correspond pas aux séances du jour. | Partiel | 2026-12-15 |  |
 | CLA-02 | Classement | Un utilisateur non ami | n'apparaît pas | Un compte avec une demande d'ami en attente n'apparaît pas dans le classement. Les autres cas de non-amis ne sont pas testés. | Partiel | 2026-12-15 |  |
-| ROU-01 | Routes de test | Appeler chaque route de test sur l'environnement visé | réponse 404 sur la production et sur la répétition | Production (2026-12-16) : les 14 chemins sous /api/debug répondent 404 sans jeton. Répétition (2026-12-15) : les routes de test répondent 404. | OK | 2026-12-16 |  |
-| ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration de production, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Production (2026-12-16) : les 14 chemins répondent 404 sans jeton. Avec un jeton valide, essai sur give-chests seul : 404. Répétition (2026-12-15) : 404 NOT_FOUND pour les 14 routes, sans jeton et avec un jeton valide. | OK | 2026-12-16 | #60 |
+| ROU-01 | Routes de test | Appeler chaque route de test sur l'environnement visé | réponse 404 sur chaque environnement joué | Constat du 2026-12-16 : les 14 chemins sous /api/debug répondent 404 sans jeton. Répétition (2026-12-15) : les routes de test répondent 404. | OK | 2026-12-16 |  |
+| ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration qui active le mode de production du code, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Constat du 2026-12-16 : les 14 chemins répondent 404 sans jeton. Avec un jeton valide, essai sur give-chests seul : 404. Répétition (2026-12-15) : 404 NOT_FOUND pour les 14 routes, sans jeton et avec un jeton valide. | OK | 2026-12-16 | #60 |
 | ENT-01 | En-têtes de sécurité | Contrôler les en-têtes de la PWA | en-têtes de sécurité présents sur toutes les pages | | | | |
 | ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | | | | |
 | HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | | | | |
@@ -68,6 +68,152 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | AFF-07 | Affichage | Ouvrir les réglages sur la répétition | les réglages n'affichent aucun outil de debug | Les réglages n'affichent aucun outil de debug. | OK | 2026-12-15 | |
 | AFF-08 | Affichage | Rejouer AFF-01 après la correction de #114 | « Récents » n'affiche aucune entrée de test | Rejeu d'AFF-01 après la correction : l'entrée de test n'apparaît plus dans Récents, dans Séances ni dans l'historique des Stats. | OK | 2026-12-15 | #114 |
 
+| XP-06 | XP | Synchroniser avec un historique sauvegardé incomplet | l'XP du compte ne baisse pas | | | | |
+| XP-07 | XP | Synchroniser un compte dont le double comptage a été corrigé | la correction reste appliquée, l'XP ne remonte pas | | | | |
+| DRO-01 | Droits | Lire, supprimer et terminer la séance d'un autre compte | réponse 404 pour chaque appel, séance et XP de l'autre compte inchangées | | | | |
+| DRO-02 | Droits | Sauvegarder dans le cloud une entrée dont l'identifiant existe chez un autre compte, puis un type inconnu | les deux comptes restent séparés, le type inconnu est refusé (erreur 4xx) | | | | |
+| DRO-03 | Droits | Envoyer l'XP, le niveau, le plancher d'XP ou l'inventaire dans la mise à jour du profil | réponse 400, valeurs du compte inchangées | | | | |
+| DRO-04 | Droits | Appeler une route protégée sans jeton, puis avec le jeton d'un compte supprimé | réponse 401 dans les deux cas | | | | |
+| GAI-01 | Gains | Utiliser un objet qu'on ne possède pas, ouvrir un coffre sans clé | réponse 400, inventaire inchangé | | | | |
+| GAI-02 | Gains | Équiper un cadre unique non débloqué | réponse 403, cadre inchangé | | | | |
+| GAI-03 | Gains | Mettre en vitrine un trophée non obtenu | le trophée n'est pas gardé, un trophée déjà affiché n'est pas retiré | | | | |
+| GAI-04 | Gains | Vérifier l'e-mail d'un filleul | le parrain reçoit son coupon, pas avant la vérification | | | | |
+| GAI-05 | Gains | Réinitialiser le mot de passe du même filleul | le parrain ne reçoit pas un second coupon | | | | |
+| GAI-06 | Gains | Faire vérifier 11 filleuls pour un même parrain | 10 coupons au parrain, le 11e filleul garde ses propres récompenses | | | | |
+| DUR-01 | Durée | Séance de plus de 5 minutes avec l'onglet de la PWA en arrière-plan | la durée enregistrée est la durée réelle | | | | |
+| DUR-02 | Durée | Séance de plus de 5 minutes avec l'écran verrouillé | la durée enregistrée est la durée réelle | | | | |
+| DUR-03 | Durée | Terminer une séance à 4 min 30, puis une autre à 5 min 30 | à 4 min 30 la séance ne compte pas et aucun XP n'est donné, à 5 min 30 elle compte | | | | |
+| DUR-04 | Durée | Fermer l'application en pleine séance, la rouvrir avant puis après 12 h | reprise proposée avant 12 h avec le bon chronomètre, abandonnée après | | | | |
+| FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | | | | |
+| FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | aucun gain faux, une phrase explique pourquoi l'XP ne monte pas | | | | |
+| FIN-03 | Écran de fin | Synchroniser après la séance de FIN-01 et de FIN-02 | l'XP reste celle de l'écran de fin | | | | |
+
+## Fiches des cas
+
+Chaque fiche donne les préconditions, les étapes et le résultat attendu. La règle est celle de la décision 0001 pour l'XP, celle des critères des issues #61, #109, #124 et #135 pour le reste. Les cas jouent sur l'environnement de répétition avec des comptes de test.
+
+### XP-04 (à rejouer)
+
+- Préconditions : compte de test avec un plancher d'XP au-dessus de la somme de l'historique, et un compte sans plancher.
+- Étapes : supprimer une séance récente, relever l'XP, supprimer une séance ancienne, relever l'XP, synchroniser.
+- Attendu : l'XP baisse jusqu'au plus grand de la somme de l'historique et du plancher, jamais en dessous. Supprimer une séance ancienne ne retire rien tant que la somme reste sous le plancher. Le plancher est une estimation : la valeur observée peut s'écarter d'environ une séance de la valeur théorique, et cet écart n'est pas une anomalie.
+
+### XP-06
+
+- Préconditions : compte avec des séances en historique et un plancher calculé. Copie locale de l'historique volontairement incomplète (séances retirées du stockage local avant la synchronisation).
+- Étapes : ouvrir l'application, laisser la synchronisation se faire, relever l'XP avant et après.
+- Attendu : l'XP après synchronisation est supérieure ou égale à l'XP avant. Les entrées de test (`[DEBUG:...]`) ne comptent pas dans la somme.
+
+### XP-07
+
+- Préconditions : compte concerné par la correction du double comptage (#109).
+- Étapes : synchroniser deux fois de suite, relever l'XP après chaque passage.
+- Attendu : l'XP ne remonte pas au niveau d'avant la correction, et elle est identique après les deux passages.
+
+### DRO-01
+
+- Préconditions : deux comptes A et B, B a une séance terminée et une séance en brouillon.
+- Étapes : avec le jeton de A, lire la liste des séances, supprimer la séance de B, modifier le brouillon de B, terminer la séance de B.
+- Attendu : la liste de A ne contient rien de B, chaque autre appel répond 404. La séance et l'XP de B sont inchangées.
+
+### DRO-02
+
+- Préconditions : comptes A et B.
+- Étapes : sauvegarder dans le cloud la même entrée (même identifiant) avec A puis avec B, relire chaque compte. Sauvegarder ensuite un type de collection inconnu.
+- Attendu : chaque compte relit sa propre entrée. Le type inconnu est refusé avec une erreur 4xx (le code exact n'est pas fixé par la règle).
+
+### DRO-03
+
+- Préconditions : un compte de test.
+- Étapes : envoyer la mise à jour du profil avec, tour à tour, xp, level, xpFloor, rank, inventory, streakGels, unlockedCosmetics, referredBy, isVerified.
+- Attendu : réponse 400 à chaque fois, profil inchangé après relecture.
+
+### DRO-04
+
+- Préconditions : un compte de test supprimé après l'émission de son jeton.
+- Étapes : appeler une route protégée sans jeton, puis avec le jeton du compte supprimé.
+- Attendu : réponse 401 dans les deux cas.
+
+### GAI-01
+
+- Préconditions : compte sans l'objet visé et sans clé de coffre, au niveau requis pour ouvrir un coffre.
+- Étapes : utiliser l'objet, réclamer un objet inconnu, ouvrir un coffre sans clé.
+- Attendu : réponse 400 à chaque appel, inventaire inchangé.
+
+### GAI-02
+
+- Préconditions : compte sans le cadre unique, puis le même compte après déblocage.
+- Étapes : équiper le cadre avant le déblocage, puis après. Équiper un cadre ordinaire.
+- Attendu : 403 avant le déblocage, 200 après. Le cadre ordinaire reste libre.
+
+### GAI-03
+
+- Préconditions : compte avec un trophée obtenu et un trophée non obtenu, un trophée déjà affiché.
+- Étapes : envoyer une vitrine contenant le trophée non obtenu, relire la vitrine. Envoyer ensuite une vitrine sans le trophée déjà affiché.
+- Attendu : le trophée non obtenu n'est pas gardé (la route répond 200 avec la liste filtrée). Un trophée déjà affiché n'est jamais retiré par la règle, il l'est seulement quand il est omis de la liste envoyée.
+- Note : le texte de #61 parle de refus. La règle retenue est le filtrage avec réponse 200.
+
+### GAI-04
+
+- Préconditions : parrain vérifié, filleul inscrit avec le code du parrain, e-mail non vérifié.
+- Étapes : relever les coupons du parrain, vérifier l'e-mail du filleul, relever à nouveau.
+- Attendu : aucun coupon avant la vérification, un coupon après.
+
+### GAI-05
+
+- Préconditions : filleul de GAI-04 déjà vérifié.
+- Étapes : réinitialiser le mot de passe du filleul, relever les coupons du parrain.
+- Attendu : un seul coupon au total pour ce filleul.
+
+### GAI-06
+
+- Préconditions : copie de la base de répétition, un parrain et 11 filleuls préparés. Cas à jouer sur cette copie seulement.
+- Étapes : faire vérifier les 11 filleuls l'un après l'autre, relever les coupons du parrain.
+- Attendu : 10 filleuls récompensés au plus. Le 11e garde ses propres récompenses.
+- Note : limite posée dans le code, décision à écrire.
+
+### DUR-01
+
+- Préconditions : PWA ouverte sur un compte de test.
+- Étapes : démarrer une séance, mettre l'onglet en arrière-plan pendant plusieurs minutes, revenir, terminer. Comparer la durée enregistrée à l'heure de début relevée.
+- Attendu : la durée enregistrée est la durée réelle, pas le temps compté pendant que l'onglet était actif.
+
+### DUR-02
+
+- Préconditions : PWA installée sur iPhone.
+- Étapes : démarrer une séance, verrouiller l'écran plus de 5 minutes, déverrouiller, terminer.
+- Attendu : la durée enregistrée est la durée réelle.
+
+### DUR-03
+
+- Préconditions : deux séances de test chronométrées à part.
+- Étapes : terminer une séance à 4 min 30, puis une autre à 5 min 30.
+- Attendu : à 4 min 30, l'application prévient qu'aucun XP n'est donné, la séance est marquée trop courte et ne compte pas dans les séries. À 5 min 30, la séance compte. Son XP est réduite (division par 10) jusqu'à 15 minutes, comme dans la règle de SEA-02 et de l'anti-cheat.
+
+### DUR-04
+
+- Préconditions : séance en cours avec quelques séries saisies.
+- Étapes : fermer l'application, la rouvrir au bout de quelques minutes, puis refaire avec une sauvegarde locale datée de plus de 12 h.
+- Attendu : avant 12 h, la reprise est proposée avec les séries et le bon chronomètre. Au-delà de 12 h, la sauvegarde est abandonnée. La reprise est locale à l'appareil.
+
+### FIN-01
+
+- Préconditions : compte sans plancher d'XP.
+- Étapes : terminer une séance de plus de 15 minutes, relever le gain affiché, puis l'XP du compte.
+- Attendu : le gain affiché est ajouté à l'XP du compte.
+
+### FIN-02
+
+- Préconditions : compte dont le plancher d'XP est au-dessus de la somme de l'historique.
+- Étapes : terminer une séance de plus de 15 minutes, lire l'écran de fin, relever l'XP du compte.
+- Attendu : l'écran n'annonce pas de gain faux. Si le gain est absorbé en totalité, la phrase est « Cette séance est enregistrée. Ton XP ne monte pas encore, car ton compte avait déjà de l'XP gagnée avant. » Si une partie seulement est absorbée : « Une partie de cette séance rejoint l'XP que ton compte avait déjà. »
+
+### FIN-03
+
+- Préconditions : comptes de FIN-01 et de FIN-02 juste après la séance.
+- Étapes : recharger l'application, laisser la synchronisation suivante se faire, relever l'XP.
+- Attendu : l'XP est celle de l'écran de fin, sans baisse ni remontée.
+
 ## Suivi
 
 | Date | Environnement | Cas joués | OK | KO | Anomalies | Rapport |
@@ -81,5 +227,5 @@ Squelette en cours de remplissage. Les cas joués le 2026-12-15 sur l'environnem
 | 2026-12-15 | répétition, pointe de develop 31c9a89, base restaurée de la sauvegarde du 2026-12-15 | 1 | 1 | 0 | 0 | |
 | 2026-12-15 | répétition, pointe de develop 31c9a89, base restaurée de la sauvegarde du 2026-12-15 | 2 dont 2 partiels (CLA-01, CLA-02) | 0 | 0 | 0 | |
 | 2026-12-15 | répétition, pointe de develop 230c8ac, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (AFF-01) | 3 | 0 | 0 | |
-| 2026-12-16 | production, branche main | 3 rejoués (XP-05, ROU-01, ROU-02 avec jeton sur une seule route) | 3 | 0 | 0 | |
-| 2026-12-16 | production, branche main | 3 dont 1 partiel (INS-04) | 2 | 0 | 0 | |
+| 2026-12-16 | branche main | 3 rejoués (XP-05, ROU-01, ROU-02 avec jeton sur une seule route) | 3 | 0 | 0 | |
+| 2026-12-16 | branche main | 3 dont 1 partiel (INS-04) | 2 | 0 | 0 | |

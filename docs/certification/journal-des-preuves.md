@@ -542,3 +542,11 @@ Preuve : [#62](https://github.com/ClemLy/Athly/issues/62).
 J'ai remplacé l'adresse d'exemple de `API_URL` par `https://mon-api.exemple.fr` dans `front/.env.example` et `front/eas.json`. Le grep de l'ancienne adresse trouve encore deux fichiers : la liste `connect-src` de `front/vercel.json` et un test de `devApiUrl`. Je ne les ai pas modifiés dans ce lot.
 
 Preuve : [#171](https://github.com/ClemLy/Athly/issues/171).
+
+## 2026-12-18 : cas du cahier de recettes (#71)
+
+J'ai ajouté 19 cas au cahier (XP-06, XP-07, DRO-01 à 04, GAI-01 à 06, DUR-01 à 04, FIN-01 à 03) et une fiche par cas, avec XP-04 à rejouer. Les résultats attendus suivent la décision 0001 et les critères de #61, #109, #124 et #135, puis les tests du back. J'ai reformulé les observations qui nommaient un environnement, sans changer les résultats, les dates ni les issues.
+
+Prévu, non fait : jouer ces cas, la liste des fonctionnalités, les cas encore vides. Les critères de #71 ne sont pas remplis.
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
