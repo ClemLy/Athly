@@ -516,3 +516,11 @@ Preuve : [#63](https://github.com/ClemLy/Athly/issues/63).
 ## 2026-12-18 : correction de la doc de remontée des erreurs (#63)
 
 J'ai corrigé [remontee-erreurs.md](../exploitation/remontee-erreurs.md) : l'adresse IP dépend d'un réglage de l'organisation Sentry et la ville peut rester visible, le script de test se lance depuis la racine du dépôt, et la doc décrit comment obtenir le jeton pour appeler la route de test. Aucun code modifié.
+
+## 2026-12-18 : remontée des erreurs, essai sur la recette (#63)
+
+Fiches reçues dans l'outil depuis le front et depuis le back (script `erreur-test.js` avec `SENTRY_ENVIRONMENT=staging`). Aucune adresse e-mail, aucun utilisateur, aucune IP stockée. Seule la ville reste affichée, comme prévu dans la doc. Les réglages de l'organisation (IP non stockée, nettoyeurs) sont activés. La route de test du back reste fermée sur la recette : le chemin du gestionnaire d'erreurs est couvert par les tests unitaires. Captures conservées hors du dépôt.
+
+Prévu, non fait : l'essai sur la production, en janvier. Les critères de #63 ne sont pas remplis.
+
+Preuve : [#63](https://github.com/ClemLy/Athly/issues/63).
