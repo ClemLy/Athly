@@ -34,7 +34,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
-    "react-native-chart-kit": "^6.12.2",
+    "react-native-chart-kit": "^7.0.4",
     "react-native-dotenv": "^3.4.11",
     "react-native-gesture-handler": "~2.32.0",
     "react-native-safe-area-context": "~5.7.0",
