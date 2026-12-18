@@ -505,10 +505,14 @@ Preuve : [#92](https://github.com/ClemLy/Athly/issues/92).
 
 J'ai retenu Sentry (offre gratuite) et ajouté `@sentry/node` au back et `@sentry/react` au front. Le choix et la comparaison sont dans [remontee-erreurs.md](../exploitation/remontee-erreurs.md).
 
-Fait : l'outil ne s'initialise que si `SENTRY_DSN` est définie, sans valeur par défaut. Le back remonte les erreurs inattendues du gestionnaire d'erreurs, les exceptions non attrapées et les promesses rejetées, mais pas les erreurs 4xx attendues. Le front, sur le web, remonte les erreurs non gérées et les erreurs de rendu. Le rapport est reconstruit à partir d'une liste de champs autorisés : utilisateur, adresse IP, en-têtes, cookies, corps de requête, e-mails et jetons sont retirés. Une route de test (404 en production), un script et une ligne du mode développeur du front déclenchent une erreur de test. Le modèle d'issue « Anomalie » reçoit un champ pour le lien vers la fiche d'erreur.
+Fait : l'outil ne s'initialise que si `SENTRY_DSN` est définie, sans valeur par défaut. Le back remonte les erreurs inattendues du gestionnaire d'erreurs, les exceptions non attrapées et les promesses rejetées, mais pas les erreurs 4xx attendues. Le front, sur le web, remonte les erreurs non gérées et les erreurs de rendu. Le rapport est reconstruit à partir d'une liste de champs autorisés : utilisateur, en-têtes, cookies, corps de requête, e-mails et jetons sont retirés. L'adresse IP est déduite par Sentry côté serveur : elle dépend d'un réglage de l'organisation, décrit dans la doc. Une route de test (404 en production), un script et une ligne du mode développeur du front déclenchent une erreur de test. Le modèle d'issue « Anomalie » reçoit un champ pour le lien vers la fiche d'erreur.
 
 Mesuré : `cd back && npm run lint && npm test` (37 suites, 808 tests réussis), `cd front && npm test` (26 suites, 294 tests réussis), `npm run build:web` terminé, `npm audit --omit=dev --audit-level=high` sans alerte bloquante dans les deux dossiers.
 
 Prévu, non fait : créer le compte et les projets de l'outil, définir les variables, déclencher une erreur de test depuis le back et depuis le front, et relire les fiches reçues. Aucun envoi réel n'a eu lieu. Les critères de #63 ne sont pas remplis.
 
 Preuve : [#63](https://github.com/ClemLy/Athly/issues/63).
+
+## 2026-12-18 : correction de la doc de remontée des erreurs (#63)
+
+J'ai corrigé [remontee-erreurs.md](../exploitation/remontee-erreurs.md) : l'adresse IP dépend d'un réglage de l'organisation Sentry et la ville peut rester visible, le script de test se lance depuis la racine du dépôt, et la doc décrit comment obtenir le jeton pour appeler la route de test. Aucun code modifié.
