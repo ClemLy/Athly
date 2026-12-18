@@ -536,3 +536,9 @@ Prévu, non fait : les sondes de l'API (`/health` et `/health/ready`, toutes les
 J'ai aussi remplacé, dans le README et dans `back/.env.example`, l'exemple d'adresse CORS par un exemple neutre.
 
 Preuve : [#62](https://github.com/ClemLy/Athly/issues/62).
+
+## 2026-12-18 : URL d'exemple de l'API (#171)
+
+J'ai remplacé l'adresse d'exemple de `API_URL` par `https://mon-api.exemple.fr` dans `front/.env.example` et `front/eas.json`. Le grep de l'ancienne adresse trouve encore deux fichiers : la liste `connect-src` de `front/vercel.json` et un test de `devApiUrl`. Je ne les ai pas modifiés dans ce lot.
+
+Preuve : [#171](https://github.com/ClemLy/Athly/issues/171).
