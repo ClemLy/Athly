@@ -497,6 +497,18 @@ Node 20 n'est plus maintenu. J'ai fixé Node 24 dans la CI (`ci.yml`, les deux j
 
 Vérifié en local avec Node 24.15.0 : `cd back && npm run lint && npm test` (36 suites, 788 tests réussis), `cd front && npm test` (25 suites, 289 tests réussis), `npm run build:web` terminé, `npm audit --omit=dev --audit-level=high` sans alerte bloquante dans les deux dossiers.
 
-Prévu, non fait : aligner la version de Node des hébergeurs sur 24, puis relever l'exécution de la CI sans l'avertissement de dépréciation. Les actions de la CI visant Node 24 (#95, #96, #97) ne sont pas fusionnées. Les critères de #92 ne sont pas remplis.
+Prévu, non fait : relever une exécution de la CI de `develop` sans l'avertissement de dépréciation, après la fusion de #95, #96 et #97. Les critères de #92 ne sont pas remplis.
 
 Preuve : [#92](https://github.com/ClemLy/Athly/issues/92).
+
+## 2026-12-18 : remontée des erreurs applicatives (#63)
+
+J'ai retenu Sentry (offre gratuite) et ajouté `@sentry/node` au back et `@sentry/react` au front. Le choix et la comparaison sont dans [remontee-erreurs.md](../exploitation/remontee-erreurs.md).
+
+Fait : l'outil ne s'initialise que si `SENTRY_DSN` est définie, sans valeur par défaut. Le back remonte les erreurs inattendues du gestionnaire d'erreurs, les exceptions non attrapées et les promesses rejetées, mais pas les erreurs 4xx attendues. Le front, sur le web, remonte les erreurs non gérées et les erreurs de rendu. Le rapport est reconstruit à partir d'une liste de champs autorisés : utilisateur, adresse IP, en-têtes, cookies, corps de requête, e-mails et jetons sont retirés. Une route de test (404 en production), un script et une ligne du mode développeur du front déclenchent une erreur de test. Le modèle d'issue « Anomalie » reçoit un champ pour le lien vers la fiche d'erreur.
+
+Mesuré : `cd back && npm run lint && npm test` (37 suites, 808 tests réussis), `cd front && npm test` (26 suites, 294 tests réussis), `npm run build:web` terminé, `npm audit --omit=dev --audit-level=high` sans alerte bloquante dans les deux dossiers.
+
+Prévu, non fait : créer le compte et les projets de l'outil, définir les variables, déclencher une erreur de test depuis le back et depuis le front, et relire les fiches reçues. Aucun envoi réel n'a eu lieu. Les critères de #63 ne sont pas remplis.
+
+Preuve : [#63](https://github.com/ClemLy/Athly/issues/63).

@@ -12,6 +12,9 @@ router.use(auth);
 
 router.post('/sync-level',            debug.syncLevel);
 
+// Lève une erreur inattendue pour vérifier la remontée des erreurs (#63).
+router.post('/error-test', (req, res, next) => next(new Error('Erreur de test (#63)')));
+
 // ── God Mode : sandbox de test (voir controllers/debug.controller.js) ────────
 router.post('/godmode/give-chests',             debug.giveChests);
 router.post('/godmode/give-all-items',          debug.giveAllItems);

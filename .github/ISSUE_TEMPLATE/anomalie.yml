@@ -47,6 +47,11 @@ body:
         - mineure
     validations:
       required: true
+  - type: input
+    id: fiche
+    attributes:
+      label: Fiche d'erreur
+      description: Lien vers la fiche dans l'outil de remontée des erreurs, si elle existe. Ne pas copier son contenu.
   - type: textarea
     id: captures
     attributes:
