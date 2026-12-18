@@ -1,4 +1,5 @@
 const config = require("../config/env");
+const errorReporting = require("../utils/errorReporting");
 
 /**
  * MIDDLEWARE GLOBAL DE GESTION D'ERREURS
@@ -73,6 +74,8 @@ const errorMiddleware = (err, req, res, _next) => {
   if (isServerError) {
     // Le détail complet ne part QUE dans les logs serveur.
     console.error(`[ERROR] ${req.method} ${req.originalUrl || req.url} : ${err.stack || err.message}`);
+    // Seules les erreurs inattendues sont remontées : validation, 401, 403, 404 et 429 ne le sont pas.
+    errorReporting.reportServerError(err, req, statusCode);
   }
 
   // Détails techniques uniquement en développement local : jamais sur un

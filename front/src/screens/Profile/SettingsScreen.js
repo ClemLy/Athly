@@ -46,6 +46,7 @@ import {
 } from '../../services';
 import { getErrorMessage } from '../../utils/errorMessages';
 import { DEV_TOOLS_ENABLED } from '../../constants/devTools';
+import { triggerTestError } from '../../services/errorReporting';
 import { FEATURES } from '../../constants/features';
 import { expo as expoConfig } from '../../../app.json';
 import { clearAccountScope } from '../../services/accountScope.service';
@@ -505,6 +506,13 @@ export default function SettingsScreen({ navigation }) {
     }
   }, [targetChests, showFeedback, refetchUser, feedbackWithUnlocks]);
 
+  // Lève une erreur non gérée pour vérifier la remontée des erreurs (#63).
+  const handleErrorTest = useCallback(() => {
+    showFeedback(triggerTestError()
+      ? 'Erreur de test envoyée.'
+      : 'Remontée des erreurs inactive : SENTRY_DSN absente ou plateforme non web.');
+  }, [showFeedback]);
+
   // Crée un filleul factice pour débloquer FIRST_REFERRAL (parrainage) sans
   // avoir à créer un vrai second compte. Bloqué en production (404).
   const handleSimulateReferral = useCallback(async () => {
@@ -847,10 +855,13 @@ export default function SettingsScreen({ navigation }) {
                   trackColor={{ false: 'rgba(255,255,255,0.12)', true: 'rgba(245,158,11,0.8)' }}
                   thumbColor={bypassAnticheat ? Colors.warningAmber : '#fff'} />
               </SettingsRow>
-              <SettingsRow label="Forcer l'affichage des rituels" last>
+              <SettingsRow label="Forcer l'affichage des rituels" last={false}>
                 <Switch value={forceShowRituals} onValueChange={setForceShowRituals}
                   trackColor={{ false: 'rgba(255,255,255,0.12)', true: 'rgba(110,106,240,0.8)' }}
                   thumbColor={forceShowRituals ? Colors.secondaryAccent : '#fff'} />
+              </SettingsRow>
+              <SettingsRow label="Erreur de test (remontée)" last>
+                <DevBtn label="Envoyer" onPress={handleErrorTest} />
               </SettingsRow>
             </SettingsGroup>
 

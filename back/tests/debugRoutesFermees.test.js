@@ -58,8 +58,8 @@ describe('Routes /api/debug (#60)', () => {
     await mongoose.connection.close();
   });
 
-  it('déclare 14 routes', () => {
-    expect(ROUTES).toHaveLength(14);
+  it('déclare 15 routes', () => {
+    expect(ROUTES).toHaveLength(15);
   });
 
   // Témoin : hors production la route existe et demande un jeton, le 404 vient donc du verrou.

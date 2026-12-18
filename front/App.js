@@ -11,6 +11,9 @@ import ConnectionBanner from './src/components/common/ConnectionBanner';
 import { useWebLayout } from './src/hooks/useWebLayout';
 import { Colors } from './src/constants/theme';
 import { API_CONFIG_ERROR } from './src/api/api';
+import { initErrorReporting } from './src/services/errorReporting';
+
+initErrorReporting();
 
 // Largeur maximale de l'app sur grand écran (tablette, ordinateur) : au-delà,
 // elle est affichée en colonne centrée, comme sur un téléphone.

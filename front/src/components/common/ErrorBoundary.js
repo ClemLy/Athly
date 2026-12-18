@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/theme';
+import { reportRenderError } from '../../services/errorReporting';
 
 // ─── ErrorBoundary ────────────────────────────────────────────────────────────
 // Filet de sécurité global : une erreur de rendu dans n'importe quel écran
@@ -20,9 +21,8 @@ export default class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    // Log console uniquement — brancher un service de crash-reporting ici
-    // (Sentry…) le jour où on en ajoute un.
     console.error('[ErrorBoundary]', error, info?.componentStack);
+    reportRenderError(error);
   }
 
   handleRetry = () => {
