@@ -6,7 +6,7 @@
 
 ![React Native](https://img.shields.io/badge/React_Native-0.81.5-61DAFB?style=flat-square&logo=react)
 ![Expo](https://img.shields.io/badge/Expo-54-000020?style=flat-square&logo=expo)
-![Node.js](https://img.shields.io/badge/Node.js-20.x-339933?style=flat-square&logo=node.js)
+![Node.js](https://img.shields.io/badge/Node.js-24.x-339933?style=flat-square&logo=node.js)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?style=flat-square&logo=mongodb)
 ![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)
 
@@ -36,7 +36,7 @@ Chaque sous-projet a son propre README détaillé :
 
 | Outil | Version minimale |
 |-------|--------------------|
-| Node.js | 18 ou supérieur |
+| Node.js | 24 |
 | npm | 9 ou supérieur |
 | Expo Go (téléphone) | dernière version |
 | Compte MongoDB Atlas | cluster M0 gratuit suffit |
@@ -275,7 +275,7 @@ Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute deux jobs indé
 
 1. Importer le dépôt dans Vercel et choisir `front` comme **Root Directory**. Le reste (installation, build, dossier `dist`, en-têtes de sécurité, redirections) est déjà décrit dans `front/vercel.json`.
 2. Dans **Settings > Environment Variables**, définir `API_URL` (obligatoire, sous la forme `https://<service-api>.onrender.com/api`), et si besoin `SUPPORT_EMAIL`. La PWA de production est construite depuis `main`.
-3. Côté Render, le service de l'API est construit depuis `main` avec `back` comme dossier racine. Définir `NODE_ENV=production`, `CORS_ORIGINS` avec le domaine Vercel (ex. `https://athly.vercel.app`), `MONGO_URI` (base propre à la production, avec un utilisateur limité à cette base), `JWT_SECRET`, `JWT_EXPIRES_IN`, `NODE_VERSION` et les variables `SMTP_*`.
+3. Côté Render, le service de l'API est construit depuis `main` avec `back` comme dossier racine. Définir `NODE_ENV=production`, `CORS_ORIGINS` avec le domaine Vercel (ex. `https://athly.vercel.app`), `MONGO_URI` (base propre à la production, avec un utilisateur limité à cette base), `JWT_SECRET`, `JWT_EXPIRES_IN`, `NODE_VERSION` (`24`) et les variables `SMTP_*`.
 4. Si l'API change de domaine, l'ajouter à la directive `connect-src` de la politique de sécurité dans `front/vercel.json`, sinon le navigateur bloquera les appels.
 
 Sur ordinateur, la PWA affiche une page d'installation avec un QR code ; sur téléphone et tablette, l'application elle-même.

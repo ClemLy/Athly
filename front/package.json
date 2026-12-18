@@ -43,6 +43,9 @@
     "react-native-web": "^0.21.2"
   },
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "devDependencies": {
     "@babel/preset-env": "^7.29.7",
     "babel-jest": "^29.7.0",

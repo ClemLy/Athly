@@ -490,3 +490,13 @@ J'ai corrigé la section « Ordre » de [migration-parrainage.md](../exploitatio
 ## 2026-12-17 : intervalles des sondes (#62)
 
 J'ai fixé les intervalles dans [supervision.md](../exploitation/supervision.md) : 30 minutes pour l'API, 5 minutes pour la PWA, alerte après 2 échecs de suite, délai maximal de 30 secondes. L'intervalle de l'API vient de l'offre gratuite de l'hébergeur. Les sondes ne sont pas encore créées : les critères de #62 ne sont pas remplis.
+
+## 2026-12-18 : passage à Node 24 (#92)
+
+Node 20 n'est plus maintenu. J'ai fixé Node 24 dans la CI (`ci.yml`, les deux jobs), dans le champ `engines` du back et du front (`24.x`), dans les README et dans un fichier `.nvmrc` à la racine. Une seule version majeure est écrite dans le dépôt.
+
+Vérifié en local avec Node 24.15.0 : `cd back && npm run lint && npm test` (36 suites, 788 tests réussis), `cd front && npm test` (25 suites, 289 tests réussis), `npm run build:web` terminé, `npm audit --omit=dev --audit-level=high` sans alerte bloquante dans les deux dossiers.
+
+Prévu, non fait : aligner la version de Node des hébergeurs sur 24, puis relever l'exécution de la CI sans l'avertissement de dépréciation. Les actions de la CI visant Node 24 (#95, #96, #97) ne sont pas fusionnées. Les critères de #92 ne sont pas remplis.
+
+Preuve : [#92](https://github.com/ClemLy/Athly/issues/92).

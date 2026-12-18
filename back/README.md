@@ -4,7 +4,7 @@
 
 **Node.js, Express, MongoDB, JWT, Google OAuth, Nodemailer**
 
-![Node.js](https://img.shields.io/badge/Node.js-20.x-339933?style=flat-square&logo=node.js)
+![Node.js](https://img.shields.io/badge/Node.js-24.x-339933?style=flat-square&logo=node.js)
 ![Express](https://img.shields.io/badge/Express-5.2.1-000000?style=flat-square&logo=express)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9-47A248?style=flat-square&logo=mongodb)
 ![JWT](https://img.shields.io/badge/Auth-JWT_+_OTP_+_Google-orange?style=flat-square)
@@ -91,7 +91,7 @@ L'API Athly est un backend Node.js, Express et MongoDB. L'authentification (insc
 
 ### Prérequis
 
-- Node.js 18 ou supérieur
+- Node.js 24
 - Un cluster MongoDB (Atlas ou local) pour la production. Les tests n'en nécessitent pas : ils démarrent leur propre instance en mémoire.
 - Un compte SMTP pour l'envoi d'emails (Brevo recommandé, tier gratuit à 300 emails par jour)
 - Optionnel : des Client IDs Google OAuth si la connexion Google doit être active
