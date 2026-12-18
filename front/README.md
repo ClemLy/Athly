@@ -188,7 +188,7 @@ handleTerminate()
 
 ### Prérequis
 
-- Node.js 18 ou supérieur
+- Node.js 24
 - Expo CLI (`npm install -g expo-cli`)
 - Expo Go sur un téléphone, ou un simulateur iOS ou Android, ou un navigateur pour la version web
 
