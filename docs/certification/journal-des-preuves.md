@@ -550,3 +550,13 @@ J'ai ajouté 19 cas au cahier (XP-06, XP-07, DRO-01 à 04, GAI-01 à 06, DUR-01 
 Prévu, non fait : jouer ces cas, la liste des fonctionnalités, les cas encore vides. Les critères de #71 ne sont pas remplis.
 
 Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-18 : défilement de la page de connexion (#174)
+
+Sur la PWA, la carte de la pile racine de React Navigation prend une hauteur minimale de 100 % et grandit avec son contenu. Le `body` étant en `overflow: hidden`, la liste défilante n'avait pas de hauteur bornée : la page de connexion et l'inscription étaient coupées sous la hauteur de l'écran. J'ai ajouté `flex: 1` et `minHeight: 0` au style de carte de la pile racine (`front/src/navigation/index.js`).
+
+Mesuré dans un navigateur à 375 x 560 (Chromium et WebKit), build web local : avant, la hauteur du contenu dépassait celle de l'écran sans zone de défilement (711 px pour la connexion, 909 px pour l'inscription, pour 560 px d'écran). Après, la zone de défilement mesure 560 px et atteint le bas du contenu sur ces deux écrans. Le mot de passe oublié tient dans 560 px. Tests du front : 26 suites, 294 tests passés (`npm test` dans `front`).
+
+Prévu, non fait : le contrôle sur un téléphone réel, clavier ouvert et fermé, et la vérification de l'e-mail (écran qui exige un paramètre de navigation, non joué).
+
+Preuve : [#174](https://github.com/ClemLy/Athly/issues/174).

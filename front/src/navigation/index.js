@@ -121,7 +121,10 @@ export default function AppNavigator() {
                   <Root.Navigator
                     screenOptions={{
                       headerShown: false,
-                      cardStyle: { backgroundColor: Colors.backgroundDeep },
+                      // Sur la PWA, la pile pleine page laisse la carte grandir avec son
+                      // contenu (minHeight 100 %). Le body étant en overflow hidden, un écran
+                      // plus haut que le téléphone était coupé au lieu de défiler.
+                      cardStyle: { backgroundColor: Colors.backgroundDeep, flex: 1, minHeight: 0 },
                       ...screenTransition,
                     }}
                   >
