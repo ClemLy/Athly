@@ -606,3 +606,9 @@ J'ai joué DUR-02 sur téléphone : OK, constat sans relevé chiffré des durée
 Prévu, non fait : FIN-01, la vérification des routes protégées pour ENT-02, les autres cas vides ou partiels. Les critères de #71 ne sont pas remplis.
 
 Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-21 : relevé de DUR-02 (#71, #135)
+
+J'ai remplacé l'observation de DUR-02 par un relevé : écran verrouillé 6 minutes sur iPhone, durée affichée 6 minutes. Le résultat reste OK. Le constat sans relevé chiffré du même jour est remplacé.
+
+Preuve : [#135](https://github.com/ClemLy/Athly/issues/135), [#71](https://github.com/ClemLy/Athly/issues/71).

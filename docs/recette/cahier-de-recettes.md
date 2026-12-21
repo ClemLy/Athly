@@ -81,7 +81,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | GAI-05 | Gains | Réinitialiser le mot de passe du même filleul | le parrain ne reçoit pas un second coupon | | | | |
 | GAI-06 | Gains | Faire vérifier 11 filleuls pour un même parrain | 10 coupons au parrain, le 11e filleul garde ses propres récompenses | | | | |
 | DUR-01 | Durée | Séance de plus de 5 minutes avec l'onglet de la PWA en arrière-plan | la durée enregistrée est la durée réelle | Poste de bureau, affichage téléphone. | OK | 2026-12-21 | |
-| DUR-02 | Durée | Séance de plus de 5 minutes avec l'écran verrouillé | la durée enregistrée est la durée réelle | Constat sur téléphone, sans relevé chiffré. À refaire avec les durées relevées. | OK | 2026-12-21 | |
+| DUR-02 | Durée | Séance de plus de 5 minutes avec l'écran verrouillé | la durée enregistrée est la durée réelle | Écran verrouillé 6 minutes sur iPhone, durée affichée 6 minutes, relevé le 2026-12-21. | OK | 2026-12-21 | |
 | DUR-03 | Durée | Terminer une séance à 4 min 30, puis une autre à 5 min 30 | à 4 min 30 la séance ne compte pas et aucun XP n'est donné, à 5 min 30 elle compte | Réduction d'XP non observée : le compte de test avait un plancher d'XP. | Partiel | 2026-12-21 | |
 | DUR-04 | Durée | Fermer l'application en pleine séance, la rouvrir avant puis après 12 h | reprise proposée avant 12 h avec le bon chronomètre, abandonnée après | Reprise après fermeture et réouverture : séance proposée avec la série et le bon chrono. Limite de 12 h simulée en reculant l'horodatage de la sauvegarde locale, non attendue en temps réel. | OK | 2026-12-21 | |
 | FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | | | | |
