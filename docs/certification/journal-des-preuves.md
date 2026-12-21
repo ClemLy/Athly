@@ -578,3 +578,13 @@ J'ai joué DUR-01, DUR-03, FIN-02 et FIN-03 sur la PWA de recette. DUR-01, FIN-0
 Prévu, non fait : FIN-01, DUR-02 et DUR-04, puis les autres cas vides ou partiels. Les critères de #71 ne sont pas remplis.
 
 Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-21 : DUR-04 et liste des fonctionnalités (#71)
+
+J'ai joué DUR-04 sur la PWA de recette : OK. La reprise après fermeture et réouverture propose la séance avec la série et le bon chronomètre. La limite de 12 h est simulée en reculant l'horodatage de la sauvegarde locale, pas observée en temps réel.
+
+J'ai ajouté au cahier la liste des fonctionnalités, établie par lecture du code, écran par écran, avec le cas qui couvre chaque ligne ou « non couvert ». Cette liste est une lecture du code, pas un résultat de test.
+
+Prévu, non fait : FIN-01, DUR-02, les cas « non couvert » de la liste, les autres cas vides ou partiels. Les critères de #71 ne sont pas remplis.
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
