@@ -687,3 +687,15 @@ Mes essais sur téléphone ont été faits sur un téléphone Android (Samsung),
 IPH-01 à IPH-05 sont notés non joués : ils demandent un iPhone. AND-01 est à jouer sur Android (Samsung).
 
 Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-21 : AND-01 joué, DUR-02 précisé (#71, #197)
+
+J'ai joué AND-01 sur un téléphone Android (Samsung), dans Chrome, après avoir vidé le cache du site : le bouton « Installer Athly » apparaît dans les réglages, l'invite s'ouvre, l'application s'installe et son icône apparaît. Lancée depuis l'icône, les réglages affichent « Application installée » et l'accueil n'affiche aucune invitation. Résultat OK.
+
+Sans vider le cache, l'ancienne version du fichier d'installation avait été conservée et seul le guide s'affichait. Point à traiter dans #198.
+
+DUR-02 est précisé : PWA ouverte dans Chrome, pas installée. DUR-05 (DUR-02 avec la PWA installée) reste non joué.
+
+Prévu, non fait : IPH-01 à IPH-05 (iPhone), ORD-01, INV-01, INV-02, DUR-05. Les critères de #197 ne sont pas tous prouvés.
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71), [#197](https://github.com/ClemLy/Athly/issues/197).
