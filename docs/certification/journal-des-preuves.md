@@ -570,3 +570,11 @@ J'ai déplacé le suivi dans `front/src/api/slowRequests.js` et ajouté un déla
 Non établi : le défaut n'est pas reproduit sur un téléphone, et je n'ai pas observé de requête qui ne se termine pas sur un appareil réel. Le correctif traite la cause identifiée dans le code. L'essai sur téléphone reste à faire.
 
 Preuve : [#176](https://github.com/ClemLy/Athly/issues/176).
+
+## 2026-12-21 : premiers résultats du cahier de recettes (#71)
+
+J'ai joué DUR-01, DUR-03, FIN-02 et FIN-03 sur la PWA de recette. DUR-01, FIN-02 et FIN-03 : OK. DUR-01 sur un poste de bureau avec l'affichage téléphone, FIN-03 à la suite de FIN-02 uniquement. DUR-03 : partiel, car la réduction d'XP n'a pas été observée, le compte de test ayant un plancher d'XP.
+
+Prévu, non fait : FIN-01, DUR-02 et DUR-04, puis les autres cas vides ou partiels. Les critères de #71 ne sont pas remplis.
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
