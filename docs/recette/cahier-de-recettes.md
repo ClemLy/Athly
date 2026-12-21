@@ -61,6 +61,13 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | HOR-02 | Hors ligne | Ouvrir l'application sans réseau | l'application s'ouvre avec les données locales | Non joué : à jouer après #197 et #198. | non joué |  | |
 | IPH-01 | Installation sur iPhone | Ajouter la PWA à l'écran d'accueil depuis Safari | icône, nom et plein écran corrects | Non joué : à jouer après #197 et #198. | non joué |  | |
 | IPH-02 | Installation sur iPhone | Lancer l'application installée, se connecter, terminer une séance | parcours complet sans écart avec le navigateur | Non joué : à jouer après #197 et #198. | non joué |  | |
+| IPH-03 | Installation sur iPhone | Dans Safari, ouvrir Réglages, « Installer l'application », suivre le guide | trois étapes illustrées : Partager, « Sur l'écran d'accueil », Ajouter ; une fois l'app lancée depuis l'écran d'accueil, l'entrée affiche « Application installée » | | | | |
+| IPH-04 | Installation sur iPhone | Ouvrir Athly depuis Instagram ou Chrome sur iPhone, puis « Installer l'application » | message « Ce navigateur ne permet pas d'installer Athly », marche à suivre vers Safari, bouton pour copier l'adresse | | | | |
+| IPH-05 | Installation sur iPhone | Lire le guide avec VoiceOver | chaque étape est lue avec son numéro, les illustrations sont ignorées, les boutons ont un libellé | | | | |
+| AND-01 | Installation sur Android | Dans Chrome, ouvrir Réglages, « Installer l'application », toucher « Installer Athly » | l'invite du navigateur s'ouvre ; après installation, l'entrée affiche « Application installée » | | | | |
+| ORD-01 | Installation sur ordinateur | Dans Chrome ou Edge, « Essayer dans le navigateur », puis Réglages, « Installer l'application » | bouton « Installer Athly » si le navigateur le propose, sinon l'adresse à ouvrir sur le téléphone | | | | |
+| INV-01 | Installation | Premier lancement sur téléphone, toucher « Plus tard », relancer l'application | l'invitation s'affiche une fois, puis plus avant une semaine | | | | |
+| INV-02 | Installation | Toucher « Ne plus me le proposer », relancer l'application | l'invitation ne revient plus, l'entrée des réglages reste disponible | | | | |
 | AFF-01 | Affichage | Ouvrir l'accueil avec un compte existant | l'accueil s'affiche avec les données du compte | Après la correction de #114, l'accueil s'affiche et l'entrée de test a disparu de Récents, de Séances et de l'historique des Stats. | OK | 2026-12-15 | #114 |
 | AFF-02 | Affichage | Ouvrir les séances | la liste des séances du compte s'affiche | J'ouvre les séances, la liste s'affiche. | OK | 2026-12-15 | |
 | AFF-03 | Affichage | Ouvrir les stats | l'écran des stats s'affiche sans erreur | J'ouvre les stats, l'écran s'affiche. | OK | 2026-12-15 | |
@@ -126,6 +133,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Afficher les quêtes du jour et leur progression. | QUE-01 |
 | Valider un rituel de récupération du jour. | non couvert |
 | Proposer de reprendre une séance interrompue. | DUR-04, SEA-03 |
+| Inviter à installer l'application, au plus une fois par semaine. | INV-01, INV-02 |
 
 ### Séances
 
@@ -200,6 +208,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Activer les rappels d'entraînement. | non couvert |
 | Lire la politique de confidentialité, les conditions d'utilisation et les mentions légales. | non couvert |
 | Revoir le tutoriel en entier ou par chapitre. | non couvert |
+| Installer l'application, ou voir qu'elle est installée. | IPH-03, AND-01, ORD-01 |
 | Se déconnecter. | CON-09 |
 | Supprimer son compte. | non couvert |
 | Ne pas afficher les outils de test hors du mode développeur. | AFF-07, ROU-01, ROU-02 |
@@ -210,7 +219,8 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 |---|---|
 | Afficher un bandeau quand l'appareil est hors ligne et garder les séances sur l'appareil. | HOR-01, HOR-02 |
 | Afficher un bandeau quand le serveur met du temps à répondre. | non couvert |
-| Installer l'application sur l'écran d'accueil d'un téléphone. | IPH-01, IPH-02 |
+| Installer l'application sur l'écran d'accueil d'un téléphone. | IPH-01, IPH-02, IPH-03, IPH-04, IPH-05, AND-01 |
+| Installer l'application sur ordinateur. | ORD-01 |
 | Envoyer les requêtes vers l'API prévue uniquement. | RES-01 |
 | Envoyer les en-têtes de sécurité. | ENT-01, ENT-02 |
 | Conserver séparées les données de deux comptes. | DRO-01, DRO-02 |
@@ -395,6 +405,48 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Préconditions : accès aux journaux du serveur.
 - Étapes : démarrer le serveur avec une variable du courrier absente, lire les journaux.
 - Attendu : un avertissement nomme la ou les variables manquantes, sans afficher aucune valeur, et indique qu'aucun code ne sera envoyé.
+
+### IPH-03
+
+- Préconditions : iPhone, Athly ouverte dans Safari, pas encore installée, compte de test connecté.
+- Étapes : Profil, Réglages, « Installer l'application ». Suivre les trois étapes. Lancer Athly depuis l'écran d'accueil et revenir dans les réglages.
+- Attendu : chaque étape a un texte court et une illustration. L'icône et le nom sont ceux d'IPH-01. Dans l'app installée, la section Application affiche « Application installée ».
+
+### IPH-04
+
+- Préconditions : un lien vers Athly ouvert depuis Instagram, Facebook ou Chrome sur iPhone.
+- Étapes : se connecter, ouvrir Réglages, « Installer l'application », toucher « Copier l'adresse ».
+- Attendu : le message dit que ce navigateur ne permet pas l'installation et explique comment ouvrir la page dans Safari. L'adresse est copiée. Le guide Safari suit.
+
+### IPH-05
+
+- Préconditions : VoiceOver activé, page « Installer l'application » ouverte dans Safari.
+- Étapes : parcourir la page en glissant d'un élément à l'autre.
+- Attendu : « Étape 1 », « Étape 2 », « Étape 3 » sont lues avec leur texte. Les illustrations ne sont pas lues. Contraste des textes d'au moins 4,5:1.
+
+### AND-01
+
+- Préconditions : téléphone Android, Chrome, Athly non installée.
+- Étapes : Réglages, « Installer l'application », toucher « Installer Athly », accepter.
+- Attendu : l'invite de Chrome s'ouvre. Athly apparaît avec les autres applications. Lancée depuis son icône, la section Application affiche « Application installée ». Si l'invite n'est pas disponible, la page montre les étapes du menu ⋮.
+
+### ORD-01
+
+- Préconditions : ordinateur, Chrome ou Edge.
+- Étapes : sur la page d'accueil d'ordinateur, « Essayer dans le navigateur », se connecter, Réglages, « Installer l'application ».
+- Attendu : si le navigateur propose l'installation, un bouton « Installer Athly » ouvre son invite. Sinon, la page donne l'adresse à ouvrir sur le téléphone.
+
+### INV-01
+
+- Préconditions : téléphone, Athly non installée, stockage du site vidé.
+- Étapes : se connecter, lire l'accueil, toucher « Plus tard ». Fermer puis rouvrir Athly.
+- Attendu : l'invitation apparaît sous l'en-tête de l'accueil au premier lancement. Après « Plus tard », elle ne revient pas avant 7 jours. Elle ne s'affiche ni dans l'app installée ni pendant le tutoriel de l'accueil.
+
+### INV-02
+
+- Préconditions : invitation affichée.
+- Étapes : toucher « Ne plus me le proposer ». Rouvrir Athly plus tard.
+- Attendu : l'invitation ne revient plus sur cet appareil. L'entrée « Installer l'application » des réglages reste disponible.
 
 ## Suivi
 

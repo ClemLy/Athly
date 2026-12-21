@@ -665,3 +665,17 @@ Cahier : INS-06 et INS-08 passent à 30 minutes, INS-09 à INS-11 ajoutés, non 
 Prévu, non fait : configurer l'envoi sur la recette, jouer INS-09 à INS-11 sur la PWA, rejouer INS-08.
 
 Preuve : [#195](https://github.com/ClemLy/Athly/issues/195).
+
+## 2026-12-21 : installation de la PWA (#197)
+
+L'invite d'installation du navigateur est gardée dès le chargement de la page, dans `front/public/register-sw.js`, pour être proposée plus tard. Une page « Installer l'application » s'ouvre depuis Réglages, section Application, sur le web. Elle s'adapte au cas : app déjà lancée depuis l'écran d'accueil, bouton qui ouvre l'invite du navigateur, guide iPhone et iPad en trois étapes illustrées, message et marche à suivre quand le navigateur de l'iPhone ne permet pas l'installation, étapes du menu sur Android, adresse à ouvrir sur le téléphone depuis un ordinateur.
+
+À l'accueil, une invitation s'affiche au premier lancement, puis au plus une fois par semaine, avec « Plus tard » et « Ne plus me le proposer ». Le choix est gardé sur l'appareil, pas dans le compte. Aucune animation, illustrations masquées aux lecteurs d'écran, aucune dépendance ajoutée.
+
+Tests du front : 29 suites, 317 tests passés (`npm test` dans `front`), dont 15 dans `installState.test.js` (détection du navigateur, état d'installation, règle du rappel). Build web sans erreur (`npx expo export --platform web`).
+
+Cahier : IPH-03 à IPH-05, AND-01, ORD-01, INV-01 et INV-02 ajoutés, non joués.
+
+Prévu, non fait : jouer ces cas sur iPhone, Android et ordinateur, puis IPH-01 et IPH-02.
+
+Preuve : [#197](https://github.com/ClemLy/Athly/issues/197).
