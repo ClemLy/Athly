@@ -304,8 +304,8 @@ Voir `docs/ARCHITECTURE-SECURITE.md` à la racine du dépôt pour le détail com
 ```
 POST /api/auth/register
   Crée le compte (isVerified: false)
-  Génère un code OTP à 6 chiffres, valide 10 minutes
-  Envoie un email avec le code
+  Génère un code OTP à 6 chiffres, valide 30 minutes
+  Envoie un email avec le code ; emailSent: false si l'envoi échoue
   Génère un code de parrainage et un discriminant à 4 chiffres
 
 POST /api/auth/verify-email
@@ -342,7 +342,8 @@ POST /api/auth/reset-password
 ### Protection contre le brute-force
 
 - Maximum 5 tentatives de vérification OTP avant blocage (nécessite un nouveau code).
-- Les codes OTP expirent automatiquement (10 minutes pour la vérification, 15 minutes pour la réinitialisation).
+- Les codes OTP expirent automatiquement (30 minutes pour la vérification, 15 minutes pour la réinitialisation).
+- Si SMTP_HOST, SMTP_USER ou SMTP_PASS manque, le serveur l'écrit au démarrage et n'essaie aucun envoi.
 - Le rate limiter d'authentification limite à 20 requêtes par 15 minutes, avec une clé combinant IP et email ciblé.
 
 ### Utiliser le token JWT
@@ -734,7 +735,7 @@ Un push qui ne touche que `front/` ne déclenche pas le job backend, et inversem
 |--------|-----------------|
 | Mots de passe hashés | bcrypt |
 | JWT à courte durée de vie | Expiration configurable, 1 jour par défaut |
-| Vérification email | OTP à 6 chiffres, expiration 10 minutes |
+| Vérification email | OTP à 6 chiffres, expiration 30 minutes |
 | Brute-force OTP | Blocage après 5 tentatives |
 | Headers sécurisés | Helmet (CSP, HSTS, noSniff, frameguard) |
 | CORS | Allowlist via `CORS_ORIGINS`, permissif uniquement en développement |

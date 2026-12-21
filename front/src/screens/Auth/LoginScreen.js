@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useGoogleAuth } from '../../hooks';
 import { getErrorMessage } from '../../utils/errorMessages';
 import { rememberPendingEmail } from '../../utils/pendingEmail';
+import { mailNotSent } from '../../utils/verificationMail';
 
 const LOGO_ORANGE = require('../../../assets/logo-orange.png');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -91,7 +92,11 @@ export default function LoginScreen({ navigation }) {
       const status = error?.status;
       if (status === 403 && error?.data?.code === 'EMAIL_NOT_VERIFIED') {
         rememberPendingEmail(email.trim());
-        navigation.navigate('EmailVerification', { email: email.trim(), fromLogin: true });
+        navigation.navigate('EmailVerification', {
+          email: email.trim(),
+          fromLogin: true,
+          ...(mailNotSent(error.data) && { mailNotSent: true }),
+        });
         return;
       }
       // Un serveur injoignable ne doit JAMAIS être présenté comme un mauvais

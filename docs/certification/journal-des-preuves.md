@@ -649,3 +649,19 @@ Ces six cas passent à OK dans le cahier. Tests du back : 39 suites, 817 tests p
 Prévu, non fait : CON-03 (limitation de débit), désactivée sous Jest, demande un test dédié avec le limiteur actif.
 
 Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-21 : courrier de vérification (#195)
+
+Au démarrage, si SMTP_HOST, SMTP_USER ou SMTP_PASS manque, le serveur écrit un avertissement qui nomme les variables manquantes, sans valeur, et n'essaie plus aucun envoi vers l'hôte local. Un échec de connexion ou d'envoi est décrit en mots simples dans les journaux (clé refusée, hôte introuvable, port bloqué, adresse refusée), sans l'adresse du destinataire.
+
+L'inscription, le renvoi et la connexion d'un compte non vérifié attendent la fin de l'envoi. L'inscription renvoie `emailSent`. Le renvoi et la connexion n'ajoutent `emailSent: false` qu'en cas d'échec, pour qu'un renvoi réussi réponde comme une adresse inconnue. Sans configuration du courrier, le renvoi répond `emailSent: false` pour toutes les adresses. Aucun code de réponse ne change.
+
+Le code de vérification est valable 30 minutes au lieu de 10, toujours avec 5 essais. L'écran de vérification affiche la durée, une aide « Je n'ai rien reçu », le bouton « Renvoyer le code » avec un compte à rebours de 60 secondes, et un avertissement quand le courrier n'est pas parti.
+
+Tests : back, 40 suites, 831 tests passés (`npm test` dans `back`), dont 14 nouveaux dans `courrierVerification.test.js`, lint sans erreur (`npm run lint`). Front, 28 suites, 302 tests passés (`npm test` dans `front`), build web sans erreur (`npx expo export --platform web`).
+
+Cahier : INS-06 et INS-08 passent à 30 minutes, INS-09 à INS-11 ajoutés, non joués.
+
+Prévu, non fait : configurer l'envoi sur la recette, jouer INS-09 à INS-11 sur la PWA, rejouer INS-08.
+
+Preuve : [#195](https://github.com/ClemLy/Athly/issues/195).

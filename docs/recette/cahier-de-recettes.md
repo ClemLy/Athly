@@ -19,9 +19,12 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | INS-03 | Inscription | Email déjà utilisé | refus sans révéler d'autre information | | | | |
 | INS-04 | Inscription | Valider le compte avec le bon code, puis avec un mauvais code | le bon code ouvre la session, le mauvais est refusé | Le bon code vérifie le compte. Le refus d'un mauvais code n'est pas essayé. | Partiel | 2026-12-16 | |
 | INS-05 | Inscription | Redemander le code de vérification, puis une seconde fois dans la minute | un nouveau code arrive, la seconde demande dans la minute n'envoie rien | Vérifié par deux tests automatiques. Dans la minute : securityHardening.test.js, « n'envoie pas de nouveau code moins d'une minute après le précédent (anti-spam silencieux) », aucun second courrier. Après la minute : authCodesLimites.test.js, « envoie un nouveau code qui remplace l'ancien », l'ancien code est refusé et le nouveau valide le compte. | OK | 2026-12-21 | |
-| INS-06 | Inscription | Valider le compte avec un code reçu depuis plus de 10 minutes | refus avec le message d'expiration, nouveau code possible | Vérifié par un test automatique : authCodesLimites.test.js, « refuse le code expiré, puis accepte un nouveau code » ; l'expiration est forcée en base, 400 CODE_EXPIRED avec le message d'expiration, puis le nouveau code valide le compte. | OK | 2026-12-21 | |
+| INS-06 | Inscription | Valider le compte avec un code reçu depuis plus de 30 minutes | refus avec le message d'expiration, nouveau code possible | Vérifié par un test automatique : authCodesLimites.test.js, « refuse le code expiré, puis accepte un nouveau code » ; l'expiration est forcée en base, 400 CODE_EXPIRED avec le message d'expiration, puis le nouveau code valide le compte. | OK | 2026-12-21 | |
 | INS-07 | Inscription | Saisir 5 codes erronés, puis un 6e essai | refus après 5 essais, un nouveau code remet le compteur à zéro | Vérifié par un test automatique : authCodesLimites.test.js, « refuse le 6e essai, même avec le bon code, et un nouveau code remet le compteur à zéro » ; 5 refus 400, le 6e essai avec le bon code reçoit 429 TOO_MANY_ATTEMPTS, après renvoi il reste 4 essais et le nouveau code valide le compte. | OK | 2026-12-21 | |
-| INS-08 | Inscription | Délai d'arrivée du mail de vérification | le mail arrive avant l'expiration du code, 10 minutes | Un courrier est arrivé plusieurs heures après la création du compte, code expiré. | Anomalie | | #195 |
+| INS-08 | Inscription | Délai d'arrivée du mail de vérification | le mail arrive avant l'expiration du code, 30 minutes (10 avant #195) | Un courrier est arrivé plusieurs heures après la création du compte, code expiré. | Anomalie | | #195 |
+| INS-09 | Inscription | Lire l'écran de vérification et attendre le renvoi | durée de validité affichée, aide « Je n'ai rien reçu » avec trois conseils, bouton « Renvoyer le code » inactif pendant 60 secondes avec le temps restant | | | | |
+| INS-10 | Inscription | Envoi du code en échec à l'inscription, au renvoi et à la connexion d'un compte non vérifié | l'écran affiche « Le courrier n'a pas pu être envoyé, réessaie dans un instant. », les codes de réponse ne changent pas | | | | |
+| INS-11 | Inscription | Démarrer le serveur sans configuration complète du courrier | un avertissement dans les journaux nomme les variables manquantes, sans aucune valeur | | | | |
 | CON-01 | Connexion | Connexion avec des identifiants valides | accès à l'accueil | Je me connecte avec un compte existant de la base restaurée et j'arrive sur l'accueil. | OK | 2026-12-15 | |
 | CON-02 | Connexion | Mot de passe erroné | message d'erreur identique à celui d'un email inconnu | Vérifié par un test automatique : authCodesLimites.test.js, « renvoie la même réponse que pour une adresse inconnue » ; même statut 401, même code INVALID_CREDENTIALS, même message. | OK | 2026-12-21 | |
 | CON-03 | Connexion | Plus de 20 tentatives en 15 minutes | limitation de débit avec un message | | | | |
@@ -106,9 +109,9 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Se connecter avec un compte tiers, bouton affiché seulement si cette connexion est configurée. | non couvert |
 | Voir la progression des cadres sur l'écran de connexion. | non couvert |
 | Créer un compte avec un pseudo, un e-mail et un mot de passe, après consentement. | INS-01, INS-02, INS-03 |
-| Valider l'adresse e-mail avec un code. | INS-04, INS-06, INS-07 |
-| Redemander le code de vérification, une fois par minute. | INS-05 |
-| Recevoir le code de vérification par courrier. | INS-08 |
+| Valider l'adresse e-mail avec un code. | INS-04, INS-06, INS-07, INS-09 |
+| Redemander le code de vérification, une fois par minute. | INS-05, INS-09 |
+| Recevoir le code de vérification par courrier. | INS-08, INS-10, INS-11 |
 | Demander un code pour définir un nouveau mot de passe. | MDP-01, MDP-02 |
 | Refuser l'accès aux routes protégées sans jeton valide. | CON-06, CON-07, DRO-04 |
 
@@ -357,7 +360,7 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 
 ### INS-06
 
-- Préconditions : compte non vérifié avec un code reçu depuis plus de 10 minutes.
+- Préconditions : compte non vérifié avec un code reçu depuis plus de 30 minutes.
 - Étapes : saisir ce code sur l'écran de vérification.
 - Attendu : refus avec le message d'expiration. Un nouveau code est demandable.
 
@@ -371,8 +374,27 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 
 - Préconditions : environnement où l'envoi du courrier est configuré.
 - Étapes : créer un compte, relever l'heure de création et l'heure d'arrivée du courrier.
-- Attendu : le courrier arrive avant l'expiration du code (10 minutes).
-- Note : anomalie suivie dans #195.
+- Attendu : le courrier arrive avant l'expiration du code (30 minutes).
+- Note : anomalie suivie dans #195. Le constat date d'avant #195, quand le code expirait au bout de 10 minutes.
+
+### INS-09
+
+- Préconditions : compte créé, adresse non vérifiée, écran de vérification ouvert.
+- Étapes : lire l'écran, attendre la fin du compte à rebours, toucher « Renvoyer le code ».
+- Attendu : « Le code est valable 30 minutes. » est affiché. Le bloc « Je n'ai rien reçu » donne trois conseils : courriers indésirables, attente de quelques minutes, adresse saisie. Le bouton affiche le temps restant et reste inactif 60 secondes. Avec un lecteur d'écran, le bouton annonce le temps restant.
+
+### INS-10
+
+- Préconditions : environnement où l'envoi du courrier échoue, par exemple la recette sans configuration du courrier.
+- Étapes : créer un compte ; sur l'écran de vérification, attendre 60 secondes et toucher « Renvoyer le code » ; se connecter avec ce compte non vérifié après une minute.
+- Attendu : à chaque étape, l'écran affiche « Le courrier n'a pas pu être envoyé, réessaie dans un instant. ». L'inscription répond toujours 201, le renvoi 200, la connexion 403.
+- Note : pour une adresse sans compte, le renvoi répond comme avant, sauf si l'envoi n'est pas configuré du tout : la réponse est alors la même pour toutes les adresses.
+
+### INS-11
+
+- Préconditions : accès aux journaux du serveur.
+- Étapes : démarrer le serveur avec une variable du courrier absente, lire les journaux.
+- Attendu : un avertissement nomme la ou les variables manquantes, sans afficher aucune valeur, et indique qu'aucun code ne sera envoyé.
 
 ## Suivi
 
