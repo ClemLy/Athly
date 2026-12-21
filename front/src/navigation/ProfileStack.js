@@ -6,6 +6,7 @@ import RankRoadmapScreen  from '../screens/Profile/RankRoadmapScreen';
 import TrophyRoomScreen   from '../screens/Profile/TrophyRoomScreen';
 import SettingsScreen     from '../screens/Profile/SettingsScreen';
 import InventoryScreen    from '../screens/Profile/InventoryScreen';
+import InstallAppScreen   from '../screens/Profile/InstallAppScreen';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/theme';
@@ -78,6 +79,11 @@ export default function ProfileStack() {
         name="Settings"
         component={SettingsScreen}
         options={{ title: 'Réglages' }}
+      />
+      <Stack.Screen
+        name="InstallApp"
+        component={InstallAppScreen}
+        options={{ title: 'Installer l\'application' }}
       />
       <Stack.Screen
         name="Inventory"

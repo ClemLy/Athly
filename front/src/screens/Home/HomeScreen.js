@@ -28,6 +28,7 @@ import {
 
 import EmptyHomeState from '../../components/home/EmptyHomeState';
 import ResumeWorkoutCard from '../../components/workouts/ResumeWorkoutCard';
+import InstallInvite from '../../components/home/InstallInvite';
 import HeroSessionCard from '../../components/home/HeroSessionCard';
 import WeekCard from '../../components/home/WeekCard';
 import DailyQuestsCard from '../../components/home/DailyQuestsCard';
@@ -246,6 +247,13 @@ export default function HomeScreen({ navigation }) {
             params: lobbyId ? { lobbyId } : {},
           })}
         />
+
+        {!isTutorialDashboard && (
+          <InstallInvite
+            style={styles.resumeCard}
+            onShowGuide={() => navigation.navigate('ProfileTab', { screen: 'InstallApp', initial: false })}
+          />
+        )}
 
         <Animated.View style={{ opacity }}>
           {loading ? (

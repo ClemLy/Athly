@@ -50,6 +50,7 @@ import { triggerTestError } from '../../services/errorReporting';
 import { FEATURES } from '../../constants/features';
 import { expo as expoConfig } from '../../../app.json';
 import { clearAccountScope } from '../../services/accountScope.service';
+import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 
 const UNIT_WEIGHT_KEY   = 'athly:unit:weight:v1';
 const UNIT_DIST_KEY     = 'athly:unit:distance:v1';
@@ -68,6 +69,7 @@ export default function SettingsScreen({ navigation }) {
   const { signOut }                       = useAuth();
   const { user, setUser, refetch: refetchUser } = useUser();
   const { showToast }                     = useToast();
+  const { state: installState }           = useInstallPrompt();
   const { totalXP, sessionLogs, activityLogs, refresh, clearAll: clearWorkoutLogs } = useWorkoutLogs();
   const { clearAll: clearSavedWorkouts }  = useSavedWorkouts();
   const { clearAll: clearQuests }         = useQuests();
@@ -818,6 +820,24 @@ export default function SettingsScreen({ navigation }) {
                   <Switch value={notifEnabled} onValueChange={handleNotifToggle}
                     accessibilityLabel="Rappels d'entraînement"
                     trackColor={{ false: 'rgba(255,255,255,0.12)', true: Colors.primary }} thumbColor="#fff" />
+                </SettingsRow>
+              )}
+            </SettingsGroup>
+          </>
+        )}
+
+        {/* ═══ APPLICATION (web) ════════════════════════════════════════════════ */}
+        {Platform.OS === 'web' && (
+          <>
+            <SectionLabel label="Application" />
+            <SettingsGroup>
+              {installState === 'installed' ? (
+                <SettingsRow label="Application installée" last>
+                  <Ionicons name="checkmark-circle" size={18} color={Colors.success} />
+                </SettingsRow>
+              ) : (
+                <SettingsRow label="Installer l'application" last chevron onPress={() => navigation.navigate('InstallApp')}>
+                  <Ionicons name="download-outline" size={16} color={Colors.textMuted} />
                 </SettingsRow>
               )}
             </SettingsGroup>
