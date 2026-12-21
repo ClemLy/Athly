@@ -83,10 +83,131 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | DUR-01 | Durée | Séance de plus de 5 minutes avec l'onglet de la PWA en arrière-plan | la durée enregistrée est la durée réelle | Poste de bureau, affichage téléphone. | OK | 2026-12-21 | |
 | DUR-02 | Durée | Séance de plus de 5 minutes avec l'écran verrouillé | la durée enregistrée est la durée réelle | | | | |
 | DUR-03 | Durée | Terminer une séance à 4 min 30, puis une autre à 5 min 30 | à 4 min 30 la séance ne compte pas et aucun XP n'est donné, à 5 min 30 elle compte | Réduction d'XP non observée : le compte de test avait un plancher d'XP. | Partiel | 2026-12-21 | |
-| DUR-04 | Durée | Fermer l'application en pleine séance, la rouvrir avant puis après 12 h | reprise proposée avant 12 h avec le bon chronomètre, abandonnée après | | | | |
+| DUR-04 | Durée | Fermer l'application en pleine séance, la rouvrir avant puis après 12 h | reprise proposée avant 12 h avec le bon chronomètre, abandonnée après | Reprise après fermeture et réouverture : séance proposée avec la série et le bon chrono. Limite de 12 h simulée en reculant l'horodatage de la sauvegarde locale, non attendue en temps réel. | OK | 2026-12-21 | |
 | FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | | | | |
 | FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | aucun gain faux, une phrase explique pourquoi l'XP ne monte pas | | OK | 2026-12-21 | |
 | FIN-03 | Écran de fin | Synchroniser après la séance de FIN-01 et de FIN-02 | l'XP reste celle de l'écran de fin | Joué à la suite de FIN-02 uniquement, FIN-01 reste à jouer. | OK | 2026-12-21 | |
+
+## Fonctionnalités de l'application
+
+Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas du cahier qui la couvre, ou « non couvert ».
+
+### Connexion, inscription et récupération
+
+| Fonctionnalité | Cas |
+|---|---|
+| Se connecter avec un e-mail et un mot de passe. | CON-01, CON-02, CON-05, CON-08 |
+| Rester connecté après un rechargement de la page. | PER-02 |
+| Se connecter avec un compte tiers, bouton affiché seulement si cette connexion est configurée. | non couvert |
+| Voir la progression des cadres sur l'écran de connexion. | non couvert |
+| Créer un compte avec un pseudo, un e-mail et un mot de passe, après consentement. | INS-01, INS-02, INS-03 |
+| Valider l'adresse e-mail avec un code. | INS-04 |
+| Demander un code pour définir un nouveau mot de passe. | MDP-01, MDP-02 |
+| Refuser l'accès aux routes protégées sans jeton valide. | CON-06, CON-07, DRO-04 |
+
+### Accueil
+
+| Fonctionnalité | Cas |
+|---|---|
+| Afficher la séance recommandée et la lancer d'un appui. | AFF-01 |
+| Afficher l'état d'un compte sans séance avec un accès à la première séance. | non couvert |
+| Afficher la semaine en cours et les séances récentes. | AFF-01, AFF-08 |
+| Afficher le niveau et la progression vers le niveau suivant. | XP-01, XP-05 |
+| Afficher les quêtes du jour et leur progression. | QUE-01 |
+| Valider un rituel de récupération du jour. | non couvert |
+| Proposer de reprendre une séance interrompue. | DUR-04, SEA-03 |
+
+### Séances
+
+| Fonctionnalité | Cas |
+|---|---|
+| Lister les séances sauvegardées et les modèles rapides. | AFF-02 |
+| Composer une séance à partir de groupes musculaires, d'une durée et de filtres facultatifs. | non couvert |
+| Créer une séance à la main, exercice par exercice. | non couvert |
+| Dupliquer, modifier ou supprimer une séance sauvegardée. | non couvert |
+| Créer, modifier et supprimer un exercice personnalisé. | non couvert |
+| Saisir poids, répétitions ou durée de chaque série et la valider. | SEA-01, SEA-04 |
+| Lancer un repos automatique entre les séries. | non couvert |
+| Appliquer la charge suggérée aux séries restantes. | non couvert |
+| Remplacer un exercice par une variante plus difficile. | non couvert |
+| Chronométrer la séance depuis son heure de début. | DUR-01, DUR-02 |
+| Prévenir qu'une séance de moins de 5 minutes ne donne pas d'XP. | SEA-02, DUR-03 |
+| Quitter la séance avec confirmation d'abandon. | non couvert |
+| Terminer la séance et afficher le récapitulatif avec le détail de l'XP. | XP-01, FIN-01, FIN-02, AFF-06 |
+| Enregistrer un nouveau record personnel. | REC-01 |
+| Lancer une séance en équipe depuis un salon et voir les membres présents. | LOB-01, LOB-02 |
+| Afficher le bonus d'XP et le butin d'une séance en équipe. | non couvert |
+| Consulter la progression d'un exercice : record, courbe, historique des séances. | GRA-01, GRA-02 |
+| Consulter les progressions de calisthénie par famille de mouvement. | non couvert |
+
+### Stats
+
+| Fonctionnalité | Cas |
+|---|---|
+| Afficher volume, temps et évolution par rapport à la période précédente. | AFF-03 |
+| Changer la période affichée. | non couvert |
+| Afficher le volume soulevé et le détail par barre. | non couvert |
+| Afficher la part de volume par muscle. | non couvert |
+| Afficher le calendrier des séances et filtrer l'historique par jour. | non couvert |
+| Supprimer une séance de l'historique. | XP-04 |
+| Saisir une pesée et afficher la courbe de poids avec le poids cible. | non couvert |
+| Rappeler une pesée quand la dernière date de plus de 7 jours. | non couvert |
+| Afficher la barre de niveau. | XP-05 |
+
+### Social
+
+| Fonctionnalité | Cas |
+|---|---|
+| Ajouter un ami par son tag, accepter, refuser ou annuler une demande. | AMI-01 |
+| Retirer un ami. | AMI-02 |
+| Afficher le profil d'un ami en lecture seule, accessible aux seuls amis acceptés. | non couvert |
+| Afficher le classement entre amis, de la semaine ou au total. | CLA-01, CLA-02 |
+| Inviter un ami à une séance en équipe, accepter ou ignorer l'invitation. | LOB-01 |
+| Créer un groupe de streak, y inviter des amis, valider la streak du jour et quitter le groupe. | non couvert |
+| Afficher le bonus d'XP du groupe et le niveau d'amitié. | non couvert |
+
+### Profil
+
+| Fonctionnalité | Cas |
+|---|---|
+| Afficher le profil : niveau, rang, titre équipé et cadre. | AFF-05 |
+| Mettre des trophées en vitrine. | GAI-03 |
+| Afficher les records mis en avant et l'activité sur 12 mois. | non couvert |
+| Modifier le profil : pseudo, identité, mensurations, poids cible, objectif, rythme. | DRO-03 |
+| Choisir un titre et un cadre ordinaire. | non couvert |
+| Consulter la progression des rangs. | non couvert |
+| Consulter la salle des trophées, trophées secrets masqués tant que non obtenus. | non couvert |
+| Ouvrir un coffre et utiliser un objet de l'inventaire. | GAI-01 |
+| Équiper un cadre unique, réservé tant qu'il n'est pas débloqué. | GAI-02 |
+
+### Réglages
+
+| Fonctionnalité | Cas |
+|---|---|
+| Afficher son code de parrainage. | GAI-04, GAI-05, GAI-06 |
+| Choisir les unités de poids et de distance. | non couvert |
+| Choisir le thème du profil. | non couvert |
+| Activer les rappels d'entraînement. | non couvert |
+| Lire la politique de confidentialité, les conditions d'utilisation et les mentions légales. | non couvert |
+| Revoir le tutoriel en entier ou par chapitre. | non couvert |
+| Se déconnecter. | CON-09 |
+| Supprimer son compte. | non couvert |
+| Ne pas afficher les outils de test hors du mode développeur. | AFF-07, ROU-01, ROU-02 |
+
+### Transversal
+
+| Fonctionnalité | Cas |
+|---|---|
+| Afficher un bandeau quand l'appareil est hors ligne et garder les séances sur l'appareil. | HOR-01, HOR-02 |
+| Afficher un bandeau quand le serveur met du temps à répondre. | non couvert |
+| Installer l'application sur l'écran d'accueil d'un téléphone. | IPH-01, IPH-02 |
+| Envoyer les requêtes vers l'API prévue uniquement. | RES-01 |
+| Envoyer les en-têtes de sécurité. | ENT-01, ENT-02 |
+| Conserver séparées les données de deux comptes. | DRO-01, DRO-02 |
+| Garder l'XP du compte stable à la synchronisation. | XP-03, XP-06, XP-07, FIN-03 |
+| Limiter le nombre de séances qui donnent de l'XP par jour. | XP-02 |
+| Limiter le nombre de tentatives de connexion. | CON-03 |
+| Revenir à la connexion quand la session expire. | CON-04 |
 
 ## Fiches des cas
 
@@ -229,4 +350,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-15 | répétition, pointe de develop 230c8ac, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (AFF-01) | 3 | 0 | 0 | |
 | 2026-12-16 | branche main | 3 rejoués (XP-05, ROU-01, ROU-02 avec jeton sur une seule route) | 3 | 0 | 0 | |
 | 2026-12-16 | branche main | 3 dont 1 partiel (INS-04) | 2 | 0 | 0 | |
-| 2026-12-21 | PWA de recette | 4 dont 1 partiel (DUR-03) | 3 | 0 | 0 | |
+| 2026-12-21 | PWA de recette | 5 dont 1 partiel (DUR-03) | 4 | 0 | 0 | |
