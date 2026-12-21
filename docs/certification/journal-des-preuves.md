@@ -612,3 +612,11 @@ Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
 J'ai remplacé l'observation de DUR-02 par un relevé : écran verrouillé 6 minutes sur iPhone, durée affichée 6 minutes. Le résultat reste OK. Le constat sans relevé chiffré du même jour est remplacé.
 
 Preuve : [#135](https://github.com/ClemLy/Athly/issues/135), [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-21 : en-tête de cache de l'API, ENT-02 (#71)
+
+J'ai ajouté `back/tests/cacheApi.test.js` : une route protégée sans jeton (401) et une route inconnue (404) sous `/api` portent `Cache-Control: no-store`. L'en-tête est posé pour tout `/api` dans `back/app.js`, je n'ai pas changé ce comportement. Les routes de santé et les réponses hors `/api` n'ont pas d'en-tête de cache et ne renvoient aucune donnée.
+
+ENT-02 passe de partiel à OK. Tests du back : 38 suites, 810 tests passés (`npm test` dans `back`), lint sans erreur.
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
