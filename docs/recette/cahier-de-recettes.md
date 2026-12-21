@@ -18,6 +18,10 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | INS-02 | Inscription | Mot de passe de moins de 8 caractères, ou sans chiffre | refus avec un message lisible | | | | |
 | INS-03 | Inscription | Email déjà utilisé | refus sans révéler d'autre information | | | | |
 | INS-04 | Inscription | Valider le compte avec le bon code, puis avec un mauvais code | le bon code ouvre la session, le mauvais est refusé | Le bon code vérifie le compte. Le refus d'un mauvais code n'est pas essayé. | Partiel | 2026-12-16 | |
+| INS-05 | Inscription | Redemander le code de vérification, puis une seconde fois dans la minute | un nouveau code arrive, la seconde demande dans la minute n'envoie rien | | | | |
+| INS-06 | Inscription | Valider le compte avec un code reçu depuis plus de 10 minutes | refus avec le message d'expiration, nouveau code possible | | | | |
+| INS-07 | Inscription | Saisir 5 codes erronés, puis un 6e essai | refus après 5 essais, un nouveau code remet le compteur à zéro | | | | |
+| INS-08 | Inscription | Délai d'arrivée du mail de vérification | le mail arrive avant l'expiration du code, 10 minutes | Un courrier est arrivé plusieurs heures après la création du compte, code expiré. | Anomalie | | #195 |
 | CON-01 | Connexion | Connexion avec des identifiants valides | accès à l'accueil | Je me connecte avec un compte existant de la base restaurée et j'arrive sur l'accueil. | OK | 2026-12-15 | |
 | CON-02 | Connexion | Mot de passe erroné | message d'erreur identique à celui d'un email inconnu | | | | |
 | CON-03 | Connexion | Plus de 20 tentatives en 15 minutes | limitation de débit avec un message | | | | |
@@ -84,7 +88,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | DUR-02 | Durée | Séance de plus de 5 minutes avec l'écran verrouillé | la durée enregistrée est la durée réelle | Écran verrouillé 6 minutes sur iPhone, durée affichée 6 minutes, relevé le 2026-12-21. | OK | 2026-12-21 | |
 | DUR-03 | Durée | Terminer une séance à 4 min 30, puis une autre à 5 min 30 | à 4 min 30 la séance ne compte pas et aucun XP n'est donné, à 5 min 30 elle compte | Réduction d'XP non observée : le compte de test avait un plancher d'XP. | Partiel | 2026-12-21 | |
 | DUR-04 | Durée | Fermer l'application en pleine séance, la rouvrir avant puis après 12 h | reprise proposée avant 12 h avec le bon chronomètre, abandonnée après | Reprise après fermeture et réouverture : séance proposée avec la série et le bon chrono. Limite de 12 h simulée en reculant l'horodatage de la sauvegarde locale, non attendue en temps réel. | OK | 2026-12-21 | |
-| FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | | | | |
+| FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | Non joué : bloqué par la configuration du courrier en recette. | non joué | | |
 | FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | aucun gain faux, une phrase explique pourquoi l'XP ne monte pas | | OK | 2026-12-21 | |
 | FIN-03 | Écran de fin | Synchroniser après la séance de FIN-01 et de FIN-02 | l'XP reste celle de l'écran de fin | Joué à la suite de FIN-02 uniquement, FIN-01 reste à jouer. | OK | 2026-12-21 | |
 | FIN-04 | Écran de fin | Après une séance absorbée par le plancher, regarder « Récents » et l'historique des stats | le gain affiché est celui de l'écran de fin | « Récents » et l'historique des stats affichent le gain brut de la séance, l'écran de fin affiche +0 XP. | Anomalie | 2026-12-21 | #190 |
@@ -102,7 +106,9 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Se connecter avec un compte tiers, bouton affiché seulement si cette connexion est configurée. | non couvert |
 | Voir la progression des cadres sur l'écran de connexion. | non couvert |
 | Créer un compte avec un pseudo, un e-mail et un mot de passe, après consentement. | INS-01, INS-02, INS-03 |
-| Valider l'adresse e-mail avec un code. | INS-04 |
+| Valider l'adresse e-mail avec un code. | INS-04, INS-06, INS-07 |
+| Redemander le code de vérification, une fois par minute. | INS-05 |
+| Recevoir le code de vérification par courrier. | INS-08 |
 | Demander un code pour définir un nouveau mot de passe. | MDP-01, MDP-02 |
 | Refuser l'accès aux routes protégées sans jeton valide. | CON-06, CON-07, DRO-04 |
 
@@ -342,6 +348,31 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Étapes : lire l'écran de fin, puis ouvrir « Récents » de l'accueil et l'historique de l'écran des stats.
 - Attendu : le gain affiché dans les deux listes est celui de l'écran de fin.
 - Note : anomalie suivie dans #190, liée à #124.
+
+### INS-05
+
+- Préconditions : compte créé, adresse non vérifiée.
+- Étapes : demander un nouveau code depuis l'écran de vérification, relever le courrier, redemander aussitôt.
+- Attendu : le premier renvoi envoie un nouveau code qui remplace le précédent. Dans la minute, la réponse est la même mais aucun courrier n'est envoyé.
+
+### INS-06
+
+- Préconditions : compte non vérifié avec un code reçu depuis plus de 10 minutes.
+- Étapes : saisir ce code sur l'écran de vérification.
+- Attendu : refus avec le message d'expiration. Un nouveau code est demandable.
+
+### INS-07
+
+- Préconditions : compte non vérifié avec un code valide.
+- Étapes : saisir 5 codes erronés, puis un 6e essai, puis demander un nouveau code et saisir le bon.
+- Attendu : chaque erreur indique les essais restants. Après 5 erreurs, refus même avec le bon code. Un nouveau code remet le compteur à zéro.
+
+### INS-08
+
+- Préconditions : environnement où l'envoi du courrier est configuré.
+- Étapes : créer un compte, relever l'heure de création et l'heure d'arrivée du courrier.
+- Attendu : le courrier arrive avant l'expiration du code (10 minutes).
+- Note : anomalie suivie dans #195.
 
 ## Suivi
 

@@ -612,3 +612,13 @@ Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
 J'ai remplacé l'observation de DUR-02 par un relevé : écran verrouillé 6 minutes sur iPhone, durée affichée 6 minutes. Le résultat reste OK. Le constat sans relevé chiffré du même jour est remplacé.
 
 Preuve : [#135](https://github.com/ClemLy/Athly/issues/135), [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-21 : courrier de vérification d'inscription (#71, #195)
+
+J'ai ouvert #195 : l'envoi du courrier de vérification est fragile. Sur la recette, aucun service d'envoi n'est configuré, donc aucun courrier ne part et l'échec n'apparaît que dans les journaux du serveur. Sur un environnement où l'envoi est configuré, un courrier est arrivé plusieurs heures après la création du compte, code expiré.
+
+J'ai ajouté au cahier INS-05 (renvoi du code), INS-06 (expiration à 10 minutes), INS-07 (limite de 5 essais), tous trois vides, et INS-08 (délai d'arrivée) en anomalie, renvoyée à #195. FIN-01 est noté non joué : bloqué par la configuration du courrier en recette.
+
+Prévu, non fait : configurer l'envoi en recette, jouer INS-05 à INS-07 et FIN-01. Les critères de #71 ne sont pas remplis.
+
+Preuve : [#195](https://github.com/ClemLy/Athly/issues/195), [#71](https://github.com/ClemLy/Athly/issues/71).
