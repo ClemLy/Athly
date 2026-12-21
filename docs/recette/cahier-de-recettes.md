@@ -31,7 +31,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | MDP-02 | Mot de passe oublié | Code expiré ou erroné | refus, nouveau code possible | | | | |
 | SEA-01 | Séance | Créer une séance, saisir des séries, la terminer | la séance apparaît dans l'historique | | | | |
 | SEA-02 | Séance | Séance de moins de 5 minutes | aucun XP accordé | En terminant avant 5 minutes, l'application prévient qu'aucune XP ni série ne sera comptée. XP inchangée après coup : non vérifié. | OK | 2026-12-15 | |
-| SEA-03 | Séance | Quitter l'application en cours de séance puis revenir | le brouillon est repris | | | | |
+| SEA-03 | Séance | Quitter l'application en cours de séance puis revenir | le brouillon est repris | Même constat que DUR-04. | OK | 2026-12-21 | |
 | SEA-04 | Séance | Lancer une séance Jambes et valider 2 séries de squat à 60 kg x 10 | les 2 séries sont validées | Les 2 séries sont validées. | OK | 2026-12-15 | |
 | XP-01 | XP | Terminer une séance valide | l'XP et le niveau augmentent | Je termine à 5 min 23 s : +508 XP (8 de séance, 500 de la quête Forgeron), niveau supérieur atteint. | OK | 2026-12-15 | |
 | XP-02 | XP | Plus de 2 séances avec XP le même jour | la troisième ne donne pas d'XP | Avec trois séances de plus de 5 minutes le même jour, les deux premières donnent de l'XP. La troisième affiche +0 XP et le message « Limite d'XP du jour atteinte. Reviens demain pour en gagner à nouveau. » XP et niveau identiques après rechargement. | OK | 2026-12-15 |  |
@@ -48,8 +48,8 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | CLA-02 | Classement | Un utilisateur non ami | n'apparaît pas | Un compte avec une demande d'ami en attente n'apparaît pas dans le classement. Les autres cas de non-amis ne sont pas testés. | Partiel | 2026-12-15 |  |
 | ROU-01 | Routes de test | Appeler chaque route de test sur l'environnement visé | réponse 404 sur chaque environnement joué | Constat du 2026-12-16 : les 14 chemins sous /api/debug répondent 404 sans jeton. Répétition (2026-12-15) : les routes de test répondent 404. | OK | 2026-12-16 |  |
 | ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration qui active le mode de production du code, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Constat du 2026-12-16 : les 14 chemins répondent 404 sans jeton. Avec un jeton valide, essai sur give-chests seul : 404. Répétition (2026-12-15) : 404 NOT_FOUND pour les 14 routes, sans jeton et avec un jeton valide. | OK | 2026-12-16 | #60 |
-| ENT-01 | En-têtes de sécurité | Contrôler les en-têtes de la PWA | en-têtes de sécurité présents sur toutes les pages | | | | |
-| ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | | | | |
+| ENT-01 | En-têtes de sécurité | Contrôler les en-têtes de la PWA | en-têtes de sécurité présents sur toutes les pages | En-têtes de sécurité présents sur 4 pages de la PWA. | OK | 2026-12-21 | |
+| ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | En-têtes de sécurité présents. Pas d'en-tête de cache sur les routes publiques de santé et les 404. Routes protégées non vérifiées. | Partiel | 2026-12-21 | |
 | HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | | | | |
 | HOR-02 | Hors ligne | Ouvrir l'application sans réseau | l'application s'ouvre avec les données locales | | | | |
 | IPH-01 | Installation sur iPhone | Ajouter la PWA à l'écran d'accueil depuis Safari | icône, nom et plein écran corrects | | | | |
@@ -87,6 +87,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | | | | |
 | FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | aucun gain faux, une phrase explique pourquoi l'XP ne monte pas | | OK | 2026-12-21 | |
 | FIN-03 | Écran de fin | Synchroniser après la séance de FIN-01 et de FIN-02 | l'XP reste celle de l'écran de fin | Joué à la suite de FIN-02 uniquement, FIN-01 reste à jouer. | OK | 2026-12-21 | |
+| FIN-04 | Écran de fin | Après une séance absorbée par le plancher, regarder « Récents » et l'historique des stats | le gain affiché est celui de l'écran de fin | « Récents » et l'historique des stats affichent le gain brut de la séance, l'écran de fin affiche +0 XP. | Anomalie | 2026-12-21 | #190 |
 
 ## Fonctionnalités de l'application
 
@@ -111,7 +112,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 |---|---|
 | Afficher la séance recommandée et la lancer d'un appui. | AFF-01 |
 | Afficher l'état d'un compte sans séance avec un accès à la première séance. | non couvert |
-| Afficher la semaine en cours et les séances récentes. | AFF-01, AFF-08 |
+| Afficher la semaine en cours et les séances récentes. | AFF-01, AFF-08, FIN-04 |
 | Afficher le niveau et la progression vers le niveau suivant. | XP-01, XP-05 |
 | Afficher les quêtes du jour et leur progression. | QUE-01 |
 | Valider un rituel de récupération du jour. | non couvert |
@@ -335,6 +336,13 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Étapes : recharger l'application, laisser la synchronisation suivante se faire, relever l'XP.
 - Attendu : l'XP est celle de l'écran de fin, sans baisse ni remontée.
 
+### FIN-04
+
+- Préconditions : compte dont le plancher d'XP est au-dessus de la somme de l'historique, séance terminée comme dans FIN-02.
+- Étapes : lire l'écran de fin, puis ouvrir « Récents » de l'accueil et l'historique de l'écran des stats.
+- Attendu : le gain affiché dans les deux listes est celui de l'écran de fin.
+- Note : anomalie suivie dans #190, liée à #124.
+
 ## Suivi
 
 | Date | Environnement | Cas joués | OK | KO | Anomalies | Rapport |
@@ -350,4 +358,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-15 | répétition, pointe de develop 230c8ac, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (AFF-01) | 3 | 0 | 0 | |
 | 2026-12-16 | branche main | 3 rejoués (XP-05, ROU-01, ROU-02 avec jeton sur une seule route) | 3 | 0 | 0 | |
 | 2026-12-16 | branche main | 3 dont 1 partiel (INS-04) | 2 | 0 | 0 | |
-| 2026-12-21 | PWA de recette | 5 dont 1 partiel (DUR-03) | 4 | 0 | 0 | |
+| 2026-12-21 | PWA de recette | 9 dont 2 partiels (DUR-03, ENT-02) et 1 anomalie (FIN-04) | 6 | 0 | 1 | #190 |
