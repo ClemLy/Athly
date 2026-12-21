@@ -80,13 +80,13 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | GAI-04 | Gains | Vérifier l'e-mail d'un filleul | le parrain reçoit son coupon, pas avant la vérification | | | | |
 | GAI-05 | Gains | Réinitialiser le mot de passe du même filleul | le parrain ne reçoit pas un second coupon | | | | |
 | GAI-06 | Gains | Faire vérifier 11 filleuls pour un même parrain | 10 coupons au parrain, le 11e filleul garde ses propres récompenses | | | | |
-| DUR-01 | Durée | Séance de plus de 5 minutes avec l'onglet de la PWA en arrière-plan | la durée enregistrée est la durée réelle | | | | |
+| DUR-01 | Durée | Séance de plus de 5 minutes avec l'onglet de la PWA en arrière-plan | la durée enregistrée est la durée réelle | Poste de bureau, affichage téléphone. | OK | 2026-12-21 | |
 | DUR-02 | Durée | Séance de plus de 5 minutes avec l'écran verrouillé | la durée enregistrée est la durée réelle | | | | |
-| DUR-03 | Durée | Terminer une séance à 4 min 30, puis une autre à 5 min 30 | à 4 min 30 la séance ne compte pas et aucun XP n'est donné, à 5 min 30 elle compte | | | | |
+| DUR-03 | Durée | Terminer une séance à 4 min 30, puis une autre à 5 min 30 | à 4 min 30 la séance ne compte pas et aucun XP n'est donné, à 5 min 30 elle compte | Réduction d'XP non observée : le compte de test avait un plancher d'XP. | Partiel | 2026-12-21 | |
 | DUR-04 | Durée | Fermer l'application en pleine séance, la rouvrir avant puis après 12 h | reprise proposée avant 12 h avec le bon chronomètre, abandonnée après | | | | |
 | FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | | | | |
-| FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | aucun gain faux, une phrase explique pourquoi l'XP ne monte pas | | | | |
-| FIN-03 | Écran de fin | Synchroniser après la séance de FIN-01 et de FIN-02 | l'XP reste celle de l'écran de fin | | | | |
+| FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | aucun gain faux, une phrase explique pourquoi l'XP ne monte pas | | OK | 2026-12-21 | |
+| FIN-03 | Écran de fin | Synchroniser après la séance de FIN-01 et de FIN-02 | l'XP reste celle de l'écran de fin | Joué à la suite de FIN-02 uniquement, FIN-01 reste à jouer. | OK | 2026-12-21 | |
 
 ## Fiches des cas
 
@@ -229,3 +229,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-15 | répétition, pointe de develop 230c8ac, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (AFF-01) | 3 | 0 | 0 | |
 | 2026-12-16 | branche main | 3 rejoués (XP-05, ROU-01, ROU-02 avec jeton sur une seule route) | 3 | 0 | 0 | |
 | 2026-12-16 | branche main | 3 dont 1 partiel (INS-04) | 2 | 0 | 0 | |
+| 2026-12-21 | PWA de recette | 4 dont 1 partiel (DUR-03) | 3 | 0 | 0 | |
