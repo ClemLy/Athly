@@ -588,3 +588,13 @@ J'ai ajouté au cahier la liste des fonctionnalités, établie par lecture du co
 Prévu, non fait : FIN-01, DUR-02, les cas « non couvert » de la liste, les autres cas vides ou partiels. Les critères de #71 ne sont pas remplis.
 
 Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-21 : résultats ENT, SEA-03 et FIN-04 (#71)
+
+J'ai joué sur la PWA de recette : ENT-01 OK (en-têtes de sécurité présents sur 4 pages), SEA-03 OK (même constat que DUR-04), ENT-02 partiel (en-têtes de sécurité présents, pas d'en-tête de cache sur les routes publiques de santé et les 404, routes protégées non vérifiées).
+
+J'ai ajouté FIN-04 et relevé une anomalie : après une séance absorbée par le plancher d'XP, les « Récents » et l'historique des stats affichent le gain brut, l'écran de fin affiche +0 XP. Issue : [#190](https://github.com/ClemLy/Athly/issues/190), liée à #124.
+
+Prévu, non fait : FIN-01, DUR-02, la vérification des routes protégées pour ENT-02, les autres cas vides ou partiels. Les critères de #71 ne sont pas remplis.
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
