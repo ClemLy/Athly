@@ -622,3 +622,10 @@ J'ai ajouté au cahier INS-05 (renvoi du code), INS-06 (expiration à 10 minutes
 Prévu, non fait : configurer l'envoi en recette, jouer INS-05 à INS-07 et FIN-01. Les critères de #71 ne sont pas remplis.
 
 Preuve : [#195](https://github.com/ClemLy/Athly/issues/195), [#71](https://github.com/ClemLy/Athly/issues/71).
+## 2026-12-21 : en-tête de cache de l'API, ENT-02 (#71)
+
+J'ai ajouté `back/tests/cacheApi.test.js` : une route protégée sans jeton (401) et une route inconnue (404) sous `/api` portent `Cache-Control: no-store`. L'en-tête est posé pour tout `/api` dans `back/app.js`, je n'ai pas changé ce comportement. Les routes de santé et les réponses hors `/api` n'ont pas d'en-tête de cache et ne renvoient aucune donnée.
+
+ENT-02 passe de partiel à OK. Tests du back : 38 suites, 810 tests passés (`npm test` dans `back`), lint sans erreur.
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).

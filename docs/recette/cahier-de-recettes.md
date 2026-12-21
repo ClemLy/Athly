@@ -53,7 +53,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | ROU-01 | Routes de test | Appeler chaque route de test sur l'environnement visé | réponse 404 sur chaque environnement joué | Constat du 2026-12-16 : les 14 chemins sous /api/debug répondent 404 sans jeton. Répétition (2026-12-15) : les routes de test répondent 404. | OK | 2026-12-16 |  |
 | ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration qui active le mode de production du code, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Constat du 2026-12-16 : les 14 chemins répondent 404 sans jeton. Avec un jeton valide, essai sur give-chests seul : 404. Répétition (2026-12-15) : 404 NOT_FOUND pour les 14 routes, sans jeton et avec un jeton valide. | OK | 2026-12-16 | #60 |
 | ENT-01 | En-têtes de sécurité | Contrôler les en-têtes de la PWA | en-têtes de sécurité présents sur toutes les pages | En-têtes de sécurité présents sur 4 pages de la PWA. | OK | 2026-12-21 | |
-| ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | En-têtes de sécurité présents. Pas d'en-tête de cache sur les routes publiques de santé et les 404. Routes protégées non vérifiées. | Partiel | 2026-12-21 | |
+| ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | Routes sous /api : no-store, vérifié par un test. Routes de santé et réponses hors /api sans en-tête de cache, réponses publiques sans donnée. | OK | 2026-12-21 | |
 | HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | | | | |
 | HOR-02 | Hors ligne | Ouvrir l'application sans réseau | l'application s'ouvre avec les données locales | | | | |
 | IPH-01 | Installation sur iPhone | Ajouter la PWA à l'écran d'accueil depuis Safari | icône, nom et plein écran corrects | | | | |
@@ -389,4 +389,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-15 | répétition, pointe de develop 230c8ac, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (AFF-01) | 3 | 0 | 0 | |
 | 2026-12-16 | branche main | 3 rejoués (XP-05, ROU-01, ROU-02 avec jeton sur une seule route) | 3 | 0 | 0 | |
 | 2026-12-16 | branche main | 3 dont 1 partiel (INS-04) | 2 | 0 | 0 | |
-| 2026-12-21 | PWA de recette | 10 dont 2 partiels (DUR-03, ENT-02), 1 anomalie (FIN-04) et 1 rejoué (INS-01), non compté | 7 | 0 | 1 | #190 |
+| 2026-12-21 | PWA de recette | 10 dont 1 partiel (DUR-03), 1 anomalie (FIN-04) et 1 rejoué (INS-01), non compté | 8 | 0 | 1 | #190 |
