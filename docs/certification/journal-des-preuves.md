@@ -639,3 +639,13 @@ IPH-01, IPH-02, HOR-01 et HOR-02 sont notés non joués : à jouer après #197 e
 Prévu, non fait : les autres cas vides ou partiels. Les critères de #71 ne sont pas remplis.
 
 Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-21 : tests des codes et des limites de l'authentification (#71)
+
+J'ai ajouté `back/tests/authCodesLimites.test.js`, 7 tests sans changement du comportement de l'API : mot de passe sans chiffre refusé (INS-02), nouveau code après la minute qui remplace l'ancien (INS-05), code de vérification expiré refusé puis nouveau code accepté (INS-06), 6e essai refusé après 5 codes erronés et compteur remis à zéro par un nouveau code (INS-07), même réponse pour un mot de passe erroné et une adresse inconnue (CON-02), code de réinitialisation expiré ou erroné refusé puis nouveau code accepté (MDP-02). L'expiration et le délai d'une minute sont simulés en base.
+
+Ces six cas passent à OK dans le cahier. Tests du back : 39 suites, 817 tests passés (`npm test` dans `back`), lint sans erreur (`npm run lint`).
+
+Prévu, non fait : CON-03 (limitation de débit), désactivée sous Jest, demande un test dédié avec le limiteur actif.
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
