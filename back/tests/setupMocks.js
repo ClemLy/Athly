@@ -14,6 +14,7 @@
 jest.mock('../services/email.service', () => ({
   sendVerificationEmail: jest.fn().mockResolvedValue({ mocked: true }),
   sendResetPasswordEmail: jest.fn().mockResolvedValue({ mocked: true }),
+  isConfigured: jest.fn().mockReturnValue(true),
 }));
 
 // La connexion à la base charge `os` avec un import() dynamique, que Jest ne gère

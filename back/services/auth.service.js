@@ -11,7 +11,7 @@ const { rewardReferrerIfEligible } = require("./referral.service");
 const { containsProfanity } = require("../utils/profanityFilter");
 
 const MAX_OTP_ATTEMPTS  = 5;
-const CODE_TTL_VERIFY   = 10 * 60 * 1000; // 10 min
+const CODE_TTL_VERIFY   = 30 * 60 * 1000; // 30 min, durée annoncée dans email.service
 const CODE_TTL_RESET    = 15 * 60 * 1000; // 15 min
 const CODE_RESEND_DELAY = 60 * 1000;      // 1 email de code par minute et par compte
 const BCRYPT_ROUNDS     = 12;
@@ -65,6 +65,17 @@ function codeMatches(userId, submitted, storedHash) {
 // Le front affiche de son côté un compte à rebours avant de proposer le renvoi.
 function canSendCode(user) {
   return !user.lastCodeSentAt || Date.now() - user.lastCodeSentAt.getTime() >= CODE_RESEND_DELAY;
+}
+
+// Attend l'envoi pour que l'écran puisse dire que le courrier n'est pas parti.
+async function sendVerificationCode(email, code, label) {
+  try {
+    await emailService.sendVerificationEmail(email, code);
+    return true;
+  } catch (err) {
+    console.error(`[${label}] Code de vérification non envoyé :`, err.code || err.message);
+    return false;
+  }
 }
 
 // Code de parrainage lisible : ATH-XXXXX (sans 0/O/1/I ambigus).
@@ -203,15 +214,15 @@ class AuthService {
       }
     }
 
-    // Envoi non-bloquant : un échec SMTP ne plante pas la réponse
-    emailService.sendVerificationEmail(email, verificationCode).catch(err =>
-      console.error("[register] Email de vérification :", err.message)
-    );
+    // Un échec d'envoi ne fait pas échouer l'inscription : le compte existe,
+    // l'écran de vérification propose le renvoi.
+    const emailSent = await sendVerificationCode(email, verificationCode, "register");
 
     return {
       message:  "Compte créé. Vérifie ta boîte mail.",
       email,
       referred: Boolean(referrer),
+      emailSent,
     };
   }
 
@@ -231,6 +242,7 @@ class AuthService {
     if (!user.isVerified) {
       // Nouveau code seulement si le précédent date de plus d'une minute :
       // des tentatives de connexion répétées ne doivent pas inonder la boîte mail.
+      let emailSent;
       if (canSendCode(user)) {
         const verificationCode = generateCode();
         user.verificationCode  = hashCode(user._id, verificationCode);
@@ -239,16 +251,17 @@ class AuthService {
         user.verifyAttempts    = 0;
         await user.save();
 
-        emailService.sendVerificationEmail(user.email, verificationCode).catch(err =>
-          console.error("[login] Renvoi du code :", err.message)
-        );
+        emailSent = await sendVerificationCode(user.email, verificationCode, "login");
       }
 
-      throw httpError(
+      const err = httpError(
         "Ton adresse email n'est pas encore confirmée. Entre le code à 6 chiffres reçu par email.",
         403,
         "EMAIL_NOT_VERIFIED"
       );
+      // Le mot de passe est déjà vérifié ici : l'indicateur ne révèle rien à un tiers.
+      if (emailSent === false) err.emailSent = false;
+      throw err;
     }
 
     const token = makeToken(user._id);
@@ -406,12 +419,15 @@ class AuthService {
 
   // ── Renvoyer le code de vérification ──────────────────────────────────────
   async resendVerification(email) {
+    const genericResponse = { message: "Si cette adresse a un compte en attente, un nouveau code vient d'être envoyé." };
+
+    // Envoi non configuré : même réponse pour toutes les adresses, rien à cacher.
+    if (!emailService.isConfigured()) return { ...genericResponse, emailSent: false };
+
     const user = await User.findOne({ email });
 
     // Réponse identique si l'email n'existe pas ou est déjà vérifié (évite l'énumération)
-    if (!user || user.isVerified || !canSendCode(user)) {
-      return { message: "Si cette adresse a un compte en attente, un nouveau code vient d'être envoyé." };
-    }
+    if (!user || user.isVerified || !canSendCode(user)) return genericResponse;
 
     const verificationCode = generateCode();
     user.verificationCode  = hashCode(user._id, verificationCode);
@@ -420,11 +436,10 @@ class AuthService {
     user.verifyAttempts    = 0;          // réinitialiser le compteur
     await user.save();
 
-    emailService.sendVerificationEmail(email, verificationCode).catch(err =>
-      console.error("[resendVerification] Envoi du code :", err.message)
-    );
-
-    return { message: "Si cette adresse a un compte en attente, un nouveau code vient d'être envoyé." };
+    // L'indicateur n'apparaît qu'en cas d'échec, pour que la réponse d'un envoi
+    // réussi reste celle d'une adresse inconnue.
+    const emailSent = await sendVerificationCode(email, verificationCode, "resendVerification");
+    return emailSent ? genericResponse : { ...genericResponse, emailSent: false };
   }
 
   // ── Mot de passe oublié ────────────────────────────────────────────────────

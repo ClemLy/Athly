@@ -15,11 +15,14 @@ import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../utils/errorMessages';
 import AuthInput from '../../components/inputs/AuthInput';
 import { readPendingEmail, clearPendingEmail } from '../../utils/pendingEmail';
+import {
+  RESEND_DELAY_SECONDS, MAIL_NOT_SENT_MESSAGE, NOTHING_RECEIVED_TIPS,
+  validityText, mailNotSent, resendButtonState,
+} from '../../utils/verificationMail';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const CODE_LENGTH  = 6;
-const RESEND_DELAY = 60; // secondes, aligné sur l'anti-spam serveur
+const CODE_LENGTH = 6;
 
 // ─── Écran ────────────────────────────────────────────────────────────────────
 export default function EmailVerificationScreen({ navigation, route }) {
@@ -28,6 +31,7 @@ export default function EmailVerificationScreen({ navigation, route }) {
   const [email, setEmail] = useState(route?.params?.email || '');
   const [askEmail, setAskEmail] = useState(false);
   const fromLogin = route?.params?.fromLogin || false;
+  const [mailError, setMailError] = useState(Boolean(route?.params?.mailNotSent));
 
   useEffect(() => {
     if (email) return;
@@ -39,7 +43,7 @@ export default function EmailVerificationScreen({ navigation, route }) {
   const [code,      setCode]      = useState('');
   const [loading,   setLoading]   = useState(false);
   const [resending, setResending] = useState(false);
-  const [countdown, setCountdown] = useState(RESEND_DELAY);
+  const [countdown, setCountdown] = useState(RESEND_DELAY_SECONDS);
   const [error,     setError]     = useState('');
   const [errType,   setErrType]   = useState('error');
   const [success,   setSuccess]   = useState('');
@@ -98,10 +102,15 @@ export default function EmailVerificationScreen({ navigation, route }) {
         setError('Entre l\'adresse email de ton compte pour recevoir un code.');
         return;
       }
-      await resendVerificationEmail(email.trim());
+      const res = await resendVerificationEmail(email.trim());
+      setCountdown(RESEND_DELAY_SECONDS);
+      if (mailNotSent(res)) {
+        setMailError(true);
+        return;
+      }
+      setMailError(false);
       setCode('');
       setSuccess('Nouveau code envoyé. Seul le dernier code reçu fonctionne.');
-      setCountdown(RESEND_DELAY);
     } catch (err) {
       setErrType('warning');
       setError(getErrorMessage(err, 'L\'envoi du code n\'a pas abouti. Réessaie dans un instant.'));
@@ -109,6 +118,8 @@ export default function EmailVerificationScreen({ navigation, route }) {
       setResending(false);
     }
   };
+
+  const resendState = resendButtonState(countdown);
 
   return (
     <SafeAreaView style={s.safeArea} edges={['top', 'bottom']}>
@@ -151,13 +162,17 @@ export default function EmailVerificationScreen({ navigation, route }) {
               <Text style={s.emailHighlight}>{email}</Text>
             </Text>
           )}
+          <Text style={s.validity}>{validityText()}</Text>
 
           {fromLogin && (
             <NotificationBanner
-              message="Ton compte n'est pas encore confirmé. Un code t'a été envoyé par email."
+              message={mailError
+                ? 'Ton compte n\'est pas encore confirmé.'
+                : 'Ton compte n\'est pas encore confirmé. Un code t\'a été envoyé par email.'}
               type="info"
             />
           )}
+          {mailError ? <NotificationBanner message={MAIL_NOT_SENT_MESSAGE} type="warning" /> : null}
 
           <OTPCodeInput
             value={code}
@@ -185,24 +200,29 @@ export default function EmailVerificationScreen({ navigation, route }) {
             }
           </TouchableOpacity>
 
-          <Text style={s.spamHint}>
-            Rien reçu après 2 minutes ? Regarde dans tes spams avant de redemander un code.
-          </Text>
+          <View style={s.help}>
+            <Text style={s.helpTitle} accessibilityRole="header">Je n'ai rien reçu</Text>
+            {NOTHING_RECEIVED_TIPS.map((tip) => (
+              <View key={tip} style={s.tipRow}>
+                <Text style={s.tipBullet} importantForAccessibility="no" accessibilityElementsHidden>•</Text>
+                <Text style={s.tipText}>{tip}</Text>
+              </View>
+            ))}
+          </View>
 
           <TouchableOpacity
             style={s.resendBtn}
             onPress={handleResend}
-            disabled={countdown > 0 || resending}
+            disabled={resendState.disabled || resending}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityState={{ disabled: countdown > 0 || resending }}
+            accessibilityLabel={resendState.a11y}
+            accessibilityState={{ disabled: resendState.disabled || resending, busy: resending }}
           >
             {resending ? (
               <ActivityIndicator size="small" color={Colors.primary} />
-            ) : countdown > 0 ? (
-              <Text style={s.resendDisabled}>Renvoyer un code dans {countdown} s</Text>
             ) : (
-              <Text style={s.resendActive}>Renvoyer un code</Text>
+              <Text style={resendState.disabled ? s.resendDisabled : s.resendActive}>{resendState.label}</Text>
             )}
           </TouchableOpacity>
 
@@ -263,8 +283,13 @@ const s = StyleSheet.create({
   changeEmailBtn:  { paddingVertical: 12, marginTop: 4 },
   changeEmailText: { color: Colors.textSecondary, fontSize: 13.5, textDecorationLine: 'underline' },
 
-  spamHint: {
-    color: Colors.textMuted, fontSize: 13, textAlign: 'center',
-    lineHeight: 19, marginTop: 12, paddingHorizontal: 8,
+  validity: {
+    color: Colors.textSecondary, fontSize: 14, textAlign: 'center', lineHeight: 20, marginTop: 8,
   },
+
+  help: { alignSelf: 'stretch', marginTop: 16, paddingHorizontal: 4 },
+  helpTitle: { color: Colors.textPrimary, fontSize: 15, fontWeight: '600', marginBottom: 6 },
+  tipRow: { flexDirection: 'row', marginTop: 4 },
+  tipBullet: { color: Colors.textSecondary, fontSize: 14, lineHeight: 20, width: 14 },
+  tipText: { flex: 1, color: Colors.textSecondary, fontSize: 14, lineHeight: 20 },
 });

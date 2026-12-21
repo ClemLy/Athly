@@ -3,38 +3,76 @@ const path       = require("path");
 
 const LOGO_PATH = path.join(__dirname, "../assets/logo-orange.png");
 
-// ── Transporter ───────────────────────────────────────────────────────────────
-const useSSL  = process.env.SMTP_PORT === "465";
-const smtpPort = parseInt(process.env.SMTP_PORT || "587");
+// Durée de validité annoncée dans le courrier, alignée sur auth.service.
+const VERIFY_CODE_MINUTES = 30;
+const RESET_CODE_MINUTES  = 15;
 
-const transporter = nodemailer.createTransport({
-  host:   process.env.SMTP_HOST,
-  port:   smtpPort,
-  secure: useSSL,          // true → SSL direct (port 465) ; false → STARTTLS (port 587)
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-  tls: {
-    // En dev : désactive la vérification du certificat pour éviter les erreurs self-signed
-    rejectUnauthorized: process.env.NODE_ENV === "production",
-  },
-  // Délai avant abandon (10 s)
-  connectionTimeout: 10000,
-  greetingTimeout:   5000,
-});
+const REQUIRED_VARS = ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"];
 
-transporter.verify((err) => {
-  if (err) {
-    console.error("[SMTP] Connexion échouée :", {
-      code:         err.code,
-      command:      err.command,
-      response:     err.response,
-      responseCode: err.responseCode,
-      message:      err.message,
-    });
+function missingSmtpVars(env = process.env) {
+  return REQUIRED_VARS.filter((name) => !env[name] || !String(env[name]).trim());
+}
+
+// Cause d'un échec d'envoi, lisible dans les journaux sans connaître nodemailer.
+function describeSmtpError(err) {
+  const code = err?.code;
+  const responseCode = err?.responseCode;
+  if (code === "EAUTH" || responseCode === 535) return "le serveur d'envoi refuse l'utilisateur ou la clé";
+  if (code === "EDNS" || code === "ENOTFOUND") return "l'hôte d'envoi est introuvable";
+  if (code === "ETIMEDOUT") return "le serveur d'envoi ne répond pas à temps, port peut-être bloqué par l'hébergeur";
+  if (code === "ECONNECTION" || code === "ECONNREFUSED" || code === "ESOCKET") {
+    return "connexion impossible au serveur d'envoi, hôte ou port incorrect ou bloqué";
   }
-});
+  if (code === "EENVELOPE" || (responseCode >= 550 && responseCode < 560)) {
+    return "l'adresse d'expéditeur ou de destination est refusée";
+  }
+  if (code === "EMAIL_NOT_CONFIGURED") return "l'envoi n'est pas configuré";
+  return "cause inconnue, voir le code ci-dessous";
+}
+
+// ── Transporter ───────────────────────────────────────────────────────────────
+const missing = missingSmtpVars();
+const configured = missing.length === 0;
+let transporter = null;
+
+if (!configured) {
+  // Sans hôte, nodemailer essaierait l'hôte local à chaque envoi.
+  console.warn(
+    `[Courrier] Envoi désactivé : variable(s) manquante(s) ${missing.join(", ")}. ` +
+    "Aucun code de vérification ni de réinitialisation ne sera envoyé."
+  );
+} else {
+  transporter = nodemailer.createTransport({
+    host:   process.env.SMTP_HOST,
+    port:   parseInt(process.env.SMTP_PORT || "587"),
+    secure: process.env.SMTP_PORT === "465", // true → SSL direct (port 465) ; false → STARTTLS (port 587)
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS,
+    },
+    tls: {
+      // En dev : désactive la vérification du certificat pour éviter les erreurs self-signed
+      rejectUnauthorized: process.env.NODE_ENV === "production",
+    },
+    // L'inscription attend la fin de l'envoi : un serveur muet ne doit pas la bloquer.
+    connectionTimeout: 10000,
+    greetingTimeout:   5000,
+    socketTimeout:     15000,
+  });
+
+  transporter.verify((err) => {
+    if (err) {
+      console.error(`[Courrier] Le serveur d'envoi ne répond pas correctement : ${describeSmtpError(err)}.`, {
+        code:         err.code,
+        responseCode: err.responseCode,
+      });
+    }
+  });
+}
+
+function isConfigured() {
+  return configured;
+}
 
 // SMTP_FROM = adresse vérifiée dans Brevo (Senders & IPs)
 // SMTP_USER = credential d'authentification SMTP (≠ expéditeur)
@@ -115,10 +153,10 @@ function baseTemplate({ title, preheader, accent, heading, intro, codeLabel, cod
 function verificationTemplate(code) {
   return baseTemplate({
     title: "Confirme ton adresse email",
-    preheader: `Ton code Athly : ${code}. Il expire dans 10 minutes.`,
+    preheader: `Ton code Athly : ${code}. Il expire dans ${VERIFY_CODE_MINUTES} minutes.`,
     accent: "#FE7439",
     heading: "Confirme ton adresse email",
-    intro: `Entre ce code dans Athly pour activer ton compte. Il expire dans <strong style="color:${C.text};">10&nbsp;minutes</strong>.`,
+    intro: `Entre ce code dans Athly pour activer ton compte. Il expire dans <strong style="color:${C.text};">${VERIFY_CODE_MINUTES}&nbsp;minutes</strong>.`,
     codeLabel: "Ton code",
     code,
     footnote: "Le code ne fonctionne qu'une fois. Ne le partage avec personne, Athly ne te le demandera jamais.",
@@ -128,10 +166,10 @@ function verificationTemplate(code) {
 function resetPasswordTemplate(code) {
   return baseTemplate({
     title: "Ton code pour changer de mot de passe",
-    preheader: `Ton code : ${code}. Il expire dans 15 minutes.`,
+    preheader: `Ton code : ${code}. Il expire dans ${RESET_CODE_MINUTES} minutes.`,
     accent: "#7B77F3",
     heading: "Choisis un nouveau mot de passe",
-    intro: `Entre ce code dans Athly pour définir ton nouveau mot de passe. Il expire dans <strong style="color:${C.text};">15&nbsp;minutes</strong>.`,
+    intro: `Entre ce code dans Athly pour définir ton nouveau mot de passe. Il expire dans <strong style="color:${C.text};">${RESET_CODE_MINUTES}&nbsp;minutes</strong>.`,
     codeLabel: "Ton code",
     code,
     footnote: "Tu n'as rien demandé&nbsp;? Ignore cet email : ton mot de passe actuel reste inchangé.",
@@ -141,6 +179,11 @@ function resetPasswordTemplate(code) {
 // ── Fonction interne d'envoi avec logs détaillés ─────────────────────────────
 
 async function _send(to, subject, html, text, label) {
+  if (!configured) {
+    const err = new Error("Envoi du courrier non configuré.");
+    err.code = "EMAIL_NOT_CONFIGURED";
+    throw err;
+  }
   try {
     const info = await transporter.sendMail({
       from: FROM,
@@ -157,12 +200,11 @@ async function _send(to, subject, html, text, label) {
     });
     return info;
   } catch (err) {
-    console.error(`[SMTP] Échec "${label}" :`, {
+    // Ni la réponse brute ni le message : ils peuvent contenir l'adresse du destinataire.
+    console.error(`[Courrier] Échec "${label}" : ${describeSmtpError(err)}.`, {
       code:         err.code,        // ex: EAUTH, ECONNECTION, ETIMEDOUT
       command:      err.command,     // ex: AUTH, MAIL FROM
-      response:     err.response,    // message brut du serveur SMTP
       responseCode: err.responseCode,// code numérique SMTP (ex: 535)
-      message:      err.message,
     });
     throw err; // re-throw pour que l'appelant décide de la stratégie (log / silencieux)
   }
@@ -175,7 +217,7 @@ async function sendVerificationEmail(email, code) {
     email,
     `${code} est ton code Athly`,
     verificationTemplate(code),
-    `Ton code pour confirmer ton adresse email : ${code}\n\nEntre-le dans l'application Athly. Il expire dans 10 minutes.\n\nSi tu n'es pas à l'origine de cette demande, ignore simplement cet email.`,
+    `Ton code pour confirmer ton adresse email : ${code}\n\nEntre-le dans l'application Athly. Il expire dans ${VERIFY_CODE_MINUTES} minutes.\n\nSi tu n'es pas à l'origine de cette demande, ignore simplement cet email.`,
     "Email de vérification"
   );
 }
@@ -185,9 +227,17 @@ async function sendResetPasswordEmail(email, code) {
     email,
     `${code} est ton code pour changer de mot de passe`,
     resetPasswordTemplate(code),
-    `Ton code pour choisir un nouveau mot de passe : ${code}\n\nEntre-le dans l'application Athly. Il expire dans 15 minutes.\n\nTu n'as rien demandé ? Ignore cet email, ton mot de passe actuel reste inchangé.`,
+    `Ton code pour choisir un nouveau mot de passe : ${code}\n\nEntre-le dans l'application Athly. Il expire dans ${RESET_CODE_MINUTES} minutes.\n\nTu n'as rien demandé ? Ignore cet email, ton mot de passe actuel reste inchangé.`,
     "Email de réinitialisation"
   );
 }
 
-module.exports = { sendVerificationEmail, sendResetPasswordEmail, verificationTemplate, resetPasswordTemplate };
+module.exports = {
+  sendVerificationEmail,
+  sendResetPasswordEmail,
+  verificationTemplate,
+  resetPasswordTemplate,
+  isConfigured,
+  missingSmtpVars,
+  describeSmtpError,
+};

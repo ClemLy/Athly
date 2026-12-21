@@ -24,6 +24,7 @@ exports.loginUser = async (req, res, next) => {
         success: false,
         message: error.message,
         code: error.code,
+        ...(error.emailSent === false && { emailSent: false }),
       });
     }
     next(error);

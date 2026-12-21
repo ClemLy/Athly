@@ -17,6 +17,7 @@ import { register, getRank } from '../../services';
 import { haptics } from '../../services';
 import { getErrorMessage } from '../../utils/errorMessages';
 import { rememberPendingEmail } from '../../utils/pendingEmail';
+import { mailNotSent } from '../../utils/verificationMail';
 
 const EMAIL_RE   = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_PSEUDO = 30;
@@ -166,7 +167,7 @@ export default function RegisterScreen({ navigation }) {
     try {
       setLoading(true);
       setReferralErr('');
-      await register({
+      const res = await register({
         pseudo: pseudo.trim(),
         email: email.trim(),
         password,
@@ -174,7 +175,10 @@ export default function RegisterScreen({ navigation }) {
       });
       haptics.success();
       rememberPendingEmail(email.trim());
-      navigation.navigate('EmailVerification', { email: email.trim() });
+      navigation.navigate('EmailVerification', {
+        email: email.trim(),
+        ...(mailNotSent(res) && { mailNotSent: true }),
+      });
     } catch (error) {
       const code = error?.data?.code;
       haptics.error();
