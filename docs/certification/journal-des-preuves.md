@@ -609,7 +609,7 @@ Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
 
 ## 2026-12-21 : relevé de DUR-02 (#71, #135)
 
-J'ai remplacé l'observation de DUR-02 par un relevé : écran verrouillé 6 minutes sur iPhone, durée affichée 6 minutes. Le résultat reste OK. Le constat sans relevé chiffré du même jour est remplacé.
+J'ai remplacé l'observation de DUR-02 par un relevé : écran verrouillé 6 minutes dans Chrome sur téléphone Android, durée affichée 6 minutes. Le résultat reste OK. Le constat sans relevé chiffré du même jour est remplacé.
 
 Preuve : [#135](https://github.com/ClemLy/Athly/issues/135), [#71](https://github.com/ClemLy/Athly/issues/71).
 
@@ -679,3 +679,11 @@ Cahier : IPH-03 à IPH-05, AND-01, ORD-01, INV-01 et INV-02 ajoutés, non joués
 Prévu, non fait : jouer ces cas sur iPhone, Android et ordinateur, puis IPH-01 et IPH-02.
 
 Preuve : [#197](https://github.com/ClemLy/Athly/issues/197).
+
+## 2026-12-21 : correction de l'appareil des essais sur téléphone (#71)
+
+Mes essais sur téléphone ont été faits sur un téléphone Android (Samsung), pas sur un iPhone. La PWA était ouverte dans Chrome, pas installée. J'ai corrigé l'observation de DUR-02, sa fiche et l'entrée du journal du relevé de DUR-02. Le résultat de DUR-02 reste OK pour la PWA ouverte dans le navigateur. DUR-05 reprend DUR-02 avec la PWA installée : non joué, à rejouer après l'installation sur Android (AND-01).
+
+IPH-01 à IPH-05 sont notés non joués : ils demandent un iPhone. AND-01 est à jouer sur Android (Samsung).
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).

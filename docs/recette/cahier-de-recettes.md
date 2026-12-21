@@ -59,12 +59,12 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | Routes sous /api : no-store, vérifié par un test. Routes de santé et réponses hors /api sans en-tête de cache, réponses publiques sans donnée. | OK | 2026-12-21 | |
 | HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | Non joué : à jouer après #197 et #198. | non joué |  | |
 | HOR-02 | Hors ligne | Ouvrir l'application sans réseau | l'application s'ouvre avec les données locales | Non joué : à jouer après #197 et #198. | non joué |  | |
-| IPH-01 | Installation sur iPhone | Ajouter la PWA à l'écran d'accueil depuis Safari | icône, nom et plein écran corrects | Non joué : à jouer après #197 et #198. | non joué |  | |
-| IPH-02 | Installation sur iPhone | Lancer l'application installée, se connecter, terminer une séance | parcours complet sans écart avec le navigateur | Non joué : à jouer après #197 et #198. | non joué |  | |
-| IPH-03 | Installation sur iPhone | Dans Safari, ouvrir Réglages, « Installer l'application », suivre le guide | trois étapes illustrées : Partager, « Sur l'écran d'accueil », Ajouter ; une fois l'app lancée depuis l'écran d'accueil, l'entrée affiche « Application installée » | | | | |
-| IPH-04 | Installation sur iPhone | Ouvrir Athly depuis Instagram ou Chrome sur iPhone, puis « Installer l'application » | message « Ce navigateur ne permet pas d'installer Athly », marche à suivre vers Safari, bouton pour copier l'adresse | | | | |
-| IPH-05 | Installation sur iPhone | Lire le guide avec VoiceOver | chaque étape est lue avec son numéro, les illustrations sont ignorées, les boutons ont un libellé | | | | |
-| AND-01 | Installation sur Android | Dans Chrome, ouvrir Réglages, « Installer l'application », toucher « Installer Athly » | l'invite du navigateur s'ouvre ; après installation, l'entrée affiche « Application installée » | | | | |
+| IPH-01 | Installation sur iPhone | Ajouter la PWA à l'écran d'accueil depuis Safari | icône, nom et plein écran corrects | Non joué : demande un iPhone. | non joué |  | |
+| IPH-02 | Installation sur iPhone | Lancer l'application installée, se connecter, terminer une séance | parcours complet sans écart avec le navigateur | Non joué : demande un iPhone. | non joué |  | |
+| IPH-03 | Installation sur iPhone | Dans Safari, ouvrir Réglages, « Installer l'application », suivre le guide | trois étapes illustrées : Partager, « Sur l'écran d'accueil », Ajouter ; une fois l'app lancée depuis l'écran d'accueil, l'entrée affiche « Application installée » | Non joué : demande un iPhone. | non joué | | |
+| IPH-04 | Installation sur iPhone | Ouvrir Athly depuis Instagram ou Chrome sur iPhone, puis « Installer l'application » | message « Ce navigateur ne permet pas d'installer Athly », marche à suivre vers Safari, bouton pour copier l'adresse | Non joué : demande un iPhone. | non joué | | |
+| IPH-05 | Installation sur iPhone | Lire le guide avec VoiceOver | chaque étape est lue avec son numéro, les illustrations sont ignorées, les boutons ont un libellé | Non joué : demande un iPhone. | non joué | | |
+| AND-01 | Installation sur Android | Dans Chrome, ouvrir Réglages, « Installer l'application », toucher « Installer Athly » | l'invite du navigateur s'ouvre ; après installation, l'entrée affiche « Application installée » | Non joué : à jouer sur Android (Samsung). | non joué | | |
 | ORD-01 | Installation sur ordinateur | Dans Chrome ou Edge, « Essayer dans le navigateur », puis Réglages, « Installer l'application » | bouton « Installer Athly » si le navigateur le propose, sinon l'adresse à ouvrir sur le téléphone | | | | |
 | INV-01 | Installation | Premier lancement sur téléphone, toucher « Plus tard », relancer l'application | l'invitation s'affiche une fois, puis plus avant une semaine | | | | |
 | INV-02 | Installation | Toucher « Ne plus me le proposer », relancer l'application | l'invitation ne revient plus, l'entrée des réglages reste disponible | | | | |
@@ -95,9 +95,10 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | GAI-05 | Gains | Réinitialiser le mot de passe du même filleul | le parrain ne reçoit pas un second coupon | Couvert : coupon donné une seule fois à la vérification, idempotence testée par le service (parrainageVitrine.test.js, « vérification de l'e-mail : coupon donné une seule fois »). Manque : réinitialisation du mot de passe d'un filleul déjà vérifié, par la route. | Partiel | 2026-12-21 | |
 | GAI-06 | Gains | Faire vérifier 11 filleuls pour un même parrain | 10 coupons au parrain, le 11e filleul garde ses propres récompenses | Vérifié par un test automatique : parrainageVitrine.test.js, « au plus 10 filleuls récompensés par parrain, les suivants gardent leurs propres récompenses » ; le test crée 12 filleuls et la limite de 10 est affirmée. | OK | 2026-12-21 | |
 | DUR-01 | Durée | Séance de plus de 5 minutes avec l'onglet de la PWA en arrière-plan | la durée enregistrée est la durée réelle | Poste de bureau, affichage téléphone. | OK | 2026-12-21 | |
-| DUR-02 | Durée | Séance de plus de 5 minutes avec l'écran verrouillé | la durée enregistrée est la durée réelle | Écran verrouillé 6 minutes sur iPhone, durée affichée 6 minutes, relevé le 2026-12-21. | OK | 2026-12-21 | |
+| DUR-02 | Durée | Séance de plus de 5 minutes avec l'écran verrouillé | la durée enregistrée est la durée réelle | Écran verrouillé 6 minutes dans Chrome sur téléphone Android, durée affichée 6 minutes, relevé le 2026-12-21. | OK | 2026-12-21 | |
 | DUR-03 | Durée | Terminer une séance à 4 min 30, puis une autre à 5 min 30 | à 4 min 30 la séance ne compte pas et aucun XP n'est donné, à 5 min 30 elle compte | Réduction d'XP non observée : le compte de test avait un plancher d'XP. | Partiel | 2026-12-21 | |
 | DUR-04 | Durée | Fermer l'application en pleine séance, la rouvrir avant puis après 12 h | reprise proposée avant 12 h avec le bon chronomètre, abandonnée après | Reprise après fermeture et réouverture : séance proposée avec la série et le bon chrono. Limite de 12 h simulée en reculant l'horodatage de la sauvegarde locale, non attendue en temps réel. | OK | 2026-12-21 | |
+| DUR-05 | Durée | DUR-02 avec la PWA installée | la durée enregistrée est la durée réelle | Non joué : à rejouer après l'installation sur Android (AND-01). | non joué | | |
 | FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | Non joué : bloqué par la configuration du courrier en recette. | non joué | | |
 | FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | aucun gain faux, une phrase explique pourquoi l'XP ne monte pas | | OK | 2026-12-21 | |
 | FIN-03 | Écran de fin | Synchroniser après la séance de FIN-01 et de FIN-02 | l'XP reste celle de l'écran de fin | Joué à la suite de FIN-02 uniquement, FIN-01 reste à jouer. | OK | 2026-12-21 | |
@@ -148,7 +149,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Lancer un repos automatique entre les séries. | non couvert |
 | Appliquer la charge suggérée aux séries restantes. | non couvert |
 | Remplacer un exercice par une variante plus difficile. | non couvert |
-| Chronométrer la séance depuis son heure de début. | DUR-01, DUR-02 |
+| Chronométrer la séance depuis son heure de début. | DUR-01, DUR-02, DUR-05 |
 | Prévenir qu'une séance de moins de 5 minutes ne donne pas d'XP. | SEA-02, DUR-03 |
 | Quitter la séance avec confirmation d'abandon. | non couvert |
 | Terminer la séance et afficher le récapitulatif avec le détail de l'XP. | XP-01, FIN-01, FIN-02, AFF-06 |
@@ -321,7 +322,7 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 
 ### DUR-02
 
-- Préconditions : PWA installée sur iPhone.
+- Préconditions : PWA ouverte dans le navigateur d'un téléphone.
 - Étapes : démarrer une séance, verrouiller l'écran plus de 5 minutes, déverrouiller, terminer.
 - Attendu : la durée enregistrée est la durée réelle.
 
@@ -336,6 +337,12 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Préconditions : séance en cours avec quelques séries saisies.
 - Étapes : fermer l'application, la rouvrir au bout de quelques minutes, puis refaire avec une sauvegarde locale datée de plus de 12 h.
 - Attendu : avant 12 h, la reprise est proposée avec les séries et le bon chronomètre. Au-delà de 12 h, la sauvegarde est abandonnée. La reprise est locale à l'appareil.
+
+### DUR-05
+
+- Préconditions : PWA installée sur le téléphone Android (AND-01 joué).
+- Étapes : comme DUR-02 : démarrer une séance, verrouiller l'écran plus de 5 minutes, déverrouiller, terminer.
+- Attendu : la durée enregistrée est la durée réelle.
 
 ### FIN-01
 
