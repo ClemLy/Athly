@@ -560,3 +560,13 @@ Mesuré dans un navigateur à 375 x 560 (Chromium et WebKit), build web local : 
 Prévu, non fait : le contrôle sur un téléphone réel, clavier ouvert et fermé, et la vérification de l'e-mail (écran qui exige un paramètre de navigation, non joué).
 
 Preuve : [#174](https://github.com/ClemLy/Athly/issues/174).
+
+## 2026-12-18 : message d'attente du serveur (#176)
+
+Le message « Le serveur démarre » est un bandeau global (`ConnectionBanner`, monté dans `App.js`), donc visible sur tous les écrans, pas seulement la connexion. Il apparaît quand une requête dépasse 4 s et ne part que lorsqu'il n'y a plus aucune requête comptée en attente. Une requête qui ne se termine jamais (ni réponse ni erreur) le gardait donc affiché après la réponse des autres.
+
+J'ai déplacé le suivi dans `front/src/api/slowRequests.js` et ajouté un délai : une requête encore en attente 35 s après son départ (délai du client : 30 s) cesse de compter. Quatre tests couvrent le suivi, dont le cas d'une requête qui ne se termine pas : sans le délai, deux échouent, avec, les quatre passent. Tests du front : 27 suites, 298 tests passés (`npm test` dans `front`). Une connexion lente simulée dans un navigateur affiche le bandeau puis le retire à la réponse.
+
+Non établi : le défaut n'est pas reproduit sur un téléphone, et je n'ai pas observé de requête qui ne se termine pas sur un appareil réel. Le correctif traite la cause identifiée dans le code. L'essai sur téléphone reste à faire.
+
+Preuve : [#176](https://github.com/ClemLy/Athly/issues/176).

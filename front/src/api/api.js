@@ -4,6 +4,7 @@ import Constants from 'expo-constants';
 import { API_URL } from '@env';
 import { resolveDevApiUrl } from '../utils/devApiUrl';
 import { resolveApiConfig } from '../utils/apiConfig';
+import { startTracking, endTracking, subscribeSlowRequests } from './slowRequests';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken, removeToken } from '../utils/authStorage';
 import {
@@ -53,40 +54,16 @@ export async function purgeApiCache() {
 
 // ── Suivi des requêtes lentes ────────────────────────────────────────────────
 // Le serveur (offre gratuite Render) s'endort après une période d'inactivité :
-// la première requête peut prendre 20 à 30 s. Au-delà de SLOW_REQUEST_MS, on
-// prévient l'interface (ConnectionBanner) pour expliquer l'attente au lieu de
-// laisser croire que l'app est bloquée.
-const SLOW_REQUEST_MS = 4000;
-const pendingRequests = new Map(); // id → timer
-const slowListeners = new Set();
-let slowState = false;
-let requestSeq = 0;
-
-function setSlow(next) {
-  if (slowState === next) return;
-  slowState = next;
-  slowListeners.forEach((fn) => fn(next));
-}
-
-export function subscribeSlowRequests(fn) {
-  slowListeners.add(fn);
-  fn(slowState);
-  return () => slowListeners.delete(fn);
-}
+// la première requête peut prendre 20 à 30 s. Au-delà de 4 s, on prévient
+// l'interface (ConnectionBanner) pour expliquer l'attente. Voir slowRequests.js.
+export { subscribeSlowRequests };
 
 function trackStart(config) {
-  const id = ++requestSeq;
-  config.__athlyRequestId = id;
-  pendingRequests.set(id, setTimeout(() => setSlow(true), SLOW_REQUEST_MS));
+  config.__athlyRequestId = startTracking();
 }
 
 function trackEnd(config) {
-  const id = config && config.__athlyRequestId;
-  if (id && pendingRequests.has(id)) {
-    clearTimeout(pendingRequests.get(id));
-    pendingRequests.delete(id);
-  }
-  if (pendingRequests.size === 0) setSlow(false);
+  endTracking(config && config.__athlyRequestId);
 }
 
 // Référence vers la fonction signOut de AuthContext, injectée au montage du provider.
