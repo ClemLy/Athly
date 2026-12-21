@@ -629,3 +629,13 @@ J'ai ajouté `back/tests/cacheApi.test.js` : une route protégée sans jeton (40
 ENT-02 passe de partiel à OK. Tests du back : 38 suites, 810 tests passés (`npm test` dans `back`), lint sans erreur.
 
 Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-21 : cartographie des tests automatiques du back (#71)
+
+J'ai relu les tests du back et renseigné le cahier pour 13 cas. Neuf sont OK, vérifiés par un test automatique : MDP-01, DRO-01, DRO-03, DRO-04, GAI-01, GAI-02, GAI-03, GAI-04, GAI-06. Quatre sont partiels : INS-02, INS-05, DRO-02, GAI-05. Pour chaque cas, l'observation donne le fichier, le nom du test et ce qu'il affirme. Ce sont des tests qui tournent sous Jest, pas des essais sur la PWA de recette.
+
+IPH-01, IPH-02, HOR-01 et HOR-02 sont notés non joués : à jouer après #197 et #198.
+
+Prévu, non fait : les autres cas vides ou partiels. Les critères de #71 ne sont pas remplis.
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
