@@ -14,7 +14,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 
 | Id | Domaine | Cas | Résultat attendu | Observation | Résultat | Date | Preuve |
 |---|---|---|---|---|---|---|---|
-| INS-01 | Inscription | Créer un compte avec un email, un pseudo et un mot de passe valides | le compte est créé, un code est demandé | Inscription avec une adresse neuve, le mail de vérification est reçu avec le code. | OK | 2026-12-16 | |
+| INS-01 | Inscription | Créer un compte avec un email, un pseudo et un mot de passe valides | le compte est créé, un code est demandé | Inscription avec une adresse neuve, le mail de vérification est reçu avec le code. Rejoué le 2026-12-21 sur téléphone : OK. | OK | 2026-12-16 | |
 | INS-02 | Inscription | Mot de passe de moins de 8 caractères, ou sans chiffre | refus avec un message lisible | | | | |
 | INS-03 | Inscription | Email déjà utilisé | refus sans révéler d'autre information | | | | |
 | INS-04 | Inscription | Valider le compte avec le bon code, puis avec un mauvais code | le bon code ouvre la session, le mauvais est refusé | Le bon code vérifie le compte. Le refus d'un mauvais code n'est pas essayé. | Partiel | 2026-12-16 | |
@@ -81,7 +81,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | GAI-05 | Gains | Réinitialiser le mot de passe du même filleul | le parrain ne reçoit pas un second coupon | | | | |
 | GAI-06 | Gains | Faire vérifier 11 filleuls pour un même parrain | 10 coupons au parrain, le 11e filleul garde ses propres récompenses | | | | |
 | DUR-01 | Durée | Séance de plus de 5 minutes avec l'onglet de la PWA en arrière-plan | la durée enregistrée est la durée réelle | Poste de bureau, affichage téléphone. | OK | 2026-12-21 | |
-| DUR-02 | Durée | Séance de plus de 5 minutes avec l'écran verrouillé | la durée enregistrée est la durée réelle | | | | |
+| DUR-02 | Durée | Séance de plus de 5 minutes avec l'écran verrouillé | la durée enregistrée est la durée réelle | Constat sur téléphone, sans relevé chiffré. À refaire avec les durées relevées. | OK | 2026-12-21 | |
 | DUR-03 | Durée | Terminer une séance à 4 min 30, puis une autre à 5 min 30 | à 4 min 30 la séance ne compte pas et aucun XP n'est donné, à 5 min 30 elle compte | Réduction d'XP non observée : le compte de test avait un plancher d'XP. | Partiel | 2026-12-21 | |
 | DUR-04 | Durée | Fermer l'application en pleine séance, la rouvrir avant puis après 12 h | reprise proposée avant 12 h avec le bon chronomètre, abandonnée après | Reprise après fermeture et réouverture : séance proposée avec la série et le bon chrono. Limite de 12 h simulée en reculant l'horodatage de la sauvegarde locale, non attendue en temps réel. | OK | 2026-12-21 | |
 | FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | | | | |
@@ -358,4 +358,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-15 | répétition, pointe de develop 230c8ac, base restaurée de la sauvegarde du 2026-12-15 | 3 dont 1 rejoué (AFF-01) | 3 | 0 | 0 | |
 | 2026-12-16 | branche main | 3 rejoués (XP-05, ROU-01, ROU-02 avec jeton sur une seule route) | 3 | 0 | 0 | |
 | 2026-12-16 | branche main | 3 dont 1 partiel (INS-04) | 2 | 0 | 0 | |
-| 2026-12-21 | PWA de recette | 9 dont 2 partiels (DUR-03, ENT-02) et 1 anomalie (FIN-04) | 6 | 0 | 1 | #190 |
+| 2026-12-21 | PWA de recette | 10 dont 2 partiels (DUR-03, ENT-02), 1 anomalie (FIN-04) et 1 rejoué (INS-01), non compté | 7 | 0 | 1 | #190 |

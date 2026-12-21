@@ -598,3 +598,11 @@ J'ai ajouté FIN-04 et relevé une anomalie : après une séance absorbée par l
 Prévu, non fait : FIN-01, DUR-02, la vérification des routes protégées pour ENT-02, les autres cas vides ou partiels. Les critères de #71 ne sont pas remplis.
 
 Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
+
+## 2026-12-21 : DUR-02 et rejeu d'INS-01 (#71)
+
+J'ai joué DUR-02 sur téléphone : OK, constat sans relevé chiffré des durées, à refaire avec les durées relevées. J'ai rejoué INS-01 sur téléphone : OK. L'ancien constat du 2026-12-16 est conservé, le rejeu est ajouté à la suite. La ligne de suivi ne compte pas INS-01 comme un nouveau cas joué.
+
+Prévu, non fait : FIN-01, la vérification des routes protégées pour ENT-02, les autres cas vides ou partiels. Les critères de #71 ne sont pas remplis.
+
+Preuve : [#71](https://github.com/ClemLy/Athly/issues/71).
