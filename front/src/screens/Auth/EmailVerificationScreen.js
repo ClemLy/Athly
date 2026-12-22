@@ -195,7 +195,7 @@ export default function EmailVerificationScreen({ navigation, route }) {
             accessibilityState={{ busy: loading, disabled: loading }}
           >
             {loading
-              ? <ActivityIndicator color="#fff" />
+              ? <ActivityIndicator color={Colors.backgroundDeep} />
               : <Text style={s.btnText}>Confirmer</Text>
             }
           </TouchableOpacity>
@@ -274,7 +274,7 @@ const s = StyleSheet.create({
     shadowColor: Colors.primary, shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4, shadowRadius: 16, elevation: 8,
   },
-  btnText:      { color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
+  btnText:      { color: Colors.backgroundDeep, fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
 
   resendBtn:      { paddingVertical: 14, alignItems: 'center', minHeight: 48, justifyContent: 'center' },
   resendActive:   { color: Colors.primary, fontSize: 14, fontWeight: '600' },

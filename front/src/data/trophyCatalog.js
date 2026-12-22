@@ -28,23 +28,18 @@ export function daysSpanned(logs) {
   return (Math.max(...times) - Math.min(...times)) / 86400000;
 }
 
+// Numéro de semaine continu (lundi à dimanche), sans rupture au changement d'année.
+function weekIndex(date) {
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  return Math.floor((day + 3) / 7); // le 1er janvier 1970 est un jeudi
+}
+
 export function weeklyConsecutive(logs, weeks) {
-  if (logs.length === 0) return false;
-  const weekSet = new Set(
-    logs.map(l => {
-      const d = new Date(l.date);
-      if (isNaN(d.getTime())) return null;
-      const startOfYear = new Date(d.getFullYear(), 0, 1);
-      return `${d.getFullYear()}-W${Math.ceil(((d - startOfYear) / 86400000 + startOfYear.getDay() + 1) / 7)}`;
-    }).filter(Boolean)
-  );
-  const sorted = [...weekSet].sort();
+  const dates = logs.map((l) => new Date(l.date)).filter((d) => !isNaN(d.getTime()));
+  const sorted = [...new Set(dates.map(weekIndex))].sort((a, b) => a - b);
   let run = 1;
   for (let i = 1; i < sorted.length; i++) {
-    const [y1, w1] = sorted[i - 1].split('-W').map(Number);
-    const [y2, w2] = sorted[i].split('-W').map(Number);
-    const isNext = (y2 === y1 && w2 === w1 + 1) || (y2 === y1 + 1 && w1 >= 52 && w2 === 1);
-    if (isNext) { run++; if (run >= weeks) return true; } else run = 1;
+    if (sorted[i] === sorted[i - 1] + 1) { run++; if (run >= weeks) return true; } else run = 1;
   }
   return false;
 }

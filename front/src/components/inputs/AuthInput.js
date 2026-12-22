@@ -53,8 +53,8 @@ export default function AuthInput({
         />
         {isPassword && (
           <TouchableOpacity
+            style={styles.eyeButton}
             onPress={() => setShowPassword(!showPassword)}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             accessibilityRole="button"
             accessibilityLabel={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
           >
@@ -99,6 +99,8 @@ const styles = StyleSheet.create({
   icon: { marginRight: 12 },
   // 16 px minimum : en dessous, Safari iOS zoome la page à chaque focus
   input: { flex: 1, color: Colors.textPrimary, fontSize: 16, height: '100%' },
+  // 44 px pour le doigt ; la marge négative garde l'icône à sa place.
+  eyeButton: { width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
   errorRow: { flexDirection: 'row', gap: 6, marginTop: 7, marginLeft: 2 },
   errorText: { flex: 1, color: Colors.error, fontSize: 13, lineHeight: 18 },
 });

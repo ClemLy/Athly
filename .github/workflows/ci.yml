@@ -141,8 +141,9 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
       # ── Tests unitaires (données, services, formats, messages d'erreur) ──
-      - name: Unit tests
-        run: npm test
+      # Échoue aussi si la couverture passe sous les seuils de jest.config.js.
+      - name: Unit tests and coverage
+        run: npm run test:coverage
 
       - name: Build PWA — expo export --platform web
         run: npm run build:web

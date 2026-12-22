@@ -176,11 +176,11 @@ export default function LoginScreen({ navigation }) {
                 onPress={() => { haptics.selection(); setRememberMe((v) => !v); }}
                 activeOpacity={0.75}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: rememberMe }}
+                aria-checked={rememberMe}
                 hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
               >
                 <View style={[s.checkbox, rememberMe && s.checkboxActive]}>
-                  {rememberMe && <Ionicons name="checkmark" size={12} color="#fff" />}
+                  {rememberMe && <Ionicons name="checkmark" size={12} color={Colors.backgroundDeep} />}
                 </View>
                 <Text style={s.rememberLabel}>Rester connecté</Text>
               </TouchableOpacity>
@@ -255,7 +255,7 @@ const s = StyleSheet.create({
     paddingBottom: 40,
   },
   hero: { alignItems: 'center', marginBottom: 18 },
-  logo: { width: 104, height: 52, marginBottom: 2 },
+  logo: { width: 78, height: 52, marginBottom: 2 },
 
   titleBlock: { marginBottom: 24, alignItems: 'center' },
   title: {
