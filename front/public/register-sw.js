@@ -24,7 +24,7 @@
   if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local')) return;
 
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {
+    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {
       // Sans service worker l'app fonctionne normalement, seulement sans mode hors ligne.
     });
   });

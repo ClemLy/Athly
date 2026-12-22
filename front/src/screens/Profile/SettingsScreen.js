@@ -51,6 +51,8 @@ import { FEATURES } from '../../constants/features';
 import { expo as expoConfig } from '../../../app.json';
 import { clearAccountScope } from '../../services/accountScope.service';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
+import { useAppUpdate } from '../../hooks/useAppUpdate';
+import { checkResultMessage, formatVersion } from '../../utils/updateState';
 
 const UNIT_WEIGHT_KEY   = 'athly:unit:weight:v1';
 const UNIT_DIST_KEY     = 'athly:unit:distance:v1';
@@ -70,6 +72,9 @@ export default function SettingsScreen({ navigation }) {
   const { user, setUser, refetch: refetchUser } = useUser();
   const { showToast }                     = useToast();
   const { state: installState }           = useInstallPrompt();
+  const { banner: updateBanner, workoutActive, check: checkUpdate, apply: applyUpdate, runningBuild } = useAppUpdate();
+  const [updateMsg, setUpdateMsg] = useState('');
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const { totalXP, sessionLogs, activityLogs, refresh, clearAll: clearWorkoutLogs } = useWorkoutLogs();
   const { clearAll: clearSavedWorkouts }  = useSavedWorkouts();
   const { clearAll: clearQuests }         = useQuests();
@@ -202,6 +207,14 @@ export default function SettingsScreen({ navigation }) {
     setDistUnit(val);
     try { await AsyncStorage.setItem(UNIT_DIST_KEY, val); } catch (_) {}
   };
+
+  const handleCheckUpdate = useCallback(async () => {
+    setCheckingUpdate(true);
+    setUpdateMsg('');
+    const result = await checkUpdate();
+    setUpdateMsg(checkResultMessage(result));
+    setCheckingUpdate(false);
+  }, [checkUpdate]);
 
   const handleVersionTap = useCallback(async () => {
     if (devVisible || !DEV_TOOLS_ENABLED) return;
@@ -855,9 +868,38 @@ export default function SettingsScreen({ navigation }) {
               <View style={styles.rowLabelWrap}>
                 <Text style={styles.rowLabel}>Version</Text>
               </View>
-              <Text style={styles.valueText}>{APP_VERSION}</Text>
+              <Text style={styles.valueText}>{formatVersion(APP_VERSION, runningBuild)}</Text>
             </View>
           </TouchableOpacity>
+          {Platform.OS === 'web' && (
+            <View style={styles.updateBlock}>
+              {updateBanner.canApply && updateBanner.kind === 'available' ? (
+                <TouchableOpacity
+                  style={styles.updateBtn} onPress={applyUpdate}
+                  accessibilityRole="button" accessibilityLabel="Mettre à jour Athly" activeOpacity={0.8}
+                >
+                  <Text style={styles.updateBtnTxt}>Mettre à jour</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={styles.updateBtn} onPress={handleCheckUpdate} disabled={checkingUpdate}
+                  accessibilityRole="button" accessibilityLabel="Rechercher une mise à jour"
+                  accessibilityState={{ busy: checkingUpdate, disabled: checkingUpdate }} activeOpacity={0.8}
+                >
+                  {checkingUpdate
+                    ? <ActivityIndicator size="small" color={Colors.primary} />
+                    : <Text style={styles.updateBtnTxt}>Rechercher une mise à jour</Text>}
+                </TouchableOpacity>
+              )}
+              {workoutActive && updateBanner.kind === 'deferred' ? (
+                <Text style={styles.updateMsg} accessibilityLiveRegion="polite">
+                  Une nouvelle version est disponible. Elle sera proposée à la fin de ta séance.
+                </Text>
+              ) : (
+                <Text style={styles.updateMsg} accessibilityLiveRegion="polite">{updateMsg}</Text>
+              )}
+            </View>
+          )}
         </SettingsGroup>
 
         {/* ═══ MODE DÉVELOPPEUR ════════════════════════════════════════════════ */}
@@ -1550,6 +1592,13 @@ const styles = StyleSheet.create({
   rowSub:       { color: Colors.textSecondary, fontSize: 13, fontWeight: '400', marginTop: 2, lineHeight: 18 },
   rowRight:     { flexDirection: 'row', alignItems: 'center' },
   valueText:    { color: Colors.textMuted, fontSize: 14, fontWeight: '500' },
+  updateBlock:  { paddingHorizontal: 16, paddingBottom: 14, gap: 8 },
+  updateBtn:    {
+    minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: Colors.separator,
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14,
+  },
+  updateBtnTxt: { color: Colors.primary, fontSize: 14, fontWeight: '700' },
+  updateMsg:    { color: Colors.textSecondary, fontSize: 13, lineHeight: 18 },
 
   segRow:        { flexDirection: 'row', gap: 6 },
 

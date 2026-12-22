@@ -5,6 +5,8 @@ import { useWorkoutLogs } from './WorkoutLogsContext';
 import { useQuests } from './QuestContext';
 import { useUser } from './UserContext';
 import { buildLogFromWorkout, findNewPRsInLog } from '../services';
+import { DRAFT_SCHEMA, classifyDraft } from '../utils/draftGuard';
+import { setWorkoutActive } from '../utils/workoutActivity';
 
 // Context global pour la séance en cours.
 // Centralise useWorkoutState : tous les écrans consomment le même état + actions
@@ -24,7 +26,6 @@ const WorkoutInProgressContext = createContext(null);
 // rechargement), elle peut être reprise là où elle s'était arrêtée, avec le
 // bon chronomètre. Au-delà de 12 h, la sauvegarde est considérée abandonnée.
 const RESUME_KEY = 'athly:workout:inprogress:v1';
-const MAX_RESUME_AGE_MS = 12 * 60 * 60 * 1000;
 
 export function WorkoutInProgressProvider({ children }) {
   const bundle = useWorkoutState({});
@@ -48,13 +49,9 @@ export function WorkoutInProgressProvider({ children }) {
       try {
         const raw = await AsyncStorage.getItem(RESUME_KEY);
         const saved = raw ? JSON.parse(raw) : null;
-        const valid = saved
-          && saved.state
-          && Array.isArray(saved.state.exercises)
-          && saved.state.exercises.length > 0
-          && Date.now() - (saved.startedAt || 0) < MAX_RESUME_AGE_MS;
-        if (!cancelled && valid) setResumable(saved);
-        else if (raw) await AsyncStorage.removeItem(RESUME_KEY);
+        const verdict = classifyDraft(saved, Date.now());
+        if (!cancelled && verdict === 'resume') setResumable(saved);
+        else if (raw && verdict === 'discard') await AsyncStorage.removeItem(RESUME_KEY);
       } catch (_) {
         // Sauvegarde illisible : on repart proprement
       } finally {
@@ -70,6 +67,7 @@ export function WorkoutInProgressProvider({ children }) {
     if (!Array.isArray(bundle.state.exercises) || bundle.state.exercises.length === 0) return undefined;
     const t = setTimeout(() => {
       AsyncStorage.setItem(RESUME_KEY, JSON.stringify({
+        schema: DRAFT_SCHEMA,
         state: bundle.state,
         startedAt,
         lobbyId,
@@ -78,6 +76,13 @@ export function WorkoutInProgressProvider({ children }) {
     }, 400);
     return () => clearTimeout(t);
   }, [bundle.state, startedAt, lobbyId]);
+
+  // Le bandeau de mise à jour attend la fin de la séance.
+  const sessionActive = Boolean(startedAt) && bundle.state.status !== 'finished';
+  useEffect(() => {
+    setWorkoutActive(sessionActive);
+    return () => setWorkoutActive(false);
+  }, [sessionActive]);
 
   const clearSaved = useCallback(() => {
     AsyncStorage.removeItem(RESUME_KEY).catch(() => {});

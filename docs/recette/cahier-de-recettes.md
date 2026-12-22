@@ -68,6 +68,12 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | ORD-01 | Installation sur ordinateur | Dans Chrome ou Edge, « Essayer dans le navigateur », puis Réglages, « Installer l'application » | bouton « Installer Athly » si le navigateur le propose, sinon l'adresse à ouvrir sur le téléphone | | | | |
 | INV-01 | Installation | Premier lancement sur téléphone, toucher « Plus tard », relancer l'application | l'invitation s'affiche une fois, puis plus avant une semaine | | | | |
 | INV-02 | Installation | Toucher « Ne plus me le proposer », relancer l'application | l'invitation ne revient plus, l'entrée des réglages reste disponible | | | | |
+| MAJ-01 | Mise à jour | Déployer une nouvelle version pendant une séance en cours, sans vider le cache | le bandeau annonce la version sans bouton, aucun rechargement, la séance continue | | | | |
+| MAJ-02 | Mise à jour | Terminer la séance, puis toucher « Mettre à jour » | la page se recharge, « Mise à jour terminée. Athly est à jour. » s'affiche, le numéro de version des réglages change | | | | |
+| MAJ-03 | Mise à jour | Déployer, fermer complètement l'application, la rouvrir | la nouvelle version est en place au lancement, sans action | | | | |
+| MAJ-04 | Mise à jour | Réglages, « Rechercher une mise à jour », avec et sans nouvelle version, puis hors ligne | « Tu as la dernière version. », « Une nouvelle version est disponible. » avec bouton, « Impossible de vérifier pour l'instant. » | | | | |
+| MAJ-05 | Mise à jour | Après deux déploiements de suite, sans vider le cache : relire register-sw.js, le manifeste et sw.js | chaque fichier est la version déployée, jamais une copie ancienne | | | | |
+| MAJ-06 | Mise à jour | Séance en cours avec une série saisie, déployer, fermer l'application puis la rouvrir | nouvelle version active au lancement, reprise de séance proposée avec la série | | | | |
 | AFF-01 | Affichage | Ouvrir l'accueil avec un compte existant | l'accueil s'affiche avec les données du compte | Après la correction de #114, l'accueil s'affiche et l'entrée de test a disparu de Récents, de Séances et de l'historique des Stats. | OK | 2026-12-15 | #114 |
 | AFF-02 | Affichage | Ouvrir les séances | la liste des séances du compte s'affiche | J'ouvre les séances, la liste s'affiche. | OK | 2026-12-15 | |
 | AFF-03 | Affichage | Ouvrir les stats | l'écran des stats s'affiche sans erreur | J'ouvre les stats, l'écran s'affiche. | OK | 2026-12-15 | |
@@ -220,6 +226,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 |---|---|
 | Afficher un bandeau quand l'appareil est hors ligne et garder les séances sur l'appareil. | HOR-01, HOR-02 |
 | Afficher un bandeau quand le serveur met du temps à répondre. | non couvert |
+| Signaler une nouvelle version, l'installer à la demande et jamais pendant une séance. | MAJ-01, MAJ-02, MAJ-03, MAJ-04, MAJ-05, MAJ-06 |
 | Installer l'application sur l'écran d'accueil d'un téléphone. | IPH-01, IPH-02, IPH-03, IPH-04, IPH-05, AND-01 |
 | Installer l'application sur ordinateur. | ORD-01 |
 | Envoyer les requêtes vers l'API prévue uniquement. | RES-01 |
@@ -454,6 +461,42 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Préconditions : invitation affichée.
 - Étapes : toucher « Ne plus me le proposer ». Rouvrir Athly plus tard.
 - Attendu : l'invitation ne revient plus sur cet appareil. L'entrée « Installer l'application » des réglages reste disponible.
+
+### MAJ-01
+
+- Préconditions : PWA ouverte sur l'environnement de recette, séance en cours avec au moins une série saisie.
+- Étapes : déployer une nouvelle version. Remettre l'application au premier plan, attendre une minute.
+- Attendu : le bandeau « Une nouvelle version est disponible. Elle sera proposée à la fin de ta séance. » apparaît sans bouton. Aucun rechargement. Dans les réglages, le message est le même.
+
+### MAJ-02
+
+- Préconditions : MAJ-01 joué.
+- Étapes : terminer la séance. Toucher « Mettre à jour » dans le bandeau.
+- Attendu : la page se recharge, « Mise à jour terminée. Athly est à jour. » s'affiche quelques secondes. Le numéro entre parenthèses à côté de la version, dans les réglages, a changé.
+
+### MAJ-03
+
+- Préconditions : PWA installée, aucune séance en cours, nouvelle version déployée et bandeau affiché.
+- Étapes : fermer complètement l'application (la retirer des applications récentes), la rouvrir.
+- Attendu : le numéro de version des réglages est celui du dernier déploiement, sans avoir touché au bouton.
+
+### MAJ-04
+
+- Préconditions : PWA ouverte, compte de test.
+- Étapes : Réglages, « Rechercher une mise à jour » sans nouvelle version, puis après un déploiement, puis en mode avion.
+- Attendu : « Tu as la dernière version. », puis « Une nouvelle version est disponible. » et le bouton « Mettre à jour », puis « Impossible de vérifier pour l'instant. Réessaie plus tard. ».
+
+### MAJ-05
+
+- Préconditions : deux déploiements successifs de la recette, application déjà ouverte avant le premier. Cache du navigateur et du site non vidés.
+- Étapes : après chaque déploiement, relever dans l'outil réseau les réponses de /register-sw.js, /manifest.webmanifest, /sw.js et /version.json.
+- Attendu : chaque fichier correspond au dernier déploiement. /sw.js est en no-store, les autres en no-cache. /version.json donne le numéro de build du déploiement.
+
+### MAJ-06
+
+- Préconditions : séance en cours avec au moins une série saisie.
+- Étapes : déployer une nouvelle version. Sans toucher au bandeau, fermer complètement l'application, la rouvrir.
+- Attendu : la nouvelle version est en place au lancement et la reprise de séance est proposée avec la série saisie et le bon chronomètre.
 
 ## Suivi
 
