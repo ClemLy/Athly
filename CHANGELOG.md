@@ -19,6 +19,7 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 
 ### Modifié
 
+- Icônes en étoile et étincelles remplacées dans toute l'application, y compris deux rangs et deux trophées (#219).
 - Écrans de connexion et d'inscription : texte sombre sur les boutons orange, bouton d'affichage du mot de passe agrandi, état des cases annoncé aux lecteurs d'écran (#68).
 - 15 ans minimum pour les nouveaux comptes, déclarés à l'inscription (#70).
 - Page de confidentialité mise à jour (#70).
@@ -31,6 +32,8 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 
 ### Corrigé
 
+- PWA : l'écran de fin de séance et la célébration de niveau tiennent dans la zone visible, leurs boutons restent atteignables (#219).
+- L'aperçu d'un ami défile sur petit écran (#219).
 - Le trophée « Discipline de Fer » se débloque quelle que soit la période de l'année (#66).
 - La carte d'activité annuelle n'est plus décalée après un passage à l'heure d'hiver (#66).
 - L'écran de fin de séance n'annonce plus un gain absorbé par le plancher d'XP (#124).

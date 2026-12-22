@@ -69,7 +69,7 @@ export default function DailyQuestsCard() {
         </View>
         <View style={styles.bonusRow}>
           <Ionicons
-            name={allDone ? 'star' : 'star-outline'}
+            name={allDone ? 'gift' : 'gift-outline'}
             size={10}
             color={allDone ? Colors.gold : Colors.textMuted}
           />

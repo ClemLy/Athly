@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/theme';
 import { xpToLevel, getRank } from '../../services';
+import { getRankInfo } from '../../constants/ranks';
 import AvatarFrame, { getFrameBleed } from './AvatarFrame';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { titleIcon } from '../../data/titleIcons';
@@ -128,7 +129,7 @@ export default function HeroLevelCard({
         <Text style={styles.name} numberOfLines={1}>{name || 'Athlète'}</Text>
         {hasShimmer && (
           <Animated.View style={[styles.shimmerBadge, { opacity: shimmerAnim }]}>
-            <Ionicons name="sparkles" size={16} color={rank.color} />
+            <Ionicons name={getRankInfo(level).icon} size={16} color={rank.color} />
           </Animated.View>
         )}
       </View>

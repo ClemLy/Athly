@@ -168,7 +168,7 @@ export default function WarmupPlanner({ plan, onChange, groups = [], cali = fals
               <Text style={styles.actionText}>Ajouter</Text>
             </TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" style={styles.action} onPress={() => { haptics.selection(); onChange(suggest()); }} activeOpacity={0.8}>
-              <Ionicons name="sparkles-outline" size={16} color={Colors.primary} />
+              <Ionicons name="bulb-outline" size={16} color={Colors.primary} />
               <Text style={styles.actionText}>Proposer</Text>
             </TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" style={styles.action} onPress={() => setRoutines(true)} activeOpacity={0.8}>

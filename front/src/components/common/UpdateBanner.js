@@ -36,7 +36,7 @@ export default function UpdateBanner() {
     >
       <View style={s.pill}>
         <Ionicons
-          name={updated ? 'checkmark-circle' : 'sparkles-outline'}
+          name={updated ? 'checkmark-circle' : reload ? 'refresh-outline' : 'download-outline'}
           size={18}
           color={updated ? Colors.success : Colors.primary}
           accessibilityElementsHidden
