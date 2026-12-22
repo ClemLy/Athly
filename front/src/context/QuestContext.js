@@ -41,31 +41,18 @@ export function QuestProvider({ children }) {
   // Called after every workout finalisation.
   // Returns { completedQuests, bonusUnlocked, questXP }
   const checkAndUpdateQuests = useCallback(async (log, newPRs = []) => {
-    const { completedIds, bonusUnlocked } = await checkAndMarkQuests(log, newPRs);
+    const { completedIds, bonusUnlocked, day } = await checkAndMarkQuests(log, newPRs);
 
     if (completedIds.length === 0) return { completedQuests: [], bonusUnlocked: false, questXP: 0 };
 
     const completedQuests = completedIds.map(id => getTemplateById(id)).filter(Boolean);
-    const reward = completedIds.length * QUEST_XP + (bonusUnlocked ? BONUS_XP : 0);
-
-    // Persist quest XP as a zero-volume pseudo-log so totalXP reflects it.
-    // These logs are tagged type:'quest_reward' and excluded from session stats.
-    // L'XP annoncée est celle enregistrée : la limite du jour peut la ramener à 0.
+    // L'XP annoncée est celle enregistrée, pas celle attendue.
     let questXP = 0;
     try {
-      const saved = await workoutLogs.create({
-        id: `quest-${Date.now()}`,
-        date: new Date().toISOString(),
-        name: 'Récompenses Quêtes',
-        xpEarned: reward,
-        totalVolume: 0,
-        setsCompleted: 0,
-        durationSeconds: 0,
-        muscleDistribution: {},
-        exercises: [],
-        type: 'quest_reward',
-      });
-      questXP = saved.xpEarned;
+      questXP = await workoutLogs.addQuestXp(day, [
+        ...completedIds.map((id) => ({ id, xp: QUEST_XP })),
+        ...(bonusUnlocked ? [{ id: 'bonus', xp: BONUS_XP }] : []),
+      ]);
     } catch (_) {}
 
     await refresh();

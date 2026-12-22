@@ -18,7 +18,7 @@ const POLL_MS = 3000;
 const INVITE_COOLDOWN_MS = 30000;
 const MAX_PLAYERS = 5;
 
-// Bonus XP Multi — miroir de computeMultiBonusPercent (back/workoutLobby.controller.js).
+// Bonus XP Multi — miroir de MULTI_BONUS_BY_COUNT (back/controllers/workoutLobby.controller.js).
 const MULTI_BONUS_BY_COUNT = { 1: 0, 2: 0.15, 3: 0.25, 4: 0.35, 5: 0.50 };
 export function computeBonusPercent(memberCount) {
   if (memberCount >= 5) return MULTI_BONUS_BY_COUNT[5];

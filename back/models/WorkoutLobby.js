@@ -69,7 +69,7 @@ const WorkoutLobbySchema = new mongoose.Schema(
       default: [],
     },
 
-    // Bonus XP Multi appliqué à la clôture (voir computeMultiBonusPercent) —
+    // Bonus XP Multi appliqué à la clôture (voir closeLobbyIfDone) —
     // figé au moment où le dernier membre finit, pour un affichage cohérent
     // même si (en théorie) memberCount changeait après coup.
     xpBonusPercent: { type: Number, default: 0 },

@@ -376,6 +376,41 @@ export async function addRitualLog(ritualId, ritualLabel, durationSeconds = 300,
   });
 }
 
+/**
+ * Récompenses de quêtes : hors de la limite de deux séances par jour, une seule
+ * par quête et par jour (#224). L'identifiant porte le jour et la quête : deux
+ * appareils qui valident la même quête écrivent la même entrée.
+ * @param {string} day jour des quêtes, AAAA-MM-JJ
+ * @param {{ id: string, xp: number }[]} rewards
+ * @returns {Promise<object[]>} entrées ajoutées, sans celles déjà données
+ */
+export async function addQuestRewards(day, rewards) {
+  return logsCloud.transaction(async () => {
+    const all = await readAll();
+    const known = new Set(all.map((l) => l.id));
+    const date = new Date().toISOString();
+    const added = rewards
+      .map(({ id, xp }) => ({
+        id: `quest-${day}-${id}`,
+        date,
+        name: 'Récompenses Quêtes',
+        type: 'quest_reward',
+        exercises: [],
+        totalVolume: 0,
+        setsCompleted: 0,
+        totalSets: 0,
+        muscleDistribution: {},
+        durationSeconds: 0,
+        xpEarned: xp,
+        aboveFloor: true,
+        notes: '',
+      }))
+      .filter((l) => !known.has(l.id));
+    if (added.length) await writeAll([...added, ...all]);
+    return added;
+  });
+}
+
 // Enregistre un gain d'XP dont la source n'est pas une séance (objet
 // d'inventaire consommé, bonus de streak de groupe...). Sert uniquement à
 // synchroniser l'XP/niveau affiché sur le Profil (calculé localement à partir

@@ -857,3 +857,29 @@ Résultats : back, 45 suites et 963 tests passés (`npx jest --runInBand --force
 Prévu, non fait : rejouer FIN-02, FIN-03, FIN-04, STA-01, MAJ-01, MAJ-02 et MAJ-07 sur le Samsung. Lancer `controle-regle-xp.js` sur une vraie base.
 
 Preuves : [fenêtre de mise à jour](preuves/2026-12-22-fenetre-mise-a-jour.png), [#221](https://github.com/ClemLy/Athly/issues/221), [#222](https://github.com/ClemLy/Athly/issues/222), [#223](https://github.com/ClemLy/Athly/issues/223).
+
+## 2026-12-22 : séances Multi, hors ligne, quêtes et manuels (#73, #74, #75, #78, #224)
+
+**Résultats sur Samsung**, version de la PR #225. STA-01 OK. FIN-02, FIN-04 et MAJ-02 partiels : la même XP à l'écran de fin et dans l'historique, et la mise à jour passe. Restent « Récents » sur l'accueil, le niveau et la nouvelle fenêtre.
+
+**Séances Multi (#74).** J'ai listé les écritures concurrentes du salon et écrit douze cas, joués huit fois chacun.
+
+- Ancien code : huit cas sur douze en échec lors du relevé, neuf lors d'un autre passage. L'ordre d'arrivée change le résultat.
+- Après correction : douze cas passés (`npx jest --runInBand --forceExit tests/lobbyConcurrence.test.js`). Chaque écriture porte ses conditions, plus aucune ne repose sur une lecture précédente.
+- Analyse et limites : [CONCURRENCE-MULTI.md](../CONCURRENCE-MULTI.md).
+
+**Hors ligne (#75).** Build local, API locale, service worker actif, navigateur sans interface.
+
+- Séance terminée réseau coupé : gardée après réouverture hors ligne.
+- Avant : réseau revenu avec l'application ouverte, rien d'envoyé en 20 secondes. Après : envoyée en une seconde, présente une fois.
+- `horsLigne.test.js` couvre neuf scénarios, dont la réponse perdue et deux appareils. Aucune séance perdue dans ces scénarios.
+
+**Quêtes (#224).** [Décision 0005](../decisions/0005-xp-des-quetes.md) : hors de la limite de deux séances, une récompense par quête et par jour. Essai sur le même build local, troisième séance du jour : +500 XP à l'écran de fin, compte de 120 à 620. Quête refaite le même jour : +0 XP.
+
+**Documents.** [Diagrammes de séquence](../DIAGRAMMES-SEQUENCE.md) Multi, XP et coffres (#73). Manuels de [déploiement](../MANUEL-DEPLOIEMENT.md), d'[utilisation](../MANUEL-UTILISATION.md) et de [mise à jour](../MANUEL-MISE-A-JOUR.md) (#78).
+
+Issues ouvertes à la lecture du code : #226 et #227.
+
+Résultats : back, 46 suites et 975 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 49 suites et 642 tests passés (`npm run test:coverage`), `npm run build:web` sans erreur. `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers. Scripts Playwright locaux, non versionnés.
+
+Prévu, non fait : jouer HOR-01 et HOR-02 sur le téléphone. Refaire un déploiement sur un environnement neuf avec le manuel seul.

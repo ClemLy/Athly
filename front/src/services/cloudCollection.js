@@ -248,5 +248,11 @@ export function createCloudCollection({ kind, storageKey, read, write, sortKey, 
     }
   }
 
+  // Web : le réseau revient pendant que l'application est ouverte. Sans cela, la
+  // file attendait la prochaine écriture ou le prochain retour au premier plan.
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('online', () => { flush(); });
+  }
+
   return { readLocal: readItems, writeLocal, transaction, markPut, flush, pullAndMerge };
 }

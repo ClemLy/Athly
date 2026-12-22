@@ -104,7 +104,7 @@ export async function loadTodayQuests() {
 }
 
 // ─── Check & mark quests ──────────────────────────────────────────────────────
-// Returns { completedIds: string[], bonusUnlocked: bool }
+// Returns { completedIds: string[], bonusUnlocked: bool, day: 'AAAA-MM-JJ' }
 
 export async function checkAndMarkQuests(log, newPRs = []) {
   const state = await loadTodayQuests();
@@ -120,7 +120,7 @@ export async function checkAndMarkQuests(log, newPRs = []) {
     return q;
   });
 
-  if (newly.length === 0) return { completedIds: [], bonusUnlocked: false };
+  if (newly.length === 0) return { completedIds: [], bonusUnlocked: false, day: state.date };
 
   const allDone = updatedQuests.every(q => q.completed);
   const bonusUnlocked = allDone && !state.bonusClaimed;
@@ -131,5 +131,5 @@ export async function checkAndMarkQuests(log, newPRs = []) {
     bonusClaimed: allDone ? true : state.bonusClaimed,
   });
 
-  return { completedIds: newly, bonusUnlocked };
+  return { completedIds: newly, bonusUnlocked, day: state.date };
 }

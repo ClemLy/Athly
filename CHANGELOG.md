@@ -16,9 +16,11 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 
 - Accord séparé pour les données physiques, et bouton pour les effacer dans les réglages (#70).
 - Purge des données en fin de conservation, avec un mode simulation, inactive par défaut (#70).
+- Manuels de déploiement, d'utilisation et de mise à jour (#78), diagrammes de séquence (#73).
 
 ### Modifié
 
+- Les quêtes ne suivent plus la limite de deux séances avec XP par jour. Une quête rapporte son XP une fois par jour (#224).
 - Icônes en étoile et étincelles remplacées dans toute l'application, y compris deux rangs et deux trophées (#219).
 - Écrans de connexion et d'inscription : texte sombre sur les boutons orange, bouton d'affichage du mot de passe agrandi, état des cases annoncé aux lecteurs d'écran (#68).
 - 15 ans minimum pour les nouveaux comptes, déclarés à l'inscription (#70).
@@ -37,7 +39,8 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 - Le trophée « Discipline de Fer » se débloque quelle que soit la période de l'année (#66).
 - La carte d'activité annuelle n'est plus décalée après un passage à l'heure d'hiver (#66).
 - Une nouvelle séance rapporte toujours son XP, même sur un compte qui avait de l'XP avant la sauvegarde. L'écran de fin, le niveau et l'historique donnent la même valeur (#221, #124, #190).
-- L'écran de fin n'annonce plus l'XP d'une quête quand la limite du jour la ramène à zéro (#221).
+- Séance Multi : les actions simultanées de plusieurs joueurs ne se perdent plus et ne dépassent plus la limite de cinq (#74).
+- PWA : une séance faite hors ligne part dès le retour du réseau, sans rouvrir l'application (#75).
 - L'historique des stats défile au doigt sur les séances (#222).
 - La durée d'une séance est relue à la validation, même après un passage en arrière-plan (#135).
 - Les écrans de connexion et d'inscription défilent sur téléphone (#174).

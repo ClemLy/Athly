@@ -122,7 +122,7 @@ sequenceDiagram
 
 **Légende** : colonne, acteur ou composant ; flèche pleine, appel ; flèche pointillée, réponse ou affichage. La séance est déjà sur l'appareil avant le premier appel : un échec du serveur ne la fait pas perdre. L'écran de fin attend la réponse ou l'échec de `finalize`, pas celle de `complete`. La sauvegarde part de son côté, avec un court délai, et peut donc arriver avant ou après. Hors ligne, l'entrée d'historique reste dans une file sur l'appareil et part au retour du réseau.
 
-Les diagrammes des séances Multi et des coffres sont suivis dans #73.
+Les diagrammes des séances Multi, de l'XP et des coffres sont dans [DIAGRAMMES-SEQUENCE.md](DIAGRAMMES-SEQUENCE.md).
 
 ## Organisation du code
 

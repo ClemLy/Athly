@@ -5,7 +5,7 @@ const mockGet = jest.fn();
 jest.mock('../../api/api', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a), post: async () => ({ data: {} }) } }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { addLog, addRitualLog, addBonusXpLog, removeLog, listLogs, logsCloud, totalSyncableXP, xpToLevel } from '../stats.service';
+import { addLog, addRitualLog, addBonusXpLog, addQuestRewards, removeLog, listLogs, logsCloud, totalSyncableXP, xpToLevel } from '../stats.service';
 import { maintainHistory, planRecovery, ACCOUNT_XP_ID } from '../historyRecovery.service';
 import { mergeRemote } from '../cloudCollection';
 import { readFloorState, writeFloorState } from '../xpFloor.service';
@@ -64,13 +64,6 @@ describe("gain annoncé, niveau et historique (#221)", () => {
     expect(await total()).toBe(FLOOR + 20);
   });
 
-  it("limite du jour atteinte : la récompense de quête est enregistrée à 0 XP", async () => {
-    for (const id of ['c', 'd']) await addLog(session(id, new Date().toISOString(), 10));
-    const reward = await addLog({ ...session('q', new Date().toISOString(), 500), type: 'quest_reward' });
-    expect(reward.xpEarned).toBe(0);
-    expect(await total()).toBe(FLOOR + 20);
-  });
-
   it("supprimer une nouvelle séance retire son gain, supprimer une séance couverte ne change rien", async () => {
     await logsCloud.writeLocal(planRecovery([session('old', '2026-12-10T18:00:00.000Z', 30)], null, FLOOR));
     await addLog(session('c', '2026-12-22T14:00:00.000Z', 52));
@@ -78,6 +71,41 @@ describe("gain annoncé, niveau et historique (#221)", () => {
     expect(await total()).toBe(FLOOR + 52);
     await removeLog('c');
     expect(await total()).toBe(FLOOR);
+  });
+});
+
+describe('récompenses de quêtes (#224)', () => {
+  const DAY = '2026-12-22';
+  const quest = (id, xp = 500) => ({ id, xp });
+
+  it("à la deuxième séance du jour et après, la quête rapporte son XP", async () => {
+    for (const id of ['c', 'd', 'e']) await addLog(session(id, `${DAY}T14:00:00.000Z`, 10));
+    const added = await addQuestRewards(DAY, [quest('vol_800')]);
+    expect(added.map((l) => l.xpEarned)).toEqual([500]);
+    expect(await total()).toBe(FLOOR + 20 + 500);
+  });
+
+  it("une récompense de quête ne prend pas la place d'une séance", async () => {
+    await addQuestRewards(DAY, [quest('vol_800'), quest('dur_30'), quest('any_pr'), quest('bonus', 1000)]);
+    expect((await addLog(session('c', `${DAY}T14:00:00.000Z`, 10))).xpEarned).toBe(10);
+    expect(await total()).toBe(FLOOR + 2510);
+  });
+
+  it('une seule récompense par quête et par jour', async () => {
+    await addQuestRewards(DAY, [quest('vol_800')]);
+    const again = await addQuestRewards(DAY, [quest('vol_800'), quest('dur_30')]);
+    expect(again.map((l) => l.id)).toEqual([`quest-${DAY}-dur_30`]);
+    expect(await addQuestRewards(DAY, [quest('dur_30')])).toEqual([]);
+    expect(await total()).toBe(FLOOR + 1000);
+    expect(await addQuestRewards('2026-12-23', [quest('vol_800')])).toHaveLength(1);
+  });
+
+  it('la même quête validée sur deux appareils ne compte qu\'une fois après fusion', async () => {
+    await addQuestRewards(DAY, [quest('vol_800')]);
+    const local = await listLogs();
+    const other = { ...local.find((l) => l.type === 'quest_reward'), date: `${DAY}T09:00:00.000Z` };
+    const { items } = mergeRemote(local, [{ id: other.id, data: other, deleted: false }], {}, (l) => l.date);
+    expect(items.filter((l) => l.type === 'quest_reward')).toHaveLength(1);
   });
 });
 
