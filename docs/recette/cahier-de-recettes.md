@@ -74,6 +74,12 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | MAJ-04 | Mise à jour | Réglages, « Rechercher une mise à jour », avec et sans nouvelle version, puis hors ligne | « Tu as la dernière version. », « Une nouvelle version est disponible. » avec bouton, « Impossible de vérifier pour l'instant. » | | | | |
 | MAJ-05 | Mise à jour | Après deux déploiements de suite, sans vider le cache : relire register-sw.js, le manifeste et sw.js | chaque fichier est la version déployée, jamais une copie ancienne | | | | |
 | MAJ-06 | Mise à jour | Séance en cours avec une série saisie, déployer, fermer l'application puis la rouvrir | nouvelle version active au lancement, reprise de séance proposée avec la série | | | | |
+| DON-01 | Données personnelles | Supprimer un compte présent dans chaque collection | aucun identifiant, email ni pseudo de ce compte dans la base | Vérifié par un test automatique : donneesPersonnelles.test.js, « ne laisse ni identifiant, ni email, ni pseudo dans aucune collection » | OK | 2026-12-22 | #70 |
+| DON-02 | Données personnelles | Modifier son poids sans accord enregistré, refuser, recommencer et accepter | l'accord est demandé ; un refus enregistre le reste du profil ; un accord enregistre le poids et n'est plus demandé | Conforme sur un build local avec une base en mémoire, navigateur sans interface. API vérifiée par donneesPersonnelles.test.js, « accord pour les données physiques ». À jouer sur la recette. | Partiel | 2026-12-22 | #70 |
+| DON-03 | Données personnelles | Modifier seulement son pseudo avec un compte qui a déjà un poids et aucun accord | le pseudo est enregistré, aucun accord n'est demandé | Conforme sur un build local avec une base en mémoire. À jouer sur la recette. | Partiel | 2026-12-22 | #70 |
+| DON-04 | Données personnelles | Toucher « Effacer mes données physiques » dans les réglages | poids, taille, sexe, date de naissance et pesées effacés, séances et progression gardées | Conforme sur un build local avec une base en mémoire. API vérifiée par donneesPersonnelles.test.js. À jouer sur la recette. | Partiel | 2026-12-22 | #70 |
+| DON-05 | Données personnelles | Lancer la purge en simulation, puis l'appliquer | mêmes nombres, aucun compte confirmé ou avec une séance ou une sauvegarde supprimé, aucune identité affichée | Vérifié par des tests automatiques : purge.test.js. À jouer sur la recette. | Partiel | 2026-12-22 | #70 |
+| DON-06 | Données personnelles | Ajouter une pesée sans accord enregistré | case à cocher demandée, pesée enregistrée ensuite | Conforme sur un build local avec une base en mémoire. API vérifiée par donneesPersonnelles.test.js. À jouer sur la recette. | Partiel | 2026-12-22 | #70 |
 | RET-01 | Retour arrière | Sur la recette, revenir au déploiement précédent de l'API, puis remettre le dernier | `/health/ready` répond 200 à chaque étape, connexion et enregistrement d'une séance possibles, données intactes | | non joué | | #65 |
 | RET-02 | Retour arrière | Sur la recette, revenir au déploiement précédent de la PWA, application déjà ouverte, puis remettre le dernier | le numéro du build des réglages suit chaque changement, sans vider le cache | | non joué | | #65 |
 | AFF-01 | Affichage | Ouvrir l'accueil avec un compte existant | l'accueil s'affiche avec les données du compte | Après la correction de #114, l'accueil s'affiche et l'entrée de test a disparu de Récents, de Séances et de l'historique des Stats. | OK | 2026-12-15 | #114 |
@@ -219,7 +225,9 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Revoir le tutoriel en entier ou par chapitre. | non couvert |
 | Installer l'application, ou voir qu'elle est installée. | IPH-03, AND-01, ORD-01 |
 | Se déconnecter. | CON-09 |
-| Supprimer son compte. | non couvert |
+| Supprimer son compte. | DON-01 |
+| Donner, refuser et retirer son accord pour les données physiques. | DON-02, DON-03, DON-04, DON-06 |
+| Purger les données en fin de conservation. | DON-05 |
 | Ne pas afficher les outils de test hors du mode développeur. | AFF-07, ROU-01, ROU-02 |
 
 ### Transversal
@@ -500,6 +508,12 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Étapes : déployer une nouvelle version. Sans toucher au bandeau, fermer complètement l'application, la rouvrir.
 - Attendu : la nouvelle version est en place au lancement et la reprise de séance est proposée avec la série saisie et le bon chronomètre.
 
+### DON-01 à DON-06
+
+- Préconditions : un compte de test confirmé, créé avant cette version, avec un poids et une pesée. Pour DON-05, une sauvegarde de la base de recette et un accès en écriture.
+- Étapes : suivre la colonne « Étape ». Pour DON-05, suivre « Mettre la purge en service » de [deploiement-correctifs.md](../exploitation/deploiement-correctifs.md).
+- Attendu : colonne « Attendu ». Après DON-04, le poids et les pesées restent absents après un rechargement et hors ligne.
+
 ### RET-01
 
 - Préconditions : deux déploiements réussis de l'API sur la recette, le plus ancien encore disponible chez l'hébergeur. Compte de test avec une séance.
@@ -532,3 +546,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-21 | tests automatiques du back | 6 dont 2 rejoués (INS-02, INS-05) | 6 | 0 | 0 | |
 | 2026-12-21 | PWA de recette, Android (Samsung), Chrome | 1 (AND-01) ; DUR-02 précisé, non compté | 1 | 0 | 0 | |
 | 2026-12-22 | tests automatiques du back | 2 rejoués (DRO-02, GAI-05) | 2 | 0 | 0 | |
+| 2026-12-22 | tests automatiques du back et build local | 6 dont 5 partiels (DON-02 à DON-06) | 1 | 0 | 0 | |

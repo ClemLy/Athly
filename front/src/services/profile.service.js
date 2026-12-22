@@ -7,6 +7,12 @@ export async function updateMyProfile(payload) {
   return res.data;
 }
 
+// Efface poids, taille, âge, sexe, date de naissance et pesées, et retire l'accord.
+export async function deleteHealthData() {
+  const res = await API.delete('/users/me/health');
+  return res.data;
+}
+
 // Synchronise le cadre de profil équipé (forme + couleur) vers le backend,
 // pour qu'il soit visible sur le profil public par les amis (useAvatarFrame
 // reste la source de vérité locale pour l'affichage instantané côté soi-même).

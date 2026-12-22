@@ -33,6 +33,7 @@ describe('Suivi de poids — Section VI', () => {
     await User.deleteMany({});
     await WeightHistory.deleteMany({});
     alice = await createAndLoginUser('AliceWeight', 'alice.weight@athly.fr');
+    await User.updateOne({ _id: alice.userId }, { healthConsentAt: new Date() });
   });
 
   describe('POST /api/weight — logWeight', () => {

@@ -18,6 +18,8 @@ import { setBirthdate } from '../../services';
 import BirthdatePicker from '../../components/profile/BirthdatePicker';
 import { ConfirmModal } from '../../components/common';
 import { getErrorMessage } from '../../utils/errorMessages';
+import { buildProfilePayload } from '../../utils/profilePayload';
+import { HEALTH_CONSENT_TEXT, needsHealthConsent, withoutHealthData } from '../../utils/healthConsent';
 
 // ─── EditProfileScreen ────────────────────────────────────────────────────────
 // Pas de header custom : on configure navigation.setOptions via useLayoutEffect.
@@ -86,6 +88,7 @@ export default function EditProfileScreen({ navigation }) {
 
   const [loading, setLoading] = useState(false);
   const [errors,  setErrors]  = useState({});
+  const [consentPayload, setConsentPayload] = useState(null);
 
   const set = useCallback((key, val) => {
     setFormData((p) => ({ ...p, [key]: val }));
@@ -95,6 +98,33 @@ export default function EditProfileScreen({ navigation }) {
 
   // Use a ref so the header button always calls the latest handleUpdate
   const handleUpdateRef = useRef(null);
+
+  const save = useCallback(async (payload, message) => {
+    setLoading(true);
+    try {
+      const res = await updateMyProfile(payload);
+      if (res.success) {
+        refetchUser(); // met à jour le UserContext → ProfileScreen + SettingsScreen sync instantané
+        showToast(message, 'success');
+        savedRef.current = true;
+        navigation.goBack();
+      }
+    } catch (error) {
+      // La 401 (JWT expiré) est gérée par l'intercepteur Axios → pas de toast ici.
+      if (error.isSessionExpired) return;
+
+      // Erreurs de validation rattachées à leur champ (voir back/middleware/validate.middleware.js)
+      const fields = error.data?.fields;
+      if (error.status === 400 && fields && Object.keys(fields).length > 0) {
+        setErrors(fields);
+        showToast('Corrige les champs signalés en rouge.', 'error');
+        return;
+      }
+      showToast(getErrorMessage(error, 'La mise à jour du profil n\'a pas abouti. Réessaie dans un instant.'), 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [navigation, refetchUser, showToast]);
 
   const handleUpdate = useCallback(async () => {
     // Validation locale (mêmes règles que le serveur) avant envoi
@@ -123,51 +153,11 @@ export default function EditProfileScreen({ navigation }) {
       return;
     }
     setErrors({});
-    setLoading(true);
 
-    // On ne transmet que les champs renseignés : poids/taille/rythme n'ont pas
-    // .allow(null) dans le schema Joi → les envoyer à null déclenche une 400.
-    // objectif : le backend attend les minuscules ("prise de masse"), le front
-    // affiche des majuscules → on normalise avant envoi.
-    const parsedPoids      = parseFloat(formData.poids?.replace(',', '.'))      || null;
-    const parsedTaille     = parseInt(formData.taille, 10)                       || null;
-    const parsedPoidsCible = parseFloat(formData.poidsCible?.replace(',', '.')) || null;
-    const parsedRythme     = parseInt(formData.rythme, 10)                       || null;
-
-    const payload = {
-      pseudo: nameVal,
-      ...(formData.sexe          && { sexe:          formData.sexe }),
-      ...(formData.niveauSportif && { niveauSportif: formData.niveauSportif }),
-      ...(formData.objectif      && { objectif:      formData.objectif.toLowerCase() }),
-      ...(parsedPoids      !== null && { poids:      parsedPoids }),
-      ...(parsedTaille     !== null && { taille:     parsedTaille }),
-      ...(parsedPoidsCible !== null && { poidsCible: parsedPoidsCible }),
-      ...(parsedRythme     !== null && { rythme:     parsedRythme }),
-    };
-    try {
-      const res = await updateMyProfile(payload);
-      if (res.success) {
-        refetchUser(); // met à jour le UserContext → ProfileScreen + SettingsScreen sync instantané
-        showToast('Profil mis à jour.', 'success');
-        savedRef.current = true;
-        navigation.goBack();
-      }
-    } catch (error) {
-      // La 401 (JWT expiré) est gérée par l'intercepteur Axios → pas de toast ici.
-      if (error.isSessionExpired) return;
-
-      // Erreurs de validation rattachées à leur champ (voir back/middleware/validate.middleware.js)
-      const fields = error.data?.fields;
-      if (error.status === 400 && fields && Object.keys(fields).length > 0) {
-        setErrors(fields);
-        showToast('Corrige les champs signalés en rouge.', 'error');
-        return;
-      }
-      showToast(getErrorMessage(error, 'La mise à jour du profil n\'a pas abouti. Réessaie dans un instant.'), 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [formData, navigation]);
+    const payload = buildProfilePayload(formData, user);
+    if (needsHealthConsent(payload, user)) setConsentPayload(payload);
+    else await save(payload, 'Profil mis à jour.');
+  }, [formData, user, save]);
 
   handleUpdateRef.current = handleUpdate;
 
@@ -176,9 +166,9 @@ export default function EditProfileScreen({ navigation }) {
   // BirthdatePicker garde sa modale ouverte et permette un nouvel essai.
   const handleBirthdateConfirm = useCallback(async (dateObj) => {
     try {
-      await setBirthdate(dateObj.toISOString());
+      const res = await setBirthdate(dateObj.toISOString());
       await refetchUser();
-      showToast('Date de naissance enregistrée. Un coffre t\'attend dans ton inventaire.', 'success');
+      showToast(res?.chestKeyAdded ? 'Date de naissance enregistrée. Un coffre t\'attend dans ton inventaire.' : 'Date de naissance enregistrée.', 'success');
     } catch (error) {
       if (error.isSessionExpired) throw error;
       showToast(getErrorMessage(error, 'La date n\'a pas pu être enregistrée. Réessaie dans un instant.'), 'error');
@@ -331,6 +321,17 @@ export default function EditProfileScreen({ navigation }) {
 
         <View style={{ height: 48 }} />
       </ScrollView>
+
+      <ConfirmModal
+        visible={!!consentPayload}
+        icon="shield-checkmark-outline"
+        title="Enregistrer tes données physiques ?"
+        body={HEALTH_CONSENT_TEXT}
+        confirmLabel="J'accepte"
+        cancelLabel="Enregistrer sans ces données"
+        onConfirm={() => { const p = consentPayload; setConsentPayload(null); save({ ...p, healthConsent: true }, 'Profil mis à jour.'); }}
+        onCancel={() => { const p = consentPayload; setConsentPayload(null); save(withoutHealthData(p), 'Profil mis à jour, sans tes données physiques.'); }}
+      />
 
       <ConfirmModal
         visible={!!leaveAction}

@@ -140,6 +140,53 @@ describe('Codes et limites de l\'authentification', () => {
     });
   });
 
+  describe('limites communes aux codes', () => {
+    const PARCOURS = [
+      ['vérification', '/api/auth/verify-email', {}],
+      ['réinitialisation', '/api/auth/reset-password', { newPassword: 'NouveauMdp42' }],
+    ];
+
+    async function preparer(route, email) {
+      let code = await register('Limites', email);
+      if (route.endsWith('reset-password')) {
+        await User.updateOne({ email }, { isVerified: true });
+        await minutePassed(email);
+        await request(app).post('/api/auth/forgot-password').send({ email });
+        code = lastCodeSentTo(emailService.sendResetPasswordEmail, email);
+      }
+      return code;
+    }
+
+    it.each(PARCOURS)('%s : des essais simultanés ne dépassent pas la limite', async (_nom, route, extra) => {
+      const email = 'simultanes@athly.fr';
+      const wrong = otherCode(await preparer(route, email));
+
+      const statuts = (await Promise.all(Array.from({ length: 12 }, () => (
+        request(app).post(route).send({ email, code: wrong, ...extra })
+      )))).map((r) => r.statusCode);
+
+      expect(statuts.filter((s) => s === 400)).toHaveLength(5);
+      expect(statuts.filter((s) => s === 429)).toHaveLength(7);
+    });
+
+    it.each(PARCOURS)('%s : la limite sur 24 heures tient malgré un nouveau code', async (_nom, route, extra) => {
+      const email = 'journee@athly.fr';
+      const code = await preparer(route, email);
+      await User.updateOne({ email }, { codeAttempts: 20, codeAttemptsSince: new Date(), verifyAttempts: 0 });
+
+      const bloque = await request(app).post(route).send({ email, code, ...extra });
+      expect(bloque.statusCode).toBe(429);
+      expect(bloque.body.code).toBe('TOO_MANY_ATTEMPTS');
+      expect(bloque.body.message).toBe('Trop de codes erronés. Réessaie dans 24 heures.');
+
+      await User.updateOne({ email }, { codeAttemptsSince: new Date(Date.now() - 24 * 60 * 60 * 1000 - 1000) });
+      const ok = await request(app).post(route).send({ email, code, ...extra });
+      expect(ok.statusCode).toBe(200);
+      const user = await User.findOne({ email });
+      expect([user.verifyAttempts, user.codeAttempts]).toEqual([0, 0]);
+    });
+  });
+
   describe('CON-02 : mot de passe erroné', () => {
     it('renvoie la même réponse que pour une adresse inconnue', async () => {
       const email = 'connu@athly.fr';

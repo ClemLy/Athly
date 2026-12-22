@@ -2,6 +2,7 @@
 
 const WeightHistory = require('../models/WeightHistory');
 const User          = require('../models/User');
+const { consentRequired } = require('../utils/healthConsent');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // getWeightHistory  GET /api/weight/history
@@ -39,8 +40,14 @@ exports.getWeightHistory = async (req, res, next) => {
  */
 exports.logWeight = async (req, res, next) => {
   try {
-    const { weight } = req.body;
+    const { weight, healthConsent } = req.body;
     const date = req.body.date ? new Date(req.body.date) : new Date();
+
+    const account = await User.findById(req.user.id).select('healthConsentAt').lean();
+    if (!account?.healthConsentAt) {
+      if (!healthConsent) throw consentRequired();
+      await User.updateOne({ _id: req.user.id }, { $set: { healthConsentAt: new Date() } });
+    }
 
     // `user.poids` ne doit refléter que la pesée la plus RÉCENTE — une saisie
     // rétroactive (date passée) ne doit jamais écraser une entrée plus fraîche.

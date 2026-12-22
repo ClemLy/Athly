@@ -41,6 +41,13 @@ const CASES = {
   'put /api/users/me/push-token': { body: (c) => ({ pushToken: 'jeton-de-bob', user: c.alice }), status: 400 },
   'post /api/users/me/complete-onboarding': { body: (c) => ({ user: c.alice }), status: 200 },
   'post /api/users/me/sync-xp': { body: (c) => ({ xp: 50000, user: c.alice }), status: 400 },
+  'delete /api/users/me/health': {
+    body: (c) => ({ user: c.alice }), status: 200,
+    after: async (c) => {
+      expect((await User.findById(c.alice)).poids).toBe(61);
+      expect(await WeightHistory.countDocuments({ user: c.alice })).toBe(1);
+    },
+  },
   'delete /api/users/delete-account': {
     body: (c) => ({ user: c.alice }), status: 200, deletesCaller: true,
     after: async (c) => {

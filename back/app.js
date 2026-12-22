@@ -76,6 +76,8 @@ app.use(express.json({ limit: "512kb" }));
 app.use(sanitizeMiddleware);
 
 // --- Logs d'accès (désactivés pendant les tests) ---
+// Sans les paramètres de requête : la recherche d'un ami y met son pseudo.
+morgan.token("url", (req) => (req.originalUrl || req.url).split("?")[0]);
 if (config.nodeEnv !== "test") {
   app.use(morgan(config.nodeEnv === "production" ? "combined" : "dev"));
 }

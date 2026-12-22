@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/theme';
 import { logWeight } from '../../services/weight.service';
 import { getErrorMessage } from '../../utils/errorMessages';
+import { HEALTH_CONSENT_TEXT, hasHealthConsent } from '../../utils/healthConsent';
+import { useUser } from '../../context/UserContext';
 
 // ─── WeightEntryModal ─────────────────────────────────────────────────────────
 // Saisie rapide d'une pesée (Section VI) — modale custom partagée entre
@@ -19,9 +21,12 @@ export default function WeightEntryModal({ visible, onClose, onSaved }) {
   const [value, setValue]     = useState('');
   const [saving, setSaving]   = useState(false);
   const [error, setError]     = useState('');
+  const [accepted, setAccepted] = useState(false);
+  const { user, refetch } = useUser();
+  const askConsent = !hasHealthConsent(user);
 
   useEffect(() => {
-    if (visible) { setValue(''); setError(''); setSaving(false); }
+    if (visible) { setValue(''); setError(''); setSaving(false); setAccepted(false); }
   }, [visible]);
 
   const handleSave = async () => {
@@ -30,10 +35,15 @@ export default function WeightEntryModal({ visible, onClose, onSaved }) {
       setError('Entre un poids entre 20 et 400 kg.');
       return;
     }
+    if (askConsent && !accepted) {
+      setError('Coche la case pour enregistrer ta pesée.');
+      return;
+    }
     setSaving(true);
     setError('');
     try {
-      await logWeight(weight);
+      await logWeight(weight, { healthConsent: askConsent });
+      if (askConsent) refetch();
       onSaved?.(weight);
       onClose?.();
     } catch (e) {
@@ -67,6 +77,19 @@ export default function WeightEntryModal({ visible, onClose, onSaved }) {
             />
             <Text style={styles.unit}>kg</Text>
           </View>
+          {askConsent && (
+            <TouchableOpacity
+              style={styles.consentRow}
+              onPress={() => { setAccepted((v) => !v); setError(''); }}
+              activeOpacity={0.8}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: accepted }}
+              accessibilityLabel={HEALTH_CONSENT_TEXT}
+            >
+              <Ionicons name={accepted ? 'checkbox' : 'square-outline'} size={22} color={accepted ? Colors.primary : Colors.textSecondary} />
+              <Text style={styles.consentTxt}>{HEALTH_CONSENT_TEXT}</Text>
+            </TouchableOpacity>
+          )}
           {!!error && <Text style={styles.error}>{error}</Text>}
 
           <TouchableOpacity accessibilityRole="button"
@@ -155,6 +178,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   unit: { color: Colors.textMuted, fontSize: 15, fontWeight: '700' },
+  consentRow: { flexDirection: 'row', alignItems: 'flex-start', width: '100%', minHeight: 44, marginTop: 14 },
+  consentTxt: { flex: 1, marginLeft: 10, color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
   error: { color: Colors.error, fontSize: 12, marginTop: 8, alignSelf: 'flex-start' },
   saveBtn: {
     width:            '100%',

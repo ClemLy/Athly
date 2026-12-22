@@ -325,8 +325,8 @@ async function checkAndUnlockAchievements(userId) {
 /**
  * Enregistre la date de naissance de l'utilisateur.
  *
- * Anti-triche : isBirthdateSet passe à true de façon irréversible.
- * Toute tentative de modification ultérieure est bloquée avec une 403.
+ * Anti-triche : une fois la date saisie, toute modification est refusée (403),
+ * sauf après un effacement des données physiques.
  *
  * Récompenses automatiques :
  *  - 1 CHEST_KEY ajoutée à l'inventaire (coffre de bienvenue).
@@ -359,14 +359,15 @@ exports.setBirthdate = async (req, res, next) => {
     user.birthdate      = dateObj;
     user.isBirthdateSet = true;
 
-    // Coffre de bienvenue : +1 CHEST_KEY
-    const existingKey = user.inventory.find((i) => i.itemType === 'CHEST_KEY');
-    if (existingKey) {
-      existingKey.quantity += 1;
-    } else {
-      user.inventory.push({ itemType: 'CHEST_KEY', rarity: 'common', quantity: 1 });
+    // Coffre de bienvenue : +1 CHEST_KEY, une seule fois. Le trophée reste acquis
+    // quand la date est effacée puis saisie de nouveau.
+    const chestKeyAdded = !user.achievements.some((a) => a.achievementId === 'BIRTHDAY_SET');
+    if (chestKeyAdded) {
+      const existingKey = user.inventory.find((i) => i.itemType === 'CHEST_KEY');
+      if (existingKey) existingKey.quantity += 1;
+      else user.inventory.push({ itemType: 'CHEST_KEY', rarity: 'common', quantity: 1 });
+      user.markModified('inventory');
     }
-    user.markModified('inventory');
     await user.save();
 
     // Déblocage des trophées (déclenche BIRTHDAY_SET et éventuellement d'autres)
@@ -374,9 +375,9 @@ exports.setBirthdate = async (req, res, next) => {
 
     return res.status(200).json({
       success:        true,
-      message:        'Date de naissance enregistrée. Profitez de votre coffre offert !',
+      message:        chestKeyAdded ? 'Date de naissance enregistrée. Profite de ton coffre offert !' : 'Date de naissance enregistrée.',
       isBirthdateSet: true,
-      chestKeyAdded:  true,
+      chestKeyAdded,
       newlyUnlocked,
     });
   } catch (err) {

@@ -10,6 +10,7 @@ const mongoose = require("mongoose");
 const app = require("./app");
 const config = require("./config/env");
 const connectDB = require("./config/db");
+const { schedulePurge } = require("./services/purge.service");
 
 // ─── Filets de sécurité process-level ────────────────────────────────────────
 // Une promesse rejetée non catchée ne doit jamais tuer le process silencieusement.
@@ -50,6 +51,8 @@ const startServer = async () => {
     const server = app.listen(config.port, "0.0.0.0", () => {
       console.log(`Athly API démarrée sur le port ${config.port} (${config.nodeEnv})`);
     });
+
+    schedulePurge();
 
     // 3. Arrêt gracieux : on refuse les nouvelles connexions, on laisse
     //    les requêtes en cours se terminer, puis on ferme MongoDB.

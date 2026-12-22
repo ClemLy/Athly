@@ -35,6 +35,9 @@ router.post("/me/complete-onboarding", auth, userController.completeOnboarding);
 // pour le gating serveur (coffres niveau 11+, conditions de titres).
 router.post("/me/sync-xp", auth, validate(syncXp), userController.syncXp);
 
+// Effacer les données physiques et retirer l'accord
+router.delete("/me/health", auth, userController.deleteHealthData);
+
 // Suppression définitive du compte (RGPD)
 router.delete("/delete-account", auth, userController.deleteAccount);
 

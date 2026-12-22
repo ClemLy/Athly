@@ -9,7 +9,7 @@ export async function getWeightHistory() {
 
 // `date` optionnelle (ISO string) — permet une saisie rétroactive depuis la
 // modale de rappel hebdomadaire sans forcer "aujourd'hui".
-export async function logWeight(weight, date) {
-  const res = await API.post('/weight', date ? { weight, date } : { weight });
+export async function logWeight(weight, { date, healthConsent } = {}) {
+  const res = await API.post('/weight', { weight, ...(date && { date }), ...(healthConsent && { healthConsent }) });
   return res.data;
 }
