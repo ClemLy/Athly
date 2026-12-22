@@ -9,8 +9,6 @@ import {
   Easing,
   ScrollView,
   AccessibilityInfo,
-  useWindowDimensions,
-  Dimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,6 +18,7 @@ import { xpToLevel, getRank } from '../../services';
 import { absorbedXpMessage } from '../../services/historyRecovery.service';
 import { QUEST_XP, BONUS_XP } from '../../services';
 import { useUser } from '../../context/UserContext';
+import { useFullScreenBox } from '../../hooks/useFullScreenBox';
 import { markLevelCelebrated } from '../../services/levelCelebration';
 import LevelUpOverlay from '../profile/LevelUpOverlay';
 import GuidedRoutineModal from './GuidedRoutineModal';
@@ -71,10 +70,8 @@ export default function WorkoutRecapModal({
   // transparente n'a pas toujours la taille de l'écran : une couche en
   // « absoluteFill » s'y calait et le récap ne couvrait qu'une partie de
   // l'écran (contenu invisible, séance visible dessous). On impose donc la
-  // taille réelle de l'écran, en pixels. La hauteur de la fenêtre n'inclut
-  // pas la barre de navigation : on prend celle de l'écran pour passer dessous.
-  const { width: winW, height: windowH } = useWindowDimensions();
-  const winH = Math.max(windowH, Dimensions.get('screen').height);
+  // taille en pixels.
+  const { width: winW, height: winH } = useFullScreenBox();
 
   // Réduction des animations demandée par l'appareil : on affiche directement
   // les valeurs finales (compteur XP, barre de niveau).
@@ -468,7 +465,7 @@ export default function WorkoutRecapModal({
                 ))}
                 {bonusUnlocked ? (
                   <View style={[styles.questRow, styles.rowBorder]}>
-                    <Ionicons name="star" size={17} color={Colors.gold} />
+                    <Ionicons name="gift" size={17} color={Colors.gold} />
                     <Text style={[styles.questName, { color: Colors.gold }]}>Bonus toutes quêtes</Text>
                     <Text style={[styles.questXP, { color: Colors.gold }]}>+{BONUS_XP} XP</Text>
                   </View>

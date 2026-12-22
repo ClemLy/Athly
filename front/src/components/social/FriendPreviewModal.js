@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/theme';
 import HeroLevelCard from '../profile/HeroLevelCard';
@@ -42,17 +42,21 @@ export default function FriendPreviewModal({ visible, result, onSend, onClose })
 
           <Text style={styles.eyebrow}>C'EST BIEN LUI / ELLE ?</Text>
 
-          <View style={styles.heroWrap}>
-            <HeroLevelCard
-              name={user.pseudo}
-              initial={(user.pseudo ?? '?').charAt(0).toUpperCase()}
-              totalXP={user.xp}
-              shapeId={frame.shapeId}
-              colorId={frame.colorId}
-            />
-          </View>
+          {/* La carte de profil dépasse la hauteur d'un petit écran : elle
+              défile, les boutons restent visibles. */}
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+            <View style={styles.heroWrap}>
+              <HeroLevelCard
+                name={user.pseudo}
+                initial={(user.pseudo ?? '?').charAt(0).toUpperCase()}
+                totalXP={user.xp}
+                shapeId={frame.shapeId}
+                colorId={frame.colorId}
+              />
+            </View>
 
-          <Text style={styles.tag}>{user.pseudo}#{user.discriminator}</Text>
+            <Text style={styles.tag}>{user.pseudo}#{user.discriminator}</Text>
+          </ScrollView>
 
           {relationStatus === 'none' && (
             <TouchableOpacity accessibilityRole="button" style={styles.sendBtn} onPress={handleSend} disabled={sending} activeOpacity={0.85}>
@@ -104,6 +108,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width:           '100%',
+    maxHeight:       '94%',
     backgroundColor: Colors.bgDeep2,
     borderRadius:    22,
     borderWidth:     1,
@@ -126,12 +131,14 @@ const styles = StyleSheet.create({
     marginBottom:  16,
     textAlign:     'center',
   },
+  scroll: { width: '100%', flexGrow: 0, flexShrink: 1, marginBottom: 12 },
+  scrollContent: { alignItems: 'center' },
   heroWrap: { width: '100%', marginBottom: 12 },
   tag: {
     color:        Colors.textSecondary,
     fontSize:     13,
     fontWeight:   '700',
-    marginBottom: 20,
+    marginBottom: 8,
   },
   sendBtn: {
     flexDirection:    'row',

@@ -149,27 +149,23 @@ function BreathingHalo({ animate, children }) {
   return <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents="none">{children}</Animated.View>;
 }
 
-// Étincelles en orbite lente autour de l'anneau (palier 4 : Légende, God, Uniques).
-function sparklePath(x, y, a) {
-  return `M${x},${y - a} Q${x},${y} ${x + a},${y} Q${x},${y} ${x},${y + a} Q${x},${y} ${x - a},${y} Q${x},${y} ${x},${y - a} Z`;
-}
-
-function OrbitingSparkles({ R, H, color, animate }) {
+// Points en orbite lente autour de l'anneau (palier 4 : Légende, God, Uniques).
+function OrbitingDots({ R, H, color, animate }) {
   const v = useLoop(animate, (val) => Animated.timing(val, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true }));
   const rotate = v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const sparks = [0, 135, 250].map((a, i) => {
+  const dots = [0, 135, 250].map((a, i) => {
     const rad = (a * Math.PI) / 180;
     const k = R * (1.06 + (i % 2) * 0.05);
-    return { x: k * Math.cos(rad), y: k * Math.sin(rad), s: R * (0.09 - i * 0.015) };
+    return { x: k * Math.cos(rad), y: k * Math.sin(rad), r: R * (0.04 - i * 0.006) };
   });
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]} pointerEvents="none">
       <Svg width={H * 2} height={H * 2} viewBox={`${-H} ${-H} ${H * 2} ${H * 2}`}>
-        {sparks.map((p, i) => (
-          <Path key={`g${i}`} d={sparklePath(p.x, p.y, p.s * 1.9)} fill={color} opacity={0.35} />
+        {dots.map((p, i) => (
+          <SvgCircle key={`g${i}`} cx={p.x} cy={p.y} r={p.r * 2} fill={color} opacity={0.35} />
         ))}
-        {sparks.map((p, i) => (
-          <Path key={`s${i}`} d={sparklePath(p.x, p.y, p.s)} fill="#FFFFFF" opacity={0.95} />
+        {dots.map((p, i) => (
+          <SvgCircle key={`s${i}`} cx={p.x} cy={p.y} r={p.r} fill="#FFFFFF" opacity={0.95} />
         ))}
       </Svg>
     </Animated.View>
@@ -212,7 +208,7 @@ function FrameAura({ R, glowColor, animate }) {
 // ornements (couronne, ailes, éclairs…) débordent sans affecter la mise en page.
 // Voir getFrameBleed() pour réserver la place côté écran.
 //
-// Pile : halo (respire si couleur animée) → particules → cadre → étincelles.
+// Pile : halo (respire si couleur animée) → particules → cadre → points en orbite.
 
 export default function AvatarFrame({ shapeId = 'circle', colorId = 'none', size = 90, children, userInitial }) {
   const color = getColorDef(colorId);
@@ -270,7 +266,7 @@ function FramedAvatar({ shapeId, color, size, userInitial, children }) {
         </SvgCanvas>
         </View>
         {frame.tier >= 4 && large && (
-          <OrbitingSparkles R={R} H={H} color={frame.glow || color.colors[0]} animate={animate} />
+          <OrbitingDots R={R} H={H} color={frame.glow || color.colors[0]} animate={animate} />
         )}
       </View>
       {!userInitial && (

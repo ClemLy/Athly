@@ -79,7 +79,7 @@ export default function QuestToast({ visible, questLabel, isBonus = false, onHid
     >
       <View style={[styles.iconWrap, isBonus && styles.iconWrapBonus]}>
         <Ionicons
-          name={isBonus ? 'star' : 'checkmark-circle'}
+          name={isBonus ? 'gift' : 'checkmark-circle'}
           size={20}
           color={isBonus ? Colors.gold : Colors.primary}
         />

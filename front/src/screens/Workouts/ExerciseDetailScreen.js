@@ -261,7 +261,7 @@ export default function ExerciseDetailScreen({ route, navigation }) {
             </View>
           ) : (
             <View style={styles.firstTime}>
-              <Ionicons name="sparkles-outline" size={16} color={Colors.textSecondary} />
+              <Ionicons name="information-circle-outline" size={16} color={Colors.textSecondary} />
               <Text style={styles.firstTimeText}>
                 {target
                   ? (timed

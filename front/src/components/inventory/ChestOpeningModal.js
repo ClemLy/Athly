@@ -15,7 +15,7 @@ import { ChestBody, ChestLid, ChestLeak, ChestInterior, ChestShadow } from './Ch
 //   2. ouverture   — le couvercle pivote sur sa charnière, un faisceau jaillit,
 //                    halo radial ; onde de choc pour Épique et Légendaire
 //   3. révélation  — l'objet s'élève hors du coffre dans le faisceau, des
-//                    étincelles montent, le texte apparaît
+//                    particules montent, le texte apparaît
 // Tout reste monté du début à la fin : seules les valeurs animées changent
 // (démonter une vue pendant une animation l'interrompait).
 // Un tap pendant la charge passe directement au résultat.
@@ -273,7 +273,7 @@ export default function ChestOpeningModal({ visible, drawnItem, chestsLeft = 0, 
               }]} />
             ) : null}
   
-            {/* Étincelles qui montent */}
+            {/* Particules qui montent */}
             {sparks.slice(0, stage.sparks).map((v, i) => (
               <Animated.View
                 key={i}
@@ -286,7 +286,7 @@ export default function ChestOpeningModal({ visible, drawnItem, chestsLeft = 0, 
                   ],
                 }]}
               >
-                <Sparkle size={sparkSeeds[i].size * 2} color={i % 3 === 0 ? '#FFFFFF' : light} />
+                <Particle size={sparkSeeds[i].size} color={i % 3 === 0 ? '#FFFFFF' : light} />
               </Animated.View>
             ))}
   
@@ -408,13 +408,8 @@ function Rays({ size, color, count }) {
   );
 }
 
-function Sparkle({ size, color }) {
-  const s = size / 2;
-  return (
-    <Svg width={size} height={size}>
-      <Path d={`M${s},0 Q${s},${s} ${size},${s} Q${s},${s} ${s},${size} Q${s},${s} 0,${s} Q${s},${s} ${s},0 Z`} fill={color} />
-    </Svg>
-  );
+function Particle({ size, color }) {
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />;
 }
 
 function Medallion({ icon, color }) {

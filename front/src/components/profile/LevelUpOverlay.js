@@ -8,8 +8,7 @@ import {
   Pressable,
   TouchableOpacity,
   AccessibilityInfo,
-  useWindowDimensions,
-  Dimensions,
+  ScrollView,
 } from 'react-native';
 import Svg, { Defs, RadialGradient, LinearGradient, Stop, Circle, Path, Polygon } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +17,7 @@ import * as Haptics from 'expo-haptics';
 import { Colors } from '../../constants/theme';
 import { getRank } from '../../services';
 import { getRankInfo, getNextRankInfo } from '../../constants/ranks';
+import { useFullScreenBox } from '../../hooks/useFullScreenBox';
 import { COLOR_DEFS, SHAPE_DEFS, FrameStage } from './AvatarFrame';
 
 // ─── LevelUpOverlay ───────────────────────────────────────────────────────────
@@ -136,13 +136,6 @@ function haptic(kind) {
     if (kind === 'success') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     else Haptics.impactAsync(Haptics.ImpactFeedbackStyle[kind]);
   } catch (e) { /* appareil sans retour haptique */ }
-}
-
-// Taille réelle de l'écran : la fenêtre n'inclut pas la barre de navigation
-// Android, que la célébration doit couvrir (même règle que le récap).
-function useScreenBox() {
-  const { width, height } = useWindowDimensions();
-  return { W: width, H: Math.max(height, Dimensions.get('screen').height) };
 }
 
 // ─── Décors ───────────────────────────────────────────────────────────────────
@@ -349,7 +342,7 @@ const RING_C = 2 * Math.PI * RING_R;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 function LevelUp({ prevLevel, newLevel, reduced, onClose }) {
-  const { W, H } = useScreenBox();
+  const { width: W, height: H } = useFullScreenBox();
   const insets = useSafeAreaInsets();
   const { v, at, run, toFinal } = useSequencer(LEVEL_SPEC);
   // L'anneau anime une propriété SVG : pilote JS, valeur à part.
@@ -401,9 +394,13 @@ function LevelUp({ prevLevel, newLevel, reduced, onClose }) {
   return (
     <Animated.View style={[styles.root, { width: W, height: H, opacity: exit }]} accessibilityViewIsModal>
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: v.backdrop }]} />
-      <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={done ? undefined : finish} />
-
-      <View style={[styles.stage, { paddingTop: insets.top + 24, paddingBottom: 120 + insets.bottom }]} pointerEvents="box-none">
+      <ScrollView
+        style={StyleSheet.absoluteFill}
+        contentContainerStyle={[styles.stage, { paddingTop: insets.top + 24, paddingBottom: 120 + insets.bottom }]}
+        scrollEnabled={done}
+        showsVerticalScrollIndicator={false}
+        overScrollMode="never"
+      >
         <Animated.Text style={[styles.kicker, { opacity: v.backdrop }]}>Niveau supérieur</Animated.Text>
 
         <Animated.View
@@ -486,7 +483,11 @@ function LevelUp({ prevLevel, newLevel, reduced, onClose }) {
           </View>
           <Text style={styles.hint}>{hint}</Text>
         </Animated.View>
-      </View>
+      </ScrollView>
+
+      {/* Un appui pendant l'animation l'amène à la fin. Retiré ensuite : il
+          empêcherait de faire défiler le contenu sur un petit écran. */}
+      {!done ? <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={finish} /> : null}
 
       <ContinueButton color={color} opacity={v.cta} bottom={20 + insets.bottom} enabled={done} onPress={close} />
     </Animated.View>
@@ -528,7 +529,7 @@ function rankRewards(prevLevel, newLevel) {
 }
 
 function RankUp({ prevLevel, newLevel, userInitial, reduced, onClose }) {
-  const { W, H } = useScreenBox();
+  const { width: W, height: H } = useFullScreenBox();
   const insets = useSafeAreaInsets();
   const { v, at, run, toFinal } = useSequencer(RANK_SPEC);
   const [done, setDone] = useState(false);
@@ -620,9 +621,13 @@ function RankUp({ prevLevel, newLevel, userInitial, reduced, onClose }) {
   return (
     <Animated.View style={[styles.root, { width: W, height: H, opacity: exit }]} accessibilityViewIsModal>
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdropDeep, { opacity: v.backdrop }]} />
-      <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={done ? undefined : finish} />
-
-      <View style={[styles.stage, { paddingTop: insets.top + 16, paddingBottom: 110 + insets.bottom }]} pointerEvents="box-none">
+      <ScrollView
+        style={StyleSheet.absoluteFill}
+        contentContainerStyle={[styles.stage, { paddingTop: insets.top + 16, paddingBottom: 110 + insets.bottom }]}
+        scrollEnabled={done}
+        showsVerticalScrollIndicator={false}
+        overScrollMode="never"
+      >
         {/* ── Emblème et effets ── */}
         <View style={{ width: EMBLEM * 1.6, height: EMBLEM * 1.45, alignItems: 'center', justifyContent: 'center' }} pointerEvents="none">
           <Animated.View
@@ -758,7 +763,11 @@ function RankUp({ prevLevel, newLevel, userInitial, reduced, onClose }) {
             </View>
           </Animated.View>
         ) : null}
-      </View>
+      </ScrollView>
+
+      {/* Un appui pendant l'animation l'amène à la fin. Retiré ensuite : il
+          empêcherait de faire défiler le contenu sur un petit écran. */}
+      {!done ? <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={finish} /> : null}
 
       <ContinueButton color={color} opacity={v.cta} bottom={20 + insets.bottom} enabled={done} onPress={close} />
 
@@ -774,7 +783,7 @@ const styles = StyleSheet.create({
   backdrop: { backgroundColor: 'rgba(6,7,12,0.97)' },
   backdropDeep: { backgroundColor: '#05060A' },
   flash: { backgroundColor: '#FFFFFF' },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  stage: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   centerAbs: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   origin: { position: 'absolute', left: '50%', top: '50%', width: 0, height: 0 },
 

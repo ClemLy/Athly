@@ -293,7 +293,7 @@ export default function EditExerciseScreen({ route, navigation }) {
           {/* ── Suggestion ── */}
           {applied ? (
             <View style={styles.appliedRow}>
-              <Ionicons name="sparkles" size={14} color={Colors.secondaryAccent} />
+              <Ionicons name="checkmark-circle" size={14} color={Colors.secondaryAccent} />
               <Text style={styles.appliedText} numberOfLines={2}>
                 Réglages repris de « {applied.from} »
               </Text>
@@ -304,7 +304,7 @@ export default function EditExerciseScreen({ route, navigation }) {
           ) : suggestion && !suggestionAlreadyMatches ? (
             <View style={styles.suggestion}>
               <View style={styles.suggestionHead}>
-                <Ionicons name="sparkles" size={16} color={Colors.secondaryAccent} />
+                <Ionicons name="bulb-outline" size={16} color={Colors.secondaryAccent} />
                 <Text style={styles.suggestionTitle} numberOfLines={2}>
                   Ça ressemble à <Text style={styles.suggestionName}>{suggestion.name}</Text>
                 </Text>

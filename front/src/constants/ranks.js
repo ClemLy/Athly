@@ -90,7 +90,7 @@ export const RANKS = [
       'Forme Néon débloquée (Niv. 91)',
       'Fond de profil teinté Élite (Deep Abyss)',
     ],
-    icon: 'star',
+    icon: 'medal',
   },
   {
     name: 'Maître',
@@ -118,7 +118,7 @@ export const RANKS = [
       'Cadre Grand Maître animé (Niv. 141)',
       'Forme Couronne débloquée (Niv. 141)',
     ],
-    icon: 'sparkles',
+    icon: 'diamond',
   },
   {
     name: 'Légende',

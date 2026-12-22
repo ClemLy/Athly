@@ -806,3 +806,28 @@ Cahier : CON-04 partiel, à jouer sur la recette.
 Prévu, non fait : le passage de la couverture dans la CI, après l'envoi de la branche. L'état des cases et le contraste des autres écrans sont notés dans #67.
 
 Preuves : [Lighthouse](preuves/2026-12-22-lighthouse-connexion.md), [couverture](preuves/2026-12-22-couverture-front.md), [#81](https://github.com/ClemLy/Athly/issues/81), [#68](https://github.com/ClemLy/Athly/issues/68), [#66](https://github.com/ClemLy/Athly/issues/66).
+
+## 2026-12-22 : écran de fin de séance bloqué sur Samsung (#219)
+
+Constaté sur un Samsung, dans la PWA installée : « Voir mes statistiques » hors de l'écran, rien ne défile.
+
+- Cause : le récapitulatif et la célébration de niveau prenaient la hauteur de l'écran physique. Ce calcul sert à l'application Android native. Sur le web, l'écran physique est plus grand que la zone visible.
+- Correction : `useFullScreenBox.js` porte ce calcul pour les deux écrans. Sur le web, il rend la zone visible. Le calcul natif ne change pas.
+- Test : `useFullScreenBox.test.js` échoue avec l'ancien calcul (800 px au lieu de 640) et passe après la correction. Il refuse aussi toute autre lecture de la taille de l'écran physique dans `src`.
+- Aperçu d'un ami : la carte dépassait la fenêtre à 640 px de haut. Elle défile, les boutons restent fixes.
+- Célébration de niveau : le contenu défile s'il dépasse. Liste des trophées et feuille de route de la série : hauteur recalculée quand la fenêtre change.
+- Icônes : étoiles et étincelles remplacées dans le bandeau de mise à jour, les quêtes, l'échauffement, les exercices, l'anniversaire, le profil, deux rangs et deux trophées. Les étincelles des cadres et du coffre deviennent des points.
+
+Vérifié dans un navigateur sans interface, fenêtre de 360 x 640 et écran déclaré de 815 px. La mesure cherche chaque bouton après défilement et regarde s'il est dans la fenêtre et touchable.
+
+- 49 affichages de modales et de feuilles, un par un. Avant : le bouton principal était hors de la fenêtre sur le récapitulatif et sur la célébration, niveau et rangs. Après : tous atteignables, à 640 et à 560 px de haut.
+- Écrans de l'application sur un build local, avec une API locale et une base en mémoire. Une séance terminée pour de vrai : bouton entre 568 et 624 px, l'appui mène aux statistiques.
+- Scripts Playwright locaux, non versionnés.
+
+Résultats : back, 44 suites et 942 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 46 suites et 613 tests passés (`npm run test:coverage`), `npm run build:web` sans erreur. `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+Cahier : MAJ-01 et MAJ-03 OK sur Samsung. FIN-05 ajouté, KO avant correction.
+
+Prévu, non fait : rejouer FIN-05 sur le Samsung avec la version corrigée.
+
+Preuve : [#219](https://github.com/ClemLy/Athly/issues/219).

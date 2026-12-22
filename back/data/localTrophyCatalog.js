@@ -32,7 +32,7 @@ const LOCAL_TROPHY_LIST = [
   T('veteran', 'heritage', 'shield-checkmark', 'Vétéran', 'Niveau 75',
     "Niveau 75. Des centaines de séries derrière toi, et toujours là.",
     '#3B82F6', ['#60A5FA', '#3B82F6', '#1D4ED8'], 'gold'),
-  T('demi_dieu', 'heritage', 'sparkles', 'Demi-Dieu', 'Niveau 150',
+  T('demi_dieu', 'heritage', 'podium', 'Demi-Dieu', 'Niveau 150',
     "Niveau 150. Très peu de monde a fait autant de chemin.",
     '#8B5CF6', ['#A78BFA', '#8B5CF6', '#5B21B6'], 'diamond'),
 
@@ -46,7 +46,7 @@ const LOCAL_TROPHY_LIST = [
   T('machine', 'force', 'flash', 'La Machine', '25 sets en une séance',
     "Vingt-cinq séries dans une seule séance. Grosse journée.",
     '#F59E0B', ['#FDE68A', '#F59E0B', '#B45309'], 'silver'),
-  T('legionnaire', 'force', 'star', 'Légionnaire', '100 séances',
+  T('legionnaire', 'force', 'flag', 'Légionnaire', '100 séances',
     "Cent séances. Cent fois où tu as choisi de venir.",
     '#EAB308', ['#FDE047', '#EAB308', '#854D0E'], 'platinum'),
   T('colossus', 'force', 'body', 'Colosse', '50 000 kg soulevés',

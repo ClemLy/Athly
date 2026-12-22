@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, ScrollView, TouchableOpacity, Pressable, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Modal, ScrollView, TouchableOpacity, Pressable, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/theme';
 import { RARITY_META } from '../../services';
@@ -111,7 +111,7 @@ const CATEGORY_ORDER = [
 // enfant `flex: 1` dans un parent contraint seulement par `maxHeight` (sans
 // `height`) calcule mal sa zone scrollable — le scroll ne répondait qu'au
 // centre de la modale, jamais en haut ni en bas.
-const SHEET_MAX_HEIGHT = Math.round(Dimensions.get('window').height * 0.82);
+const SHEET_HEIGHT_RATIO = 0.82;
 
 function colorFor(achievement) {
   // Les trophées du catalogue local synchronisé portent leur couleur ;
@@ -142,6 +142,7 @@ export function normalizeAchievement(a) {
 }
 
 export default function AchievementShowcase({ achievements = [], stats }) {
+  const { height: windowH } = useWindowDimensions();
   const [detailOpen, setDetailOpen] = useState(false);
   const [selected, setSelected] = useState(null);
 
@@ -174,7 +175,7 @@ export default function AchievementShowcase({ achievements = [], stats }) {
       {detailOpen && (
         <Modal visible transparent animationType="fade" onRequestClose={() => setDetailOpen(false)}>
           <Pressable accessible={false} style={styles.overlay} onPress={() => setDetailOpen(false)}>
-            <Pressable accessibilityRole="button" style={styles.sheet} onPress={() => {}}>
+            <Pressable accessibilityRole="button" style={[styles.sheet, { height: Math.round(windowH * SHEET_HEIGHT_RATIO) }]} onPress={() => {}}>
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle} accessibilityRole="header">Trophées {stats ? `· ${stats.unlocked} sur ${stats.total}` : ''}</Text>
                 <TouchableOpacity accessibilityLabel="Fermer" accessibilityRole="button" style={styles.closeBtn} onPress={() => setDetailOpen(false)}>
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
 
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.74)', justifyContent: 'flex-end' },
   sheet: {
-    height: SHEET_MAX_HEIGHT, backgroundColor: Colors.bgAbyss,
+    backgroundColor: Colors.bgAbyss,
     borderTopLeftRadius: 26, borderTopRightRadius: 26,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)',
     paddingHorizontal: 18, paddingTop: 18, paddingBottom: 10,

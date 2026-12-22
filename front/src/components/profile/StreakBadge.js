@@ -1,10 +1,10 @@
 import React, { useRef, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, Animated, TouchableOpacity,
-  Modal, ScrollView, Dimensions,
+  Modal, ScrollView, useWindowDimensions,
 } from 'react-native';
 
-const SCROLL_MAX_H = Math.round(Dimensions.get('window').height * 0.38);
+const SCROLL_HEIGHT_RATIO = 0.38;
 import { Ionicons } from '@expo/vector-icons';
 import { pluralWord } from '../../utils/format';
 import { getStreakMultiplier, STREAK_MILESTONES } from '../../services';
@@ -14,6 +14,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 // ─── StreakBonusModal — Roadmap des multiplicateurs ───────────────────────────
 
 function StreakBonusModal({ visible, streak, onClose }) {
+  const { height: windowH } = useWindowDimensions();
   const { multiplier: currentMult, tier: currentTier } = getStreakMultiplier(streak);
 
   // Indice du palier actuel (le plus haut atteint)
@@ -74,7 +75,7 @@ function StreakBonusModal({ visible, streak, onClose }) {
 
           {/* Roadmap */}
           <Text style={ms.roadmapTitle}>FEUILLE DE ROUTE</Text>
-          <ScrollView style={ms.scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+          <ScrollView style={{ maxHeight: Math.round(windowH * SCROLL_HEIGHT_RATIO) }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
             {STREAK_MILESTONES.filter(m => m.days > 0).map((m, idx) => {
               const isReached  = streak >= m.days;
               const isCurrent  = m.tier === currentTier;
@@ -294,7 +295,6 @@ const ms = StyleSheet.create({
     color: Colors.textMuted, fontSize: 10, fontWeight: '800',
     letterSpacing: 1.2, marginBottom: 12,
   },
-  scroll: { maxHeight: SCROLL_MAX_H },
 
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 12,

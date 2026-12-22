@@ -54,7 +54,7 @@ export default function BirthdayModal({ visible, pseudo, rewarded, chestKeyAdded
 
         <View style={styles.card}>
           <Animated.View style={[styles.iconWrap, { transform: [{ scale: giftScale }] }]}>
-            <Ionicons name={showWrappedGift ? 'gift' : 'sparkles'} size={34} color={Colors.rankViolet} />
+            <Ionicons name={showWrappedGift ? 'gift' : 'balloon'} size={34} color={Colors.rankViolet} />
           </Animated.View>
 
           <Text style={styles.title}>
