@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AppState } from 'react-native';
-import { listLogs, addLog, removeLog, totalSyncableXP, addRitualLog, addBonusXpLog, logsCloud } from '../services';
+import { listLogs, addLog, removeLog, totalSyncableXP, addRitualLog, addBonusXpLog, addQuestRewards, logsCloud } from '../services';
 import { syncXp, retryPendingXpSync } from '../services';
 import { maintainHistory } from '../services/historyRecovery.service';
 import { getErrorMessage } from '../utils/errorMessages';
@@ -128,6 +128,20 @@ export function WorkoutLogsProvider({ children }) {
     return item;
   }, []);
 
+  // XP réellement ajoutée : 0 pour une quête déjà récompensée aujourd'hui.
+  const addQuestXp = useCallback(async (day, rewards) => {
+    const added = await addQuestRewards(day, rewards);
+    if (added.length === 0) return 0;
+    let newTotal;
+    setItems((prev) => {
+      const next = [...added, ...prev];
+      newTotal = totalSyncableXP(next);
+      return next;
+    });
+    syncXp(newTotal);
+    return totalSyncableXP(added);
+  }, []);
+
   // Synchronise l'XP/niveau affiché localement (Profil, Accueil) avec un gain
   // accordé côté backend hors séance : objet d'inventaire consommé, bonus de
   // streak de groupe... Voir addBonusXpLog (stats.service.js).
@@ -146,8 +160,8 @@ export function WorkoutLogsProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ items, sessionLogs, activityLogs, loading, error, refresh, create, remove, addRitual, addBonusXp, totalXP, clearAll }),
-    [items, sessionLogs, activityLogs, loading, error, refresh, create, remove, addRitual, addBonusXp, totalXP, clearAll],
+    () => ({ items, sessionLogs, activityLogs, loading, error, refresh, create, remove, addRitual, addQuestXp, addBonusXp, totalXP, clearAll }),
+    [items, sessionLogs, activityLogs, loading, error, refresh, create, remove, addRitual, addQuestXp, addBonusXp, totalXP, clearAll],
   );
 
   return (

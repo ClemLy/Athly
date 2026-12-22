@@ -134,7 +134,7 @@ export default function WorkoutRecapModal({
   const workoutXP        = xpEarned - questXPEarned;
   const baseXP           = xpMultiplier > 1 ? Math.round(workoutXP / xpMultiplier) : workoutXP;
   const streakBonusXP    = workoutXP - baseXP;
-  const hasXPBreakdown   = !dailyCapReached && (streakBonusXP > 0 || questXPEarned > 0);
+  const hasXPBreakdown   = (streakBonusXP > 0 || questXPEarned > 0);
 
   const prevXP        = Math.max(0, prevTotalXP);
   const newXP         = prevXP + xpEarned;
@@ -332,7 +332,7 @@ export default function WorkoutRecapModal({
                   <Ionicons name="information-circle-outline" size={15} color={Colors.textSecondary} />
                   <Text style={styles.capText}>Moins de 5 minutes : cette séance ne rapporte pas d'XP et ne compte pas pour ta série.</Text>
                 </View>
-              ) : dailyCapReached ? (
+              ) : dailyCapReached && xpEarned === 0 ? (
                 <>
                   <Text style={[styles.xpValue, { color: Colors.textMuted }]}>+0<Text style={styles.xpUnit}> XP</Text></Text>
                   <View style={styles.capBadge}>
@@ -349,7 +349,13 @@ export default function WorkoutRecapModal({
                     +{displayedXP.toLocaleString('fr-FR')}
                     <Text style={styles.xpUnit}> XP</Text>
                   </Animated.Text>
-                  <Text style={styles.xpCaption}>gagnés sur cette séance</Text>
+                  <Text style={styles.xpCaption}>{dailyCapReached ? 'gagnés avec tes quêtes' : 'gagnés sur cette séance'}</Text>
+                  {dailyCapReached && (
+                    <View style={styles.capBadge}>
+                      <Ionicons name="time-outline" size={15} color={Colors.textSecondary} />
+                      <Text style={styles.capText}>La séance ne rapporte pas d'XP : limite du jour atteinte.</Text>
+                    </View>
+                  )}
                 </>
               )}
             </Animated.View>

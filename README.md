@@ -32,7 +32,9 @@ Chaque sous-projet a son propre README détaillé :
 
 Documentation transverse :
 
+- Manuels : [déploiement](docs/MANUEL-DEPLOIEMENT.md), [utilisation](docs/MANUEL-UTILISATION.md), [mise à jour](docs/MANUEL-MISE-A-JOUR.md)
 - [Architecture](docs/ARCHITECTURE.md) et [sécurité](docs/ARCHITECTURE-SECURITE.md)
+- [Diagrammes de séquence](docs/DIAGRAMMES-SEQUENCE.md) et [concurrence des séances Multi](docs/CONCURRENCE-MULTI.md)
 - [Modèle de données MongoDB](docs/MODELE-MONGODB.md)
 - [Plan d'action OWASP](docs/PLAN-OWASP.md) et [données personnelles](docs/DONNEES-PERSONNELLES.md)
 - [Déploiement d'un correctif et retour arrière](docs/exploitation/deploiement-correctifs.md)
@@ -92,7 +94,7 @@ PORT=4000
 NODE_ENV=development
 MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/athly
 JWT_SECRET=secret_long_et_aleatoire
-JWT_EXPIRES_IN=1d
+JWT_EXPIRES_IN=7d
 SMTP_HOST=smtp-relay.brevo.com
 SMTP_PORT=587
 SMTP_USER=votre_login_brevo

@@ -29,32 +29,108 @@ function isValidId(id) {
 // 5 est rare, ça doit vraiment valoir le coup (2 joueurs → 15%, 3 → 25%,
 // 4 → 35%, 5 → 50%). Table plutôt que formule linéaire pour garder des
 // paliers ronds et un gros saut au dernier membre.
-const MULTI_BONUS_BY_COUNT = { 1: 0, 2: 0.15, 3: 0.25, 4: 0.35, 5: 0.50 };
-function computeMultiBonusPercent(memberCount) {
-  if (memberCount >= 5) return MULTI_BONUS_BY_COUNT[5];
-  return MULTI_BONUS_BY_COUNT[memberCount] ?? 0;
-}
+// Index = nombre de membres.
+const MULTI_BONUS_BY_COUNT = [0, 0, 0.15, 0.25, 0.35, 0.50];
 
 async function populateLobby(lobby) {
   await lobby.populate('members.user', MEMBER_PUBLIC_FIELDS);
   return lobby;
 }
 
+// ─── Écritures du salon ───────────────────────────────────────────────────────
+// Plusieurs joueurs agissent en même temps sur le même salon : chaque écriture
+// porte ses conditions dans son filtre. Ne jamais lire le salon, le modifier en
+// mémoire puis appeler save() (voir docs/CONCURRENCE-MULTI.md).
+
+/** Ajoute un membre s'il reste une place. null si le salon a changé entre-temps. */
+function addMember(lobbyId, userId, status) {
+  return WorkoutLobby.findOneAndUpdate(
+    {
+      _id: lobbyId,
+      status: 'waiting',
+      'members.0': { $exists: true },
+      [`members.${MAX_MEMBERS - 1}`]: { $exists: false },
+      'members.user': { $ne: userId },
+    },
+    {
+      $push: { members: { user: userId, status } },
+      $inc: { memberCount: 1 },
+      $pull: { invitedUsers: { user: userId } },
+    },
+    { returnDocument: 'after' },
+  );
+}
+
+/** Change le statut d'un membre tant que le salon est dans l'état attendu. */
+function setMemberStatus(lobbyId, userId, lobbyStatus, status) {
+  return WorkoutLobby.findOneAndUpdate(
+    { _id: lobbyId, status: lobbyStatus, 'members.user': userId },
+    { $set: { 'members.$.status': status } },
+    { returnDocument: 'after' },
+  );
+}
+
+/** Démarre la séance si au moins deux membres sont là et tous prêts. */
+function startIfReady(lobbyId) {
+  return WorkoutLobby.updateOne(
+    {
+      _id: lobbyId,
+      status: 'waiting',
+      'members.1': { $exists: true },
+      members: { $not: { $elemMatch: { status: { $ne: 'ready' } } } },
+    },
+    { $set: { status: 'active' } },
+  );
+}
+
+/** Pourquoi un joueur ne peut pas entrer dans le salon. */
+function joinError(lobby) {
+  if (!lobby) return createError("Cette séance Multi n'existe plus.", 404);
+  if (lobby.status !== 'waiting') return createError("Cette séance Multi a déjà commencé.", 422);
+  return createError("Cette séance Multi est complète (5 participants maximum).", 422);
+}
+
+/**
+ * Entre dans le salon, ou met à jour son statut si le joueur y est déjà.
+ * @param {string|null} status null : ne change pas le statut d'un membre présent
+ */
+async function enterLobby(lobbyId, userId, status) {
+  const lobby = await WorkoutLobby.findById(lobbyId);
+  if (!lobby || lobby.status !== 'waiting') throw joinError(lobby);
+
+  const isMember = (l) => l.members.some((m) => m.user.toString() === userId);
+  if (!isMember(lobby)) {
+    if (!(await canJoinLobby(lobby, userId))) {
+      throw createError("Cette séance Multi est réservée aux amis de ses participants.", 403);
+    }
+    const joined = await addMember(lobbyId, userId, status || 'waiting');
+    if (joined) return joined;
+    // Refusé : salon complet, démarré ou supprimé, ou double appui déjà traité.
+    const current = await WorkoutLobby.findById(lobbyId);
+    if (!current || !isMember(current)) throw joinError(current);
+    if (!status) return current;
+  } else if (!status) {
+    return lobby;
+  }
+  const updated = await setMemberStatus(lobbyId, userId, 'waiting', status);
+  if (!updated) throw joinError(await WorkoutLobby.findById(lobbyId));
+  return updated;
+}
+
 /**
  * Auto-progresse tout membre "bot" de test (voir simulateLobbyInvite dans
- * debug.controller.js) vers `targetStatus` — miroir instantané de l'action de
+ * debug.controller.js) vers `status` : miroir instantané de l'action de
  * l'utilisateur réel, pour tester le flux complet du Lobby Multi en solo
  * sans second compte/appareil. N'affecte jamais les membres humains.
  */
-async function autoProgressBots(lobby, targetStatus) {
-  const memberIds = lobby.members.map((m) => m.user);
-  const bots = await User.find({ _id: { $in: memberIds }, isTestBot: true }).select('_id');
+async function progressBots(lobby, status) {
+  const bots = await User.find({ _id: { $in: lobby.members.map((m) => m.user) }, isTestBot: true }).select('_id');
   if (bots.length === 0) return;
-
-  const botIds = new Set(bots.map((b) => b._id.toString()));
-  lobby.members.forEach((m) => {
-    if (botIds.has(m.user.toString())) m.status = targetStatus;
-  });
+  await WorkoutLobby.updateOne(
+    { _id: lobby._id },
+    { $set: { 'members.$[bot].status': status } },
+    { arrayFilters: [{ 'bot.user': { $in: bots.map((b) => b._id) } }] },
+  );
 }
 
 /**
@@ -82,7 +158,7 @@ async function canJoinLobby(lobby, userId) {
  * Appelé par finishLobby (le dernier termine) et leaveLobby (le dernier
  * retardataire s'en va).
  */
-async function closeLobbyIfDone(lobbyId, memberCount) {
+async function closeLobbyIfDone(lobbyId) {
   const closed = await WorkoutLobby.findOneAndUpdate(
     {
       _id: lobbyId,
@@ -90,8 +166,13 @@ async function closeLobbyIfDone(lobbyId, memberCount) {
       'members.0': { $exists: true },
       members: { $not: { $elemMatch: { status: { $ne: 'finished' } } } },
     },
-    { $set: { status: 'completed', xpBonusPercent: computeMultiBonusPercent(memberCount) } },
-    { returnDocument: 'after' },
+    // Bonus calculé dans l'écriture : le nombre de membres est celui de la clôture.
+    [{ $set: {
+      status: 'completed',
+      memberCount: { $size: '$members' },
+      xpBonusPercent: { $arrayElemAt: [MULTI_BONUS_BY_COUNT, { $size: '$members' }] },
+    } }],
+    { returnDocument: 'after', updatePipeline: true },
   );
   const unlocked = {};
   const titles = {};
@@ -241,10 +322,15 @@ exports.inviteToLobby = async (req, res, next) => {
     }
 
     // Visible dans l'app même sans notification (web, Expo Go, push coupées).
-    await WorkoutLobby.updateOne({ _id: lobby._id }, { $pull: { invitedUsers: { user: friendId } } });
+    // Retrait et ajout dans la même écriture : jamais deux invitations pour un ami.
+    const friendObjectId = new mongoose.Types.ObjectId(friendId);
     await WorkoutLobby.updateOne(
-      { _id: lobby._id },
-      { $push: { invitedUsers: { user: friendId, by: myId, at: new Date() } } },
+      { _id: lobby._id, status: 'waiting' },
+      [{ $set: { invitedUsers: { $concatArrays: [
+        { $filter: { input: '$invitedUsers', cond: { $ne: ['$$this.user', friendObjectId] } } },
+        [{ user: friendObjectId, by: new mongoose.Types.ObjectId(myId), at: new Date() }],
+      ] } } }],
+      { updatePipeline: true },
     );
 
     await sendPushToUser(friendId, {
@@ -273,27 +359,7 @@ exports.joinLobby = async (req, res, next) => {
     const { id } = req.params;
     if (!isValidId(id)) return next(createError("Cette séance Multi n'existe plus.", 400));
 
-    const lobby = await WorkoutLobby.findById(id);
-    if (!lobby) return next(createError("Cette séance Multi n'existe plus.", 404));
-
-    if (lobby.status !== 'waiting') {
-      return next(createError("Cette séance Multi a déjà commencé.", 422));
-    }
-
-    const alreadyMember = lobby.members.some((m) => m.user.toString() === myId);
-    if (!alreadyMember) {
-      if (!(await canJoinLobby(lobby, myId))) {
-        return next(createError("Cette séance Multi est réservée aux amis de ses participants.", 403));
-      }
-      if (lobby.memberCount >= MAX_MEMBERS) {
-        return next(createError("Cette séance Multi est complète (5 participants maximum).", 422));
-      }
-      lobby.members.push({ user: myId, status: 'waiting' });
-      lobby.memberCount = lobby.members.length;
-      lobby.invitedUsers = lobby.invitedUsers.filter((i) => i.user.toString() !== myId);
-      await lobby.save();
-    }
-
+    const lobby = await enterLobby(id, myId, null);
     await populateLobby(lobby);
     return res.status(200).json({ success: true, lobby: serializeLobby(lobby) });
   } catch (err) {
@@ -316,41 +382,16 @@ exports.readyLobby = async (req, res, next) => {
     const { id } = req.params;
     if (!isValidId(id)) return next(createError("Cette séance Multi n'existe plus.", 400));
 
-    const lobby = await WorkoutLobby.findById(id);
-    if (!lobby) return next(createError("Cette séance Multi n'existe plus.", 404));
-
-    if (lobby.status !== 'waiting') {
-      return next(createError("Cette séance Multi a déjà commencé.", 422));
-    }
-
-    let member = lobby.members.find((m) => m.user.toString() === myId);
-    if (!member) {
-      if (!(await canJoinLobby(lobby, myId))) {
-        return next(createError("Cette séance Multi est réservée aux amis de ses participants.", 403));
-      }
-      if (lobby.memberCount >= MAX_MEMBERS) {
-        return next(createError("Cette séance Multi est complète (5 participants maximum).", 422));
-      }
-      lobby.members.push({ user: myId, status: 'ready' });
-      lobby.memberCount = lobby.members.length;
-      lobby.invitedUsers = lobby.invitedUsers.filter((i) => i.user.toString() !== myId);
-    } else {
-      member.status = 'ready';
-    }
+    const entered = await enterLobby(id, myId, 'ready');
 
     // Coéquipiers de test God Mode : ils se déclarent prêts en même temps que
     // vous, pour pouvoir tester le passage à 'active' en solo.
-    await autoProgressBots(lobby, 'ready');
+    await progressBots(entered, 'ready');
+    // Un lobby "Multi" à 1 seul membre n'a pas de sens : il attend un deuxième joueur.
+    await startIfReady(id);
 
-    // Un lobby "Multi" à 1 seul membre n'a pas de sens : n'active qu'à partir
-    // de 2 membres, sinon "100% de 1 personne prête" activerait le lobby dès
-    // le créateur seul, avant même qu'un ami ait pu le rejoindre.
-    const allReady = lobby.memberCount >= 2 && lobby.members.every((m) => m.status === 'ready');
-    if (allReady) {
-      lobby.status = 'active';
-    }
-
-    await lobby.save();
+    const lobby = await WorkoutLobby.findById(id);
+    if (!lobby) return next(joinError(null));
     await populateLobby(lobby);
     return res.status(200).json({ success: true, lobby: serializeLobby(lobby) });
   } catch (err) {
@@ -374,20 +415,12 @@ exports.unreadyLobby = async (req, res, next) => {
     const { id } = req.params;
     if (!isValidId(id)) return next(createError("Cette séance Multi n'existe plus.", 400));
 
-    const lobby = await WorkoutLobby.findById(id);
-    if (!lobby) return next(createError("Cette séance Multi n'existe plus.", 404));
-
-    if (lobby.status !== 'waiting') {
-      return next(createError("Cette séance Multi a déjà commencé.", 422));
-    }
-
-    const member = lobby.members.find((m) => m.user.toString() === myId);
-    if (!member) {
+    const lobby = await setMemberStatus(id, myId, 'waiting', 'waiting');
+    if (!lobby) {
+      const current = await WorkoutLobby.findById(id);
+      if (!current || current.status !== 'waiting') return next(joinError(current));
       return next(createError("Tu ne fais pas partie de cette séance Multi.", 403));
     }
-
-    member.status = 'waiting';
-    await lobby.save();
     await populateLobby(lobby);
     return res.status(200).json({ success: true, lobby: serializeLobby(lobby) });
   } catch (err) {
@@ -424,29 +457,15 @@ exports.finishLobby = async (req, res, next) => {
       return next(createError("Tu ne fais pas partie de cette séance Multi.", 403));
     }
 
-    // Écriture atomique du statut du membre (positionnel) : deux membres qui
-    // terminent au même instant ne s'écrasent plus mutuellement (avant, le
-    // dernier save() pouvait laisser le lobby bloqué en 'active').
-    await WorkoutLobby.updateOne(
-      { _id: lobby._id, status: 'active', 'members.user': myId },
-      { $set: { 'members.$.status': 'finished' } },
-    );
+    await setMemberStatus(id, myId, 'active', 'finished');
 
     // Coéquipiers de test God Mode : ils terminent en même temps que vous.
-    const botIds = (await User.find({ _id: { $in: lobby.members.map((m) => m.user) }, isTestBot: true }).select('_id'))
-      .map((b) => b._id);
-    if (botIds.length > 0) {
-      await WorkoutLobby.updateOne(
-        { _id: lobby._id },
-        { $set: { 'members.$[bot].status': 'finished' } },
-        { arrayFilters: [{ 'bot.user': { $in: botIds } }] },
-      );
-    }
+    await progressBots(lobby, 'finished');
 
     // Clôture si tout le monde a fini (persistée AVANT la vérification des
     // trophées : checkAndUnlockAchievements interroge WorkoutLobby en base).
     const { closed, unlocked: newlyUnlockedByUser, titles: newlyUnlockedTitlesByUser } =
-      await closeLobbyIfDone(lobby._id, lobby.memberCount);
+      await closeLobbyIfDone(lobby._id);
     const allFinished = Boolean(closed);
     lobby = closed || (await WorkoutLobby.findById(lobby._id));
 
@@ -487,28 +506,29 @@ exports.leaveLobby = async (req, res, next) => {
     const { id } = req.params;
     if (!isValidId(id)) return next(createError("Cette séance Multi n'existe plus.", 400));
 
+    // Retrait, nombre de membres et rôle d'hôte dans la même écriture.
+    const me = new mongoose.Types.ObjectId(myId);
     const lobby = await WorkoutLobby.findOneAndUpdate(
-      { _id: id, 'members.user': myId, status: { $ne: 'completed' } },
-      { $pull: { members: { user: myId } } },
-      { returnDocument: 'after' },
+      { _id: id, 'members.user': me, status: { $ne: 'completed' } },
+      [
+        { $set: { members: { $filter: { input: '$members', cond: { $ne: ['$$this.user', me] } } } } },
+        { $set: {
+          memberCount: { $size: '$members' },
+          creatorId: { $cond: [{ $eq: ['$creatorId', me] }, { $ifNull: [{ $first: '$members.user' }, me] }, '$creatorId'] },
+        } },
+      ],
+      { returnDocument: 'after', updatePipeline: true },
     );
     if (!lobby) return res.status(200).json({ success: true, lobby: null });
 
     if (lobby.members.length === 0) {
-      await WorkoutLobby.deleteOne({ _id: lobby._id });
-      return res.status(200).json({ success: true, lobby: null });
+      // addMember refuse un salon vide : personne ne peut entrer avant la suppression.
+      await WorkoutLobby.deleteOne({ _id: lobby._id, 'members.0': { $exists: false } });
+    } else if (lobby.status === 'waiting') {
+      await startIfReady(lobby._id);
+    } else {
+      await closeLobbyIfDone(lobby._id);
     }
-
-    lobby.memberCount = lobby.members.length;
-    if (lobby.creatorId.toString() === myId) lobby.creatorId = lobby.members[0].user;
-    if (lobby.status === 'waiting'
-      && lobby.memberCount >= 2
-      && lobby.members.every((m) => m.status === 'ready')) {
-      lobby.status = 'active';
-    }
-    await lobby.save();
-
-    if (lobby.status === 'active') await closeLobbyIfDone(lobby._id, lobby.memberCount);
 
     return res.status(200).json({ success: true, lobby: null });
   } catch (err) {
@@ -574,5 +594,3 @@ exports.declineInvite = async (req, res, next) => {
     next(err);
   }
 };
-
-module.exports.computeMultiBonusPercent = computeMultiBonusPercent;

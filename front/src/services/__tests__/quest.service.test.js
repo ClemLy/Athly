@@ -62,10 +62,10 @@ it('valide chaque quête une fois et donne le bonus une fois', async () => {
     date, bonusClaimed: false, quests: ['vol_800', 'dur_30', 'any_pr'].map((templateId) => ({ templateId, completed: false })),
   });
   const log = { totalVolume: 900, durationSeconds: 1800 };
-  expect(await checkAndMarkQuests({})).toEqual({ completedIds: [], bonusUnlocked: false });
-  expect(await checkAndMarkQuests(log)).toEqual({ completedIds: ['vol_800', 'dur_30'], bonusUnlocked: false });
-  expect(await checkAndMarkQuests(log, [{}])).toEqual({ completedIds: ['any_pr'], bonusUnlocked: true });
-  expect(await checkAndMarkQuests(log, [{}])).toEqual({ completedIds: [], bonusUnlocked: false });
+  expect(await checkAndMarkQuests({})).toEqual({ completedIds: [], bonusUnlocked: false, day: date });
+  expect(await checkAndMarkQuests(log)).toEqual({ completedIds: ['vol_800', 'dur_30'], bonusUnlocked: false, day: date });
+  expect(await checkAndMarkQuests(log, [{}])).toEqual({ completedIds: ['any_pr'], bonusUnlocked: true, day: date });
+  expect(await checkAndMarkQuests(log, [{}])).toEqual({ completedIds: [], bonusUnlocked: false, day: date });
 });
 
 it('chaque modèle a un identifiant unique', () => {

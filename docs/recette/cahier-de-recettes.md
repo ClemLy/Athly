@@ -57,8 +57,8 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration qui active le mode de production du code, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Constat du 2026-12-16 : les 14 chemins répondent 404 sans jeton. Avec un jeton valide, essai sur give-chests seul : 404. Répétition (2026-12-15) : 404 NOT_FOUND pour les 14 routes, sans jeton et avec un jeton valide. | OK | 2026-12-16 | #60 |
 | ENT-01 | En-têtes de sécurité | Contrôler les en-têtes de la PWA | en-têtes de sécurité présents sur toutes les pages | En-têtes de sécurité présents sur 4 pages de la PWA. | OK | 2026-12-21 | |
 | ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | Routes sous /api : no-store, vérifié par un test. Routes de santé et réponses hors /api sans en-tête de cache, réponses publiques sans donnée. | OK | 2026-12-21 | |
-| HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | Non joué : à jouer après #197 et #198. | non joué |  | |
-| HOR-02 | Hors ligne | Ouvrir l'application sans réseau | l'application s'ouvre avec les données locales | Non joué : à jouer après #197 et #198. | non joué |  | |
+| HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | Build local, API locale, navigateur sans interface : séance terminée réseau coupé, toujours là après réouverture hors ligne, envoyée une seconde après le retour du réseau, présente une seule fois. À jouer sur un téléphone. | Partiel | 2026-12-22 | #75 |
+| HOR-02 | Hors ligne | Ouvrir l'application sans réseau | l'application s'ouvre avec les données locales | Même essai : l'application s'ouvre sans réseau avec ses séances et le bandeau hors ligne. À jouer sur un téléphone. | Partiel | 2026-12-22 | #75 |
 | IPH-01 | Installation sur iPhone | Ajouter la PWA à l'écran d'accueil depuis Safari | icône, nom et plein écran corrects | Non joué : demande un iPhone. | non joué |  | |
 | IPH-02 | Installation sur iPhone | Lancer l'application installée, se connecter, terminer une séance | parcours complet sans écart avec le navigateur | Non joué : demande un iPhone. | non joué |  | |
 | IPH-03 | Installation sur iPhone | Dans Safari, ouvrir Réglages, « Installer l'application », suivre le guide | trois étapes illustrées : Partager, « Sur l'écran d'accueil », Ajouter ; une fois l'app lancée depuis l'écran d'accueil, l'entrée affiche « Application installée » | Non joué : demande un iPhone. | non joué | | |
@@ -69,7 +69,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | INV-01 | Installation | Premier lancement sur téléphone, toucher « Plus tard », relancer l'application | l'invitation s'affiche une fois, puis plus avant une semaine | | | | |
 | INV-02 | Installation | Toucher « Ne plus me le proposer », relancer l'application | l'invitation ne revient plus, l'entrée des réglages reste disponible | | | | |
 | MAJ-01 | Mise à jour | Déployer une nouvelle version pendant une séance en cours, sans vider le cache | aucune fenêtre ni bandeau pendant la séance, aucun rechargement, la séance continue | OK sur Samsung le 2026-12-22 avec l'ancien bandeau. Depuis #223, une fenêtre le remplace : vérifié sur un build local en 360 x 640, à rejouer sur le téléphone. | non joué | | #223 |
-| MAJ-02 | Mise à jour | Terminer la séance, fermer l'écran de fin, puis toucher « Mettre à jour » | la fenêtre s'ouvre après l'écran de fin, la page se recharge, « Athly est à jour. » s'affiche, le numéro de version des réglages change | Vérifié sur un build local en 360 x 640, sauf le numéro de version. À rejouer sur le téléphone. | non joué | | #223 |
+| MAJ-02 | Mise à jour | Terminer la séance, fermer l'écran de fin, puis toucher « Mettre à jour » | la fenêtre s'ouvre après l'écran de fin, la page se recharge, « Athly est à jour. » s'affiche, le numéro de version des réglages change | Sur Samsung : la mise à jour passe. Elle était proposée par l'ancien bandeau. La fenêtre de #223 sera visible à la mise à jour suivante. Vérifiée sur un build local en 360 x 640, sauf le numéro de version. | Partiel | 2026-12-22 | #223 |
 | MAJ-03 | Mise à jour | Déployer, fermer complètement l'application, la rouvrir | la nouvelle version est en place au lancement, sans action | Sur Samsung, dans la PWA installée : nouvelle version en place après fermeture et réouverture. | OK | 2026-12-22 | |
 | MAJ-04 | Mise à jour | Réglages, « Rechercher une mise à jour », avec et sans nouvelle version, puis hors ligne | « Tu as la dernière version. », « Une nouvelle version est disponible. » avec bouton, « Impossible de vérifier pour l'instant. » | | | | |
 | MAJ-05 | Mise à jour | Après deux déploiements de suite, sans vider le cache : relire register-sw.js, le manifeste et sw.js | chaque fichier est la version déployée, jamais une copie ancienne | | | | |
@@ -115,11 +115,15 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | DUR-04 | Durée | Fermer l'application en pleine séance, la rouvrir avant puis après 12 h | reprise proposée avant 12 h avec le bon chronomètre, abandonnée après | Reprise après fermeture et réouverture : séance proposée avec la série et le bon chrono. Limite de 12 h simulée en reculant l'horodatage de la sauvegarde locale, non attendue en temps réel. | OK | 2026-12-21 | |
 | DUR-05 | Durée | DUR-02 avec la PWA installée | la durée enregistrée est la durée réelle | Non joué : à rejouer sur le téléphone Android, la PWA étant installée (AND-01 OK). | non joué | | |
 | FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | Non joué : bloqué par la configuration du courrier en recette. | non joué | | |
-| FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | l'écran de fin, le niveau et l'historique donnent le même gain, ajouté à l'XP du compte | OK le 2026-12-21 avec l'ancienne règle. Règle changée par la décision 0004 : vérifié sur un build local (+40 XP, compte de 135 à 175), à rejouer sur le téléphone. | non joué | | #221 |
+| FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | l'écran de fin, le niveau et l'historique donnent le même gain, ajouté à l'XP du compte | OK le 2026-12-21 avec l'ancienne règle, changée par la décision 0004. Rejoué sur Samsung : l'XP de l'écran de fin est celle de l'historique. Le niveau et l'XP du profil n'ont pas été relevés sur le téléphone. | Partiel | 2026-12-22 | #221 |
 | FIN-03 | Écran de fin | Synchroniser après la séance de FIN-01 et de FIN-02 | l'XP reste celle de l'écran de fin | OK le 2026-12-21 avec l'ancienne règle, à la suite de FIN-02. Vérifié sur un build local avec la décision 0004, à rejouer sur le téléphone. | non joué | | #221 |
-| FIN-04 | Écran de fin | Après la séance de FIN-02, regarder « Récents » et l'historique des stats | le gain affiché est celui de l'écran de fin | « Récents » et l'historique des stats affichaient le gain brut, l'écran de fin +0 XP. Corrigé par la décision 0004, à rejouer sur le téléphone. | Anomalie | 2026-12-21 | #190, #221 |
+| FIN-04 | Écran de fin | Après la séance de FIN-02, regarder « Récents » et l'historique des stats | le gain affiché est celui de l'écran de fin | Anomalie le 2026-12-21, corrigée par la décision 0004. Rejoué sur Samsung : l'historique des stats donne l'XP de l'écran de fin. « Récents » reste à regarder. | Partiel | 2026-12-22 | #190, #221 |
 | FIN-05 | Écran de fin | Dans la PWA installée, terminer une séance sur un téléphone dont l'écran est plus haut que la zone visible | « Voir mes statistiques » est visible et répond, le contenu défile au-dessus, « Continuer » reste atteignable en cas de gain de niveau | Sur Samsung : bouton hors de l'écran, rien ne défile, écran bloqué. Corrigé dans #219 et rejoué sur le même téléphone, PWA installée, build 9dbb41fc2e : écran de fin utilisable. | OK | 2026-12-22 | #219 |
-| STA-01 | Stats | Faire défiler l'historique en posant le doigt sur une séance, fermée puis dépliée | la page défile dans les deux cas | Sur Samsung : pas de défilement. Corrigé dans #222 et vérifié avec un geste tactile simulé en 360 x 640. À rejouer sur le téléphone. | KO | 2026-12-22 | #222 |
+| STA-01 | Stats | Faire défiler l'historique en posant le doigt sur une séance, fermée puis dépliée | la page défile dans les deux cas | Le 2026-12-22, sur Samsung : pas de défilement. Corrigé dans #222 et rejoué le même jour sur le même téléphone : l'historique défile au doigt. | OK | 2026-12-22 | #222 |
+| HOR-03 | Hors ligne | Perdre la réponse du serveur après l'envoi d'une séance, puis réessayer | la séance n'existe qu'une fois et son XP est comptée une fois | Vérifié par horsLigne.test.js, sur le code de l'application avec un serveur simulé. | OK | 2026-12-22 | #75 |
+| HOR-04 | Hors ligne | Saisir une séance sur chacun de deux appareils hors ligne, puis reconnecter les deux | les deux séances sont sur les deux appareils, sans double | Vérifié par horsLigne.test.js avec deux appareils simulés. Suppression sur un appareil et quête validée sur les deux aussi couvertes. | OK | 2026-12-22 | #75 |
+| LOB-03 | Lobby | Agir en même temps à plusieurs sur le même salon | le salon reste valide : places, membres, hôte, démarrage et clôture | Vérifié par lobbyConcurrence.test.js, douze cas (docs/CONCURRENCE-MULTI.md). | OK | 2026-12-22 | #74 |
+| QUE-02 | Quêtes | Valider une quête à la troisième séance du jour, puis la refaire dans une autre séance | la quête rapporte son XP une fois, l'écran de fin et l'XP du compte donnent la même valeur | Build local : +500 XP à l'écran de fin, compte de 120 à 620. Quête remise à faire dans une quatrième séance : +0 XP, compte à 620. | OK | 2026-12-22 | #224 |
 
 ## Fonctionnalités de l'application
 
@@ -148,7 +152,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Afficher l'état d'un compte sans séance avec un accès à la première séance. | non couvert |
 | Afficher la semaine en cours et les séances récentes. | AFF-01, AFF-08, FIN-04 |
 | Afficher le niveau et la progression vers le niveau suivant. | XP-01, XP-05 |
-| Afficher les quêtes du jour et leur progression. | QUE-01 |
+| Afficher les quêtes du jour et leur progression. | QUE-01, QUE-02 |
 | Valider un rituel de récupération du jour. | non couvert |
 | Proposer de reprendre une séance interrompue. | DUR-04, SEA-03 |
 | Inviter à installer l'application, au plus une fois par semaine. | INV-01, INV-02 |
@@ -171,7 +175,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Quitter la séance avec confirmation d'abandon. | non couvert |
 | Terminer la séance et afficher le récapitulatif avec le détail de l'XP. | XP-01, FIN-01, FIN-02, FIN-04, FIN-05, AFF-06 |
 | Enregistrer un nouveau record personnel. | REC-01 |
-| Lancer une séance en équipe depuis un salon et voir les membres présents. | LOB-01, LOB-02 |
+| Lancer une séance en équipe depuis un salon et voir les membres présents. | LOB-01, LOB-02, LOB-03 |
 | Afficher le bonus d'XP et le butin d'une séance en équipe. | non couvert |
 | Consulter la progression d'un exercice : record, courbe, historique des séances. | GRA-01, GRA-02 |
 | Consulter les progressions de calisthénie par famille de mouvement. | non couvert |
@@ -238,7 +242,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 
 | Fonctionnalité | Cas |
 |---|---|
-| Afficher un bandeau quand l'appareil est hors ligne et garder les séances sur l'appareil. | HOR-01, HOR-02 |
+| Afficher un bandeau quand l'appareil est hors ligne et garder les séances sur l'appareil. | HOR-01, HOR-02, HOR-03, HOR-04 |
 | Afficher un bandeau quand le serveur met du temps à répondre. | non couvert |
 | Signaler une nouvelle version, l'installer à la demande et jamais pendant une séance. | MAJ-01, MAJ-02, MAJ-03, MAJ-04, MAJ-05, MAJ-06, MAJ-07 |
 | Installer l'application sur l'écran d'accueil d'un téléphone. | IPH-01, IPH-02, IPH-03, IPH-04, IPH-05, AND-01 |
@@ -530,6 +534,24 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Étapes : Stats, Historique. Poser le doigt sur une séance fermée et faire défiler. Déplier une séance et recommencer depuis son contenu.
 - Attendu : la page défile à chaque fois, jusqu'à la dernière séance.
 
+### HOR-01
+
+- Préconditions : PWA installée, compte connecté, application ouverte une première fois avec du réseau.
+- Étapes : passer en mode avion. Terminer une séance de plus de 5 minutes. Fermer l'application, la rouvrir, ouvrir Stats, Historique. Couper le mode avion en gardant l'application ouverte, attendre une minute. Se connecter depuis un autre navigateur.
+- Attendu : la séance est dans l'historique hors ligne. Elle est sur l'autre navigateur, une seule fois, avec la même XP.
+
+### HOR-02
+
+- Préconditions : celles de HOR-01.
+- Étapes : fermer complètement l'application, passer en mode avion, la rouvrir. Parcourir les cinq onglets.
+- Attendu : l'application s'ouvre avec les séances du compte et le bandeau hors ligne. Aucun écran blanc.
+
+### QUE-02
+
+- Préconditions : deux séances avec XP déjà terminées dans la journée, une quête encore à faire.
+- Étapes : terminer une séance qui valide la quête. Lire l'écran de fin, puis l'XP du profil.
+- Attendu : l'écran annonce l'XP de la quête et précise que la séance n'en rapporte pas. L'XP du profil monte d'autant.
+
 ### DON-01 à DON-06
 
 - Préconditions : un compte de test confirmé, créé avant cette version, avec un poids et une pesée. Pour DON-05, une sauvegarde de la base de recette et un accès en écriture.
@@ -572,3 +594,5 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-22 | build local et test automatique du back | 1 dont 1 partiel (CON-04) | 0 | 0 | 0 | |
 | 2026-12-22 | PWA installée, Android (Samsung) | 3 (MAJ-01, MAJ-03, FIN-05) | 2 | 1 | 0 | #219 |
 | 2026-12-22 | PWA de recette installée, Android (Samsung), build 9dbb41fc2e | 2 dont 1 rejoué (FIN-05) | 1 | 1 (STA-01) | 0 | #222 |
+| 2026-12-22 | PWA, Android (Samsung), version de la PR #225 | 4 rejoués dont 3 partiels (FIN-02, FIN-04, MAJ-02) | 1 (STA-01) | 0 | 0 | #221, #222 |
+| 2026-12-22 | build local, tests automatiques du back et du front | 6 dont 2 partiels (HOR-01, HOR-02) | 4 | 0 | 0 | |
