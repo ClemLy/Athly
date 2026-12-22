@@ -1,4 +1,5 @@
 const exerciseService = require("../services/exercise.service");
+const workoutService = require("../services/workout.service");
 
 /**
  * AJOUTER UNE PERFORMANCE (RECORD)
@@ -6,7 +7,9 @@ const exerciseService = require("../services/exercise.service");
  */
 exports.addRecord = async (req, res, next) => {
   try {
-    // Appel au service pour créer l'entrée en base de données
+    // 404 si la séance n'existe pas ou n'appartient pas au compte
+    await workoutService.getWorkoutById(req.user.id, req.body.workout);
+
     const record = await exerciseService.createRecord(req.user.id, req.body);
     
     res.status(201).json({ 
