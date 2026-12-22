@@ -699,3 +699,21 @@ DUR-02 est précisé : PWA ouverte dans Chrome, pas installée. DUR-05 (DUR-02 a
 Prévu, non fait : IPH-01 à IPH-05 (iPhone), ORD-01, INV-01, INV-02, DUR-05. Les critères de #197 ne sont pas tous prouvés.
 
 Preuve : [#71](https://github.com/ClemLy/Athly/issues/71), [#197](https://github.com/ClemLy/Athly/issues/197).
+
+## 2026-12-21 : mise à jour de la PWA (#198)
+
+Le service worker ne s'active plus tout seul : la nouvelle version reste en attente. L'app la détecte (au retour au premier plan, au retour du réseau, toutes les 30 minutes) et affiche un bandeau « Une nouvelle version est disponible » avec « Mettre à jour ». Pendant une séance, le bandeau n'a pas de bouton et attend la fin de la séance. Sans action, la nouvelle version s'active au prochain lancement à froid. Après la mise à jour, un message de confirmation s'affiche. Les réglages affichent le numéro de version suivi de l'identifiant du build déployé et un bouton « Rechercher une mise à jour ».
+
+Chaque build reçoit un identifiant tiré de son contenu (`front/scripts/stamp-build.js`, lancé par `npm run build:web`), écrit dans `sw.js`, `index.html` et `version.json`. `sw.js` change donc à chaque déploiement. Les caches portent cet identifiant et les anciens sont supprimés à l'activation. `register-sw.js` et le manifeste passent par le réseau avant le cache. Dans `vercel.json`, le manifeste passe de `max-age=3600` à `no-cache`, aucune autre règle n'a changé.
+
+Le brouillon de séance porte un numéro de format : une ancienne version ne le reprend ni ne l'efface s'il vient d'une version plus récente.
+
+Mesuré sur deux builds servis en local à un navigateur avec un vrai service worker, sans vider le cache : bandeau affiché sans recharger la page, `register-sw.js` lu à la version du second build, après « Mettre à jour » le build affiché change et la confirmation apparaît, seuls les caches du nouveau build restent. Même essai depuis un navigateur resté sur l'ancien service worker : la version déployée est servie après un rechargement et le bandeau apparaît. Essais faits avec un script Playwright local, non versionné.
+
+Tests du front : 31 suites, 334 tests passés (`npm test` dans `front`), dont 17 sur les règles du bandeau, le brouillon et le marquage du build. Back : 40 suites, 831 tests passés, lint sans erreur. Build web sans erreur (`npm run build:web`).
+
+Cahier : MAJ-01 à MAJ-06 ajoutés, non joués.
+
+Prévu, non fait : jouer MAJ-01 à MAJ-06 sur la recette avec deux déploiements de suite.
+
+Preuve : [#198](https://github.com/ClemLy/Athly/issues/198).

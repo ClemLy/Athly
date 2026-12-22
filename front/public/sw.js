@@ -6,20 +6,31 @@
 //  - Navigations (HTML)          → réseau d'abord (4 s max), sinon coquille en cache.
 //  - Fichiers versionnés (_expo/static, assets) → cache d'abord : leur nom
 //    contient un hash, ils ne changent jamais.
+//  - Fichiers d'installation et de mise à jour (register-sw.js, manifeste) →
+//    réseau d'abord : jamais une copie ancienne si le réseau répond.
 //  - Autres fichiers du site     → cache puis mise à jour en arrière-plan.
 //  - API et autres domaines      → jamais interceptés (le cache API est géré par l'app).
-const VERSION = 'v3';
-const SHELL_CACHE = `athly-shell-${VERSION}`;
-const STATIC_CACHE = `athly-static-${VERSION}`;
+//
+// Mise à jour : BUILD est remplacé à chaque build par scripts/stamp-build.js,
+// donc sw.js change à chaque déploiement et le navigateur le détecte. La
+// nouvelle version reste en attente : elle s'active sur demande de l'app
+// (message SKIP_WAITING) ou au prochain lancement à froid, jamais en pleine séance.
+const BUILD = '__BUILD_ID__';
+const SHELL_CACHE = `athly-shell-${BUILD}`;
+const STATIC_CACHE = `athly-static-${BUILD}`;
 const MAX_STATIC_ENTRIES = 80;
 const NAVIGATION_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
+  '/register-sw.js',
   '/icons/icon-192.png',
   '/icons/apple-touch-icon.png',
 ];
+
+// Toujours revalidés auprès du réseau.
+const NETWORK_FIRST_PATHS = ['/register-sw.js', '/manifest.webmanifest'];
 
 const OFFLINE_HTML = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -36,10 +47,15 @@ font-size:16px;font-weight:700}</style></head><body><main><h1>Pas de connexion</
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
+      // cache: 'reload' : jamais une copie du cache HTTP du navigateur
+      .then((cache) => cache.addAll(SHELL_ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
       .catch(() => undefined),
   );
-  self.skipWaiting();
+  // Pas de skipWaiting ici : voir le message SKIP_WAITING plus bas.
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -95,6 +111,21 @@ async function handleImmutable(request) {
   return response;
 }
 
+async function handleNetworkFirst(request) {
+  const cache = await caches.open(SHELL_CACHE);
+  try {
+    const response = await fetch(request, { cache: 'no-cache' });
+    if (response && response.ok && response.type === 'basic') {
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch (_) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    throw _;
+  }
+}
+
 async function handleStaleWhileRevalidate(request) {
   const cache = await caches.open(SHELL_CACHE);
   const cached = await cache.match(request);
@@ -127,7 +158,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname === '/sw.js') return;
+  if (url.pathname === '/sw.js' || url.pathname === '/version.json') return;
+
+  if (NETWORK_FIRST_PATHS.includes(url.pathname)) {
+    event.respondWith(handleNetworkFirst(request));
+    return;
+  }
 
   event.respondWith(handleStaleWhileRevalidate(request));
 });
