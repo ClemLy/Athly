@@ -38,7 +38,7 @@ API REST pour l'application mobile Athly. Gère l'authentification (mot de passe
 
 ## Vue d'ensemble
 
-L'API Athly est un backend Node.js, Express et MongoDB. L'authentification (inscription, connexion, vérification email, connexion Google, réinitialisation de mot de passe) passe obligatoirement par ce backend. Une fois connecté, les données de progression immédiate (logs de séances, XP calculé, quêtes, rituels) sont calculées et stockées côté client dans AsyncStorage pour la fluidité, tandis que le backend fait autorité pour tout ce qui touche à la persistance cloud, au multijoueur et aux fonctionnalités sociales : profil, inventaire, coffres, titres, trophées, amis, groupes de streak et lobby multijoueur.
+L'API Athly est un backend Node.js, Express et MongoDB. L'authentification (inscription, connexion, vérification email, connexion Google, réinitialisation de mot de passe) passe obligatoirement par ce backend. Une fois connecté, les données de progression immédiate (logs de séances, XP affichée, quêtes, rituels) sont calculées et stockées côté client dans AsyncStorage. L'historique est copié dans le compte, et le backend en tire l'XP du compte. Il fait aussi autorité pour le profil, l'inventaire, les coffres, les titres, les trophées, les amis, les groupes de streak et le lobby multijoueur.
 
 ### Rôle du backend
 
@@ -48,14 +48,15 @@ L'API Athly est un backend Node.js, Express et MongoDB. L'authentification (insc
 | Profil utilisateur | Données physiques, objectifs, équipements, XP et niveau, cadre de profil équipé, RGPD |
 | Séances | Création, brouillon, finalisation, historique, anti-triche serveur |
 | Performances | Enregistrement des séries par exercice, historique de progression, classement par exercice |
-| Synchronisation XP | Réception de l'XP totale calculée côté client, recalcul du niveau et du rang, ratchet anti-régression |
+| Sauvegarde du compte | Historique, séances enregistrées, exercices personnalisés et préférences |
+| XP du compte | Calcul de l'XP, du niveau et du rang à partir de l'historique sauvegardé |
 | Inventaire et coffres | Ouverture de coffres, utilisation d'objets, réclamation de cosmétiques Uniques |
 | Amis et classement | Demandes d'amis, liste, recherche par tag, classement XP, profil public |
 | Groupes de streak | Groupe de 5 membres maximum, invitations, streak collective, action Secouer |
 | Titres RPG | Catalogue de 17 titres déblocables, équipement |
 | Trophées | Catalogue serveur, synchronisation des trophées locaux, anniversaire, parrainage |
 | Lobby multijoueur | Création de lobby, invitations, statut prêt, bonus d'XP de groupe |
-| Flux d'activité | Réactions entre amis (bravo, respect, hue, jaloux) sur des événements marquants |
+| Flux d'activité | Réactions entre amis (`bravo`, `respect`, `boo`, `jealous`) sur des événements marquants |
 | Poids | Historique de pesées |
 | Email transactionnel | Codes OTP et notifications via SMTP (Brevo) |
 | Notifications push | Enregistrement du token Expo, envoi via expo-server-sdk |
@@ -84,7 +85,7 @@ L'API Athly est un backend Node.js, Express et MongoDB. L'authentification (insc
 | Remontée des erreurs | @sentry/node (facultatif) | 11.x |
 | Variables d'environnement | dotenv | 17.x |
 | Tests | Jest, Supertest, mongodb-memory-server | 30.x, 7.x, 11.x |
-| Dev | Nodemon | 3.1.11 |
+| Dev | Nodemon | 3.x |
 
 ---
 
@@ -136,10 +137,6 @@ MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/<dbname>?retryWr
 # JWT (obligatoire au démarrage)
 JWT_SECRET=secret_long_et_aleatoire
 JWT_EXPIRES_IN=7d
-
-# Refresh token (optionnel, non utilisé par l'implémentation actuelle)
-REFRESH_TOKEN_SECRET=
-REFRESH_TOKEN_EXPIRES_IN=7d
 
 # Email SMTP (exemple Brevo)
 SMTP_HOST=smtp-relay.brevo.com
@@ -206,7 +203,7 @@ back/
     cloud.controller.js
     debug.controller.js
 
-  services/                    10 fichiers, logique métier pure et testable
+  services/                    11 fichiers, logique métier
     auth.service.js
     user.service.js
     workout.service.js
@@ -217,6 +214,7 @@ back/
     inventory.service.js
     activity.service.js
     referral.service.js
+    purge.service.js
 
   routes/                      15 fichiers, déclaration des endpoints
   validators/                  8 fichiers, schémas Joi
@@ -239,11 +237,16 @@ back/
     profanityFilter.js         Filtre de pseudos
     debugLogs.js               Reconnaît les entrées des outils de test
     errorReporting.js, errorScrub.js   Remontée des erreurs sans donnée personnelle
+    accountXp.js               Calcul de l'XP du compte (décision 0004)
+    healthConsent.js           Accord pour les données physiques
 
   tests/                       Suites Jest, voir la section Tests
   scripts/
     mongo/                     Sauvegarde, restauration, migrations
     erreur-test.js             Essai de la remontée des erreurs
+    purger-donnees.js          Purge en fin de conservation, simulation par défaut
+    backfillDiscriminators.js  Donne un discriminant aux anciens comptes
+    xp-restauration.js         Contrôle de l'XP après restauration, sur des données fictives
     jest-staged.js             Utilisé par lint-staged
 ```
 
@@ -278,7 +281,7 @@ Client (React Native / PWA)
    MongoDB
 ```
 
-Séparation stricte : les routes ne font que déclarer method plus path plus middleware plus controller. Les controllers ne contiennent aucune requête Mongoose directe pour la logique complexe (délégation au service), à l'exception de quelques controllers qui restent volontairement compacts pour des opérations simples de lecture ou d'écriture directe (par exemple `activity.controller.js`, `weight.controller.js`). Les services ne connaissent jamais `req` ou `res`.
+Les routes ne font que déclarer method plus path plus middleware plus controller. Les controllers des comptes, des séances et des performances délèguent à un service. Ceux du social (amis, groupes, salons), des récompenses et de la sauvegarde interrogent les modèles directement. Les services ne connaissent jamais `req` ou `res`.
 
 ### Gestion des erreurs
 
@@ -300,7 +303,7 @@ Toutes les erreurs non gérées remontent au middleware `error.middleware.js`, q
 - MongoDB se reconnecte automatiquement en cas de coupure (Mongoose), les événements sont logués.
 - Les opérations sensibles à la concurrence (par exemple la consommation du dernier objet d'inventaire) utilisent des mises à jour atomiques (`findOneAndUpdate` conditionnel avec `$inc`), pas de lecture puis écriture.
 
-Voir `docs/ARCHITECTURE-SECURITE.md` à la racine du dépôt pour le détail complet des protections et de la tolérance aux pannes.
+Voir `docs/ARCHITECTURE-SECURITE.md` à la racine du dépôt pour le détail des protections et de la tolérance aux pannes.
 
 ---
 
@@ -391,7 +394,7 @@ POST /api/auth/login
 {
   "message": "Connexion réussie.",
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": { "_id": "...", "pseudo": "Athlete", "xp": 2400, "level": 8, "rank": "Initié" }
+  "user": { "_id": "...", "pseudo": "Athlete", "xp": 2400, "level": 14, "rank": "Initié" }
 }
 ```
 
@@ -406,20 +409,13 @@ POST /api/auth/login
 | PUT | `/me/records-showcase` | Mettre à jour les records d'exercices mis en avant (6 maximum) |
 | PUT | `/me/push-token` | Enregistrer ou effacer le token de notification push Expo |
 | POST | `/me/complete-onboarding` | Marquer le tutoriel interactif comme terminé (idempotent) |
-| POST | `/me/sync-xp` | Synchroniser l'XP totale calculée côté client vers le serveur |
+| POST | `/me/sync-xp` | Mettre à jour l'XP, le niveau et le rang du compte |
+| DELETE | `/me/health` | Effacer les données physiques, la date de naissance et les pesées, puis retirer l'accord |
 | DELETE | `/delete-account` | Supprimer définitivement le compte et toutes ses données (RGPD) |
 
-`POST /me/sync-xp` est le point d'entrée qui fait du serveur la source de vérité pour tout ce qui est contrôlé côté backend (déblocage de coffres au niveau 11, conditions de titres). Il applique un ratchet : l'XP ne redescend jamais, un envoi tardif ou redondant est toujours sans danger.
+`POST /me/sync-xp` renvoie l'XP, le niveau, le rang et les titres débloqués. L'XP vient de l'historique sauvegardé ([décision 0004](../docs/decisions/0004-xp-nouveaux-gains-et-plancher.md)). Le niveau obtenu sert aux coffres (niveau 11) et aux conditions de titres.
 
-```json
-POST /api/users/me/sync-xp
-{ "xp": 15420 }
-
-200 OK
-{ "success": true, "level": 22, "xp": 15420, "rank": "Initié", "newlyUnlockedTitles": ["PERFORM_LEVEL_20"] }
-```
-
-Suppression de compte : cascade `ExerciseRecord` puis `Workout` puis `User`.
+La suppression de compte porte sur les neuf collections : elle supprime les documents du compte et le retire de ceux des autres. Détail dans [DONNEES-PERSONNELLES.md](../docs/DONNEES-PERSONNELLES.md).
 
 ### 3. Séances : `/api/workouts`
 
@@ -508,7 +504,7 @@ Un groupe compte 5 membres maximum. La streak collective s'incrémente si tous l
 |---------|-------|--------------|
 | POST | `/claim` | Valider un code de parrainage reçu |
 
-Récompense le filleul et le parrain d'un Gel de Streak et d'un Coupon de niveau chacun. Impossible d'utiliser son propre code ou un compte déjà parrainé.
+Le filleul reçoit un Gel de Streak et un Coupon de niveau. Le parrain reçoit un Gel de Streak, puis un Coupon de niveau quand le compte du filleul est vérifié, pour 10 filleuls au plus. Impossible d'utiliser son propre code ou un compte déjà parrainé.
 
 ### 10. Titres RPG : `/api/profile`
 
@@ -524,12 +520,15 @@ Catalogue de 17 titres, déblocables par des conditions variées (niveau, record
 | Méthode | Route | Description |
 |---------|-------|--------------|
 | POST | `/create` | Créer un lobby |
+| GET | `/invites` | Invitations reçues |
 | GET | `/:id` | État du lobby |
 | POST | `/:id/invite` | Inviter un ami |
 | POST | `/:id/join` | Rejoindre un lobby existant |
 | POST | `/:id/ready` | Se déclarer prêt |
 | POST | `/:id/unready` | Annuler son statut prêt |
 | POST | `/:id/finish` | Terminer la séance en groupe |
+| POST | `/:id/leave` | Quitter le lobby |
+| POST | `/:id/decline` | Refuser une invitation |
 
 Bonus d'XP de groupe selon le nombre de participants : 2 membres 15 pour cent, 3 membres 25 pour cent, 4 membres 35 pour cent, 5 membres 50 pour cent.
 
@@ -538,7 +537,7 @@ Bonus d'XP de groupe selon le nombre de participants : 2 membres 15 pour cent, 3
 | Méthode | Route | Description |
 |---------|-------|--------------|
 | GET | `/feed` | Événements récents des amis (record battu, coffre légendaire) |
-| POST | `/:eventId/react` | Réagir à un événement (bravo, respect, hue, jaloux) |
+| POST | `/:eventId/react` | Réagir à un événement (`bravo`, `respect`, `boo`, `jealous`) |
 
 ### 13. Poids : `/api/weight`
 
@@ -547,15 +546,26 @@ Bonus d'XP de groupe selon le nombre de participants : 2 membres 15 pour cent, 3
 | GET | `/history` | Historique de pesées |
 | POST | `/` | Enregistrer une nouvelle pesée |
 
-### 14. Outillage de développement : `/api/debug` (bloqué en production)
+### 14. Sauvegarde du compte : `/api/cloud`
 
-Bloc d'endpoints God Mode utilisés pour simuler des états de jeu pendant le développement et les tests manuels (synchronisation de niveau, attribution de coffres et d'objets, simulation de parrainage, d'anniversaire, de groupe, d'événements sociaux, d'invitation de lobby, attribution de tous les titres). Chaque route est protégée par `devOnly.middleware.js`, qui répond 404 dès que `NODE_ENV=production`, pour ne même pas révéler leur existence.
+| Méthode | Route | Description |
+|---------|-------|--------------|
+| GET | `/recovery` | Éléments pour reconstruire un historique perdu |
+| GET | `/:kind` | Éléments sauvegardés d'un type (`logs`, `savedWorkouts`, `customExercises`, `prefs`) |
+| POST | `/:kind/sync` | Envoyer les ajouts, les modifications et les suppressions |
+
+### 15. Outillage de développement : `/api/debug` (bloqué en production)
+
+Bloc d'endpoints God Mode utilisés pour simuler des états de jeu pendant le développement et les tests manuels (synchronisation de niveau, attribution de coffres et d'objets, simulation de parrainage, d'anniversaire, de groupe, d'événements sociaux, d'invitation de lobby, attribution de tous les titres). Chaque route est protégée par `devOnly.middleware.js`, qui répond 404 si `NODE_ENV=production`, et aussi sur Render sauf avec `ENABLE_DEBUG_ROUTES=true`.
 
 ### Santé
 
 ```
-GET /health   (public)
+GET /health         (public)
 200 OK  { "status": "OK", "uptime": 3600.42 }
+
+GET /health/ready   (public, vérifie aussi la base)
+200 OK  { "status": "OK" }, ou 503 si la base ne répond pas
 ```
 
 ---
@@ -610,7 +620,7 @@ Inscription, connexion par mot de passe, connexion Google, vérification email, 
 
 ### user.service.js
 
-Lecture et mise à jour du profil, mise à jour du cadre équipé, de la vitrine de trophées et de records, enregistrement du push token, marquage de l'onboarding, synchronisation de l'XP avec ratchet anti-régression, suppression de compte en cascade.
+Lecture et mise à jour du profil, mise à jour du cadre équipé, de la vitrine de trophées et de records, enregistrement du push token, marquage de l'onboarding, calcul de l'XP du compte à partir de l'historique sauvegardé ([décision 0004](../docs/decisions/0004-xp-nouveaux-gains-et-plancher.md)), suppression du compte et des données physiques.
 
 ### workout.service.js
 
@@ -634,11 +644,19 @@ Table de drop pondérée et tirage aléatoire d'un objet à l'ouverture d'un cof
 
 ### inventory.service.js
 
-Logique de consommation atomique des objets d'inventaire, pour éviter toute condition de course sur la dernière unité disponible.
+Consommation atomique des objets d'inventaire. L'ouverture d'un coffre retire le coffre et ajoute l'objet dans la même écriture.
 
 ### activity.service.js
 
 Construction et filtrage du flux d'activité social visible par un utilisateur.
+
+### referral.service.js
+
+Coupon du parrain, donné une seule fois par filleul vérifié.
+
+### purge.service.js
+
+Suppression des données en fin de conservation. Lancée par `scripts/purger-donnees.js`.
 
 ---
 
@@ -694,7 +712,7 @@ Dix paliers, du niveau 1 au niveau 200 et au-delà : Novice, Initié (11), Athl�
 ## Tests
 
 ```bash
-npm test                    # suite complète
+npm test                    # toutes les suites
 npm test -- --watch         # mode watch
 npm test -- --coverage      # couverture de code
 ```
@@ -716,6 +734,7 @@ Tests exécutés contre une instance MongoDB en mémoire (mongodb-memory-server)
 | `friendship.test.js` | Demandes d'amis, acceptation, refus, retrait, recherche |
 | `socialEngine.test.js` | Classement, profil public, niveaux d'amitié |
 | `groupStreak.test.js` | Groupes, invitations, streak collective, Secouer |
+| `coffreAtomique.test.js` | Ouverture d'un coffre en une seule écriture, panne simulée |
 | `inventory.test.js` | Ouverture de coffres, consommation atomique, réclamation de cosmétiques |
 | `reward.test.js` | Trophées serveur, synchronisation, anniversaire |
 | `trophyUnification.test.js` | Cohérence du catalogue combiné local plus serveur |
@@ -724,7 +743,9 @@ Tests exécutés contre une instance MongoDB en mémoire (mongodb-memory-server)
 | `titles.test.js` | Déblocage et équipement des titres |
 | `activityFeed.test.js` | Flux d'activité et réactions |
 | `weight.test.js` | Historique de pesées |
-| `workoutLobby.test.js` | Cycle de vie complet du lobby multijoueur |
+| `workoutLobby.test.js` | Cycle de vie du lobby multijoueur |
+| `lobbyConcurrence.test.js` | Actions simultanées de plusieurs joueurs |
+| `donneesPersonnelles.test.js`, `purge.test.js` | Accord, effacement, suppression du compte, purge |
 | `debug.test.js` | Endpoints God Mode, blocage en production |
 | `profanityFilter.test.js` | Filtre de pseudos |
 | `cloud.test.js` | Sauvegarde du compte et XP calculée à partir de l'historique |
@@ -737,12 +758,13 @@ Tests exécutés contre une instance MongoDB en mémoire (mongodb-memory-server)
 
 ## Intégration continue
 
-Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute deux jobs indépendants, chacun déclenché uniquement si son dossier a changé :
+Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute trois jobs indépendants, déclenchés selon les dossiers modifiés :
 
-- **Backend** : installation, lint ESLint, vérification syntaxique de `server.js`, audit de sécurité npm sur les dépendances de production (bloquant à partir du niveau élevé), puis suite de tests complète. Aucune base de données externe n'est requise, la suite Jest démarre sa propre instance en mémoire.
-- **Frontend** : installation avec `--legacy-peer-deps`, audit de sécurité npm, tests, puis build de la PWA via `expo export --platform web`, qui détecte immédiatement tout composant natif non compatible avec le web.
+- **Backend** : installation, lint ESLint, vérification syntaxique de `server.js`, audit de sécurité npm sur les dépendances de production (bloquant à partir du niveau élevé), puis suite de tests. Aucune base de données externe n'est requise, la suite Jest démarre sa propre instance en mémoire.
+- **Frontend** : installation avec `--legacy-peer-deps`, audit de sécurité npm, tests et couverture, puis build de la PWA via `npm run build:web`, qui détecte un composant natif non compatible avec le web.
+- **Test de fumée** : construit la PWA et joue le parcours principal contre cette API et une base en mémoire. Voir `e2e/`.
 
-Un push qui ne touche que `front/` ne déclenche pas le job backend, et inversement.
+Un push qui ne touche que `front/` ne déclenche pas le job backend, et inversement. Le test de fumée part dans les deux cas.
 
 ---
 
@@ -751,7 +773,7 @@ Un push qui ne touche que `front/` ne déclenche pas le job backend, et inversem
 | Mesure | Implémentation |
 |--------|-----------------|
 | Mots de passe hashés | bcrypt |
-| JWT à courte durée de vie | Expiration configurable, 1 jour par défaut |
+| Durée des sessions | `JWT_EXPIRES_IN`, 7 jours retenus, 1 jour si la variable est absente |
 | Vérification email | OTP à 6 chiffres, expiration 30 minutes |
 | Brute-force OTP | Blocage après 5 tentatives |
 | Headers sécurisés | Helmet (CSP, HSTS, noSniff, frameguard) |
@@ -766,7 +788,7 @@ Un push qui ne touche que `front/` ne déclenche pas le job backend, et inversem
 | Logs HTTP | Morgan, désactivé pendant les tests |
 | Variables sensibles | Jamais en dur, toujours via `.env` |
 
-Détail complet de l'architecture de sécurité et de résilience : `docs/ARCHITECTURE-SECURITE.md` à la racine du dépôt.
+Détail de l'architecture de sécurité et de résilience : `docs/ARCHITECTURE-SECURITE.md` à la racine du dépôt.
 
 ---
 

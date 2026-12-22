@@ -34,7 +34,7 @@ import { ConfirmModal } from '../../components/common';
 import LobbyMembersBar from '../../components/workouts/LobbyMembersBar';
 import LobbyWaitingOverlay from '../../components/workouts/LobbyWaitingOverlay';
 import MultiLootModal from '../../components/workouts/MultiLootModal';
-import { getLobby, finishLobby, leaveLobby } from '../../services';
+import { getLobby, finishLobbyReliably, leaveLobby } from '../../services';
 import { useMyId } from '../../hooks/useMyId';
 import { computeBonusPercent } from '../../components/workouts/MultiLobbyModal';
 import WarmupCard from '../../components/workouts/WarmupCard';
@@ -74,6 +74,7 @@ export default function WorkoutScreen({ route, navigation }) {
   const [lootVisible, setLootVisible] = useState(false);
   const multiBonusPendingRef = useRef(null); // { bonusPercent, memberCount } — consommé par executeFinalize
   const lobbyPollRef = useRef(null);
+  const multiAttemptRef = useRef(null); // fin Multi en cours, null une fois réglée ou abandonnée
 
   // Bulles de présence : poll léger tant que la séance n'est pas terminée.
   useEffect(() => {
@@ -385,62 +386,60 @@ export default function WorkoutScreen({ route, navigation }) {
 
     // ── Clôture synchrone Multi (Section VII) ── mon statut passe 'finished'.
     // Si je suis le dernier, le lobby passe 'completed' immédiatement (pas
-    // d'attente). Sinon, écran d'attente bloquant jusqu'à ce que tout le
-    // monde ait fini (polling — pas de websocket dans ce projet).
+    // d'attente). Sinon, écran d'attente jusqu'à ce que tout le monde ait fini
+    // (polling — pas de websocket dans ce projet).
     if (lobbyId) {
-      setMultiWaiting(true);
-      try {
-        const res = await finishLobby(lobbyId);
-        setLobby(res.lobby);
-        if (res.completed) {
-          multiBonusPendingRef.current = {
-            bonusPercent: res.lobby.xpBonusPercent,
-            memberCount: res.lobby.memberCount,
-          };
-          setMultiWaiting(false);
-          executeFinalize();
-        } else {
-          lobbyPollRef.current = setInterval(async () => {
-            try {
-              const poll = await getLobby(lobbyId);
-              setLobby(poll.lobby);
-              if (poll.lobby.status === 'completed') {
-                clearInterval(lobbyPollRef.current);
-                multiBonusPendingRef.current = {
-                  bonusPercent: poll.lobby.xpBonusPercent,
-                  memberCount: poll.lobby.memberCount,
-                };
-                setMultiWaiting(false);
-                executeFinalize();
-              }
-            } catch (e) {
-              // Salon disparu : rien à attendre, la séance est enregistrée.
-              if (e?.status === 404 || e?.status === 403) {
-                clearInterval(lobbyPollRef.current);
-                setMultiWaiting(false);
-                executeFinalize();
-              }
-            }
-          }, 3000);
-        }
-      } catch (_) {
-        // Best-effort : un souci réseau sur le lobby ne doit jamais bloquer
-        // la validation de la propre séance de l'utilisateur.
+      const attempt = {};
+      multiAttemptRef.current = attempt;
+      const cancelled = () => multiAttemptRef.current !== attempt;
+      // « Enregistrer sans attendre » a pu enregistrer la séance entre-temps :
+      // une réponse tardive ne doit pas l'enregistrer une seconde fois.
+      const settle = (closed) => {
+        if (cancelled()) return;
+        multiAttemptRef.current = null;
+        clearInterval(lobbyPollRef.current);
+        multiBonusPendingRef.current = closed
+          ? { bonusPercent: closed.xpBonusPercent, memberCount: closed.memberCount }
+          : null;
         setMultiWaiting(false);
         executeFinalize();
-      }
+      };
+
+      setMultiWaiting(true);
+      const finished = await finishLobbyReliably(lobbyId, myId, cancelled);
+      if (cancelled()) return;
+      if (finished) setLobby(finished);
+      // Salon injoignable ou disparu : ma séance est enregistrée quand même.
+      if (!finished || finished.status === 'completed') { settle(finished); return; }
+
+      lobbyPollRef.current = setInterval(async () => {
+        try {
+          const poll = await getLobby(lobbyId);
+          if (cancelled()) return;
+          setLobby(poll.lobby);
+          if (poll.lobby.status === 'completed') settle(poll.lobby);
+        } catch (e) {
+          // Salon disparu : rien à attendre, la séance est enregistrée.
+          if (e?.status === 404 || e?.status === 403) settle(null);
+        }
+      }, 3000);
       return;
     }
 
     executeFinalize();
-  }, [isFinalizing, recapVisible, multiWaiting, readElapsed, bypassAnticheat, executeFinalize, lobbyId]);
+  }, [isFinalizing, recapVisible, multiWaiting, readElapsed, bypassAnticheat, executeFinalize, lobbyId, myId]);
 
-  useEffect(() => () => { if (lobbyPollRef.current) clearInterval(lobbyPollRef.current); }, []);
+  useEffect(() => () => {
+    multiAttemptRef.current = null;
+    if (lobbyPollRef.current) clearInterval(lobbyPollRef.current);
+  }, []);
 
-  // « Ne pas attendre » : un partenaire peut avoir abandonné, perdu le réseau
+  // « Enregistrer sans attendre » : un partenaire peut avoir abandonné, perdu le réseau
   // ou fermé l'app. On enregistre sa propre séance tout de suite (sans le
   // bonus d'équipe, distribué seulement quand tout le monde a fini).
   const stopWaiting = useCallback(() => {
+    if (!multiAttemptRef.current) return;
+    multiAttemptRef.current = null;
     if (lobbyPollRef.current) clearInterval(lobbyPollRef.current);
     multiBonusPendingRef.current = null;
     setMultiWaiting(false);

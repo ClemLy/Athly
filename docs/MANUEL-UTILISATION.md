@@ -58,7 +58,7 @@ Si l'application se ferme pendant la séance, elle propose de la reprendre. Les 
 1. Onglet Social, « Ajouter un ami » : saisir son tag. L'ami accepte la demande.
 2. Onglet Séances, « Séance Multi » : inviter un ou plusieurs amis, jusqu'à cinq joueurs.
 3. Chacun choisit sa séance et touche « Je suis prêt ». La séance démarre quand tous sont prêts.
-4. À la fin, l'application attend les autres. Le bonus d'XP va de 15 % à deux à 50 % à cinq. « Ne pas attendre » enregistre la séance tout de suite, sans bonus.
+4. À la fin, l'application attend les autres. Le bonus d'XP va de 15 % à deux à 50 % à cinq. « Enregistrer sans attendre » enregistre la séance tout de suite, sans bonus.
 
 ## Sans réseau
 

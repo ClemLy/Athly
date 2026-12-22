@@ -17,6 +17,8 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 - Accord séparé pour les données physiques, et bouton pour les effacer dans les réglages (#70).
 - Purge des données en fin de conservation, avec un mode simulation, inactive par défaut (#70).
 - Manuels de déploiement, d'utilisation et de mise à jour (#78), diagrammes de séquence (#73).
+- Test de fumée en CI : connexion, séance, XP, coffre et séance Multi dans un navigateur (#76).
+- Chiffres du projet avec la commande de chacun, README et documents mis en accord (#77).
 
 ### Modifié
 
@@ -40,6 +42,9 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 - La carte d'activité annuelle n'est plus décalée après un passage à l'heure d'hiver (#66).
 - Une nouvelle séance rapporte toujours son XP, même sur un compte qui avait de l'XP avant la sauvegarde. L'écran de fin, le niveau et l'historique donnent la même valeur (#221, #124, #190).
 - Séance Multi : les actions simultanées de plusieurs joueurs ne se perdent plus et ne dépassent plus la limite de cinq (#74).
+- Séance Multi : le bonus d'équipe est gardé quand la réponse de fin de séance se perd (#226).
+- Un coffre et son objet changent dans la même écriture (#227).
+- L'écran de fin affiche directement l'XP gagnée, sans passer par « +0 XP » (#116).
 - PWA : une séance faite hors ligne part dès le retour du réseau, sans rouvrir l'application (#75).
 - L'historique des stats défile au doigt sur les séances (#222).
 - La durée d'une séance est relue à la validation, même après un passage en arrière-plan (#135).

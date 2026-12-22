@@ -66,7 +66,7 @@ sequenceDiagram
       A->>S: GET /api/lobby/:id
       S-->>A: salon
     end
-    Note over J,A: « Ne pas attendre » arrête l'attente, sans bonus
+    Note over J,A: « Enregistrer sans attendre » arrête l'attente, sans bonus
   end
   A->>A: enregistre la séance, ajoute le bonus Multi
   A-->>J: écran de fin
@@ -83,7 +83,8 @@ Bonus selon le nombre de joueurs présents à la clôture : 15 % à deux, 25 % �
 | Joueur qui n'est ni membre ni ami d'un membre | 403 | message, ou séance enregistrée sans bonus pendant l'attente de fin |
 | Salon complet, ou séance déjà commencée | 422 | message |
 | `finish` sur une séance qui n'est pas en cours | 422 | la séance est enregistrée sans bonus |
-| Réseau coupé au moment de finir | aucune | la séance est enregistrée sans bonus |
+| Réponse de `finish` perdue | aucune | l'application relit le salon, quatre essais au plus, et garde le bonus |
+| Réseau toujours coupé après ces essais | aucune | la séance est enregistrée sans bonus |
 | Séance de moins de 5 minutes validée quand même | `leave`, 200 | les autres n'attendent pas ce joueur |
 
 Les actions simultanées sont traitées dans [CONCURRENCE-MULTI.md](CONCURRENCE-MULTI.md).
@@ -167,10 +168,11 @@ sequenceDiagram
     S-->>A: chestsAwarded à 0
   end
   A->>S: POST /api/inventory/chest/open
-  S->>B: retire un coffre si le compte en a un et s'il est au niveau 11
-  alt coffre retiré
-    S->>S: tire la rareté, puis l'objet
-    S->>B: ajoute l'objet, compte le coffre ouvert, vérifie trophées et titres
+  S->>S: tire la rareté, puis l'objet
+  S->>B: une écriture : retire un coffre, ajoute l'objet, compte l'ouverture
+  Note over S,B: seulement si le compte a un coffre et le niveau 11
+  alt échange fait
+    S->>B: vérifie trophées et titres
     S-->>A: 200, objet et rareté
   else refus
     S-->>A: 400, 403 ou 404
@@ -188,5 +190,5 @@ Tirage : commun 60 %, rare 25 %, épique 12 %, légendaire 3 %. Dans une rareté
 | Compte introuvable | 404 | message |
 | Deux ouvertures simultanées avec un seul coffre | 200 pour l'une, 400 pour l'autre | un seul objet donné |
 | Réponse perdue | aucune | l'objet est dans l'inventaire au rechargement |
-| Panne de la base entre le retrait du coffre et l'ajout de l'objet | 500 | le coffre est retiré sans objet (#227) |
+| Panne de la base pendant l'ouverture | 500 | coffre et objet changent ensemble ou pas du tout |
 | Palier franchi avant le niveau 11 | 200 | les minutes comptent, aucun coffre n'est donné pour ce palier |

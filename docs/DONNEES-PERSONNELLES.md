@@ -95,7 +95,7 @@ Criticité = probabilité × impact, de 1 (faible) à 3 (fort). Les notes sont m
 | Risque | Probabilité | Impact | Criticité | Mesures en place | Suite |
 |---|---|---|---|---|---|
 | Perte de la base, sans sauvegarde automatique chez l'hébergeur | 2 | 3 | 6 | sauvegarde chaque semaine et avant déploiement, restauration répétée en local | tenir le rythme des sauvegardes |
-| Accès au compte d'un utilisateur | 2 | 3 | 6 | limites d'essais, codes hachés, sessions coupées au changement de mot de passe | #81, #83, #212 |
+| Accès au compte d'un utilisateur | 2 | 3 | 6 | limites d'essais, codes hachés, sessions coupées au changement de mot de passe | #83, #212 |
 | Données gardées plus longtemps que nécessaire | 2 | 2 | 4 | durées fixées, purge écrite, suppression par l'utilisateur | mettre la purge en service, #215 |
 | Fuite de la base ou d'une archive | 1 | 3 | 3 | mots de passe et codes hachés, archives sur disque chiffré | #212, #213 |
 | Donnée montrée à un autre utilisateur | 1 | 3 | 3 | un test de refus par route | ajouter un cas à chaque route |

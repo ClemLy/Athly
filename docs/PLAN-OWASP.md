@@ -15,9 +15,9 @@ Cette revue est une lecture du code par son auteur, complétée par des tests au
 | A03 Chaîne d'approvisionnement logicielle | partiel | contrôle des actions et des fusions (#211) | P2 |
 | A04 Cryptographie | en place | aucune ouverte | |
 | A05 Injection | en place | aucune ouverte | |
-| A06 Conception | partiel | modèle de menaces (#213), concurrence des séances Multi (#74) | P1 pour #74, P2 pour #213 |
-| A07 Authentification | partiel | durée de session (#81), changement de mot de passe et d'email (#83), connexion Google (#82) | P1 pour #81, P2 pour le reste |
-| A08 Intégrité des logiciels et des données | partiel | cohérence de l'historique (#109), durée de séance (#146) | P0 pour #109, P2 pour #146 |
+| A06 Conception | partiel | modèle de menaces (#213) | P2 |
+| A07 Authentification | partiel | changement de mot de passe et d'email (#83), connexion Google (#82) | P2 |
+| A08 Intégrité des logiciels et des données | partiel | durée de séance (#146) | P2 |
 | A09 Journalisation et alertes | partiel | événements de sécurité (#212), sondes de l'API (#62), remontée des erreurs (#63) | P0 pour #62, P1 pour #212 et #63 |
 | A10 Conditions exceptionnelles | en place | aucune ouverte | |
 
@@ -87,10 +87,11 @@ Les données physiques ne sont pas chiffrées champ par champ dans la base. Leur
 | Existe | Fichier ou test |
 |---|---|
 | Limites de requêtes, par adresse et par compte visé | `back/middleware/rateLimit.middleware.js` |
-| Récompenses et objets attribués par écritures atomiques | `back/tests/inventory.test.js`, `droitsXpRecompenses.test.js` |
+| Récompenses et objets attribués par écritures atomiques | `back/tests/inventory.test.js`, `coffreAtomique.test.js`, `droitsXpRecompenses.test.js` |
+| Actions simultanées dans un salon Multi | `back/tests/lobbyConcurrence.test.js`, [CONCURRENCE-MULTI.md](CONCURRENCE-MULTI.md) |
 | Décisions d'architecture écrites | [decisions/](decisions/) |
 
-Reste : #213 et #74.
+Reste : #213.
 
 ### A07 Authentification
 
@@ -98,12 +99,13 @@ Reste : #213 et #74.
 |---|---|
 | Même réponse à la connexion pour une adresse inconnue et un mauvais mot de passe | `back/tests/authCodesLimites.test.js` |
 | Codes à durée limitée et nombre d'essais limité, par code et par jour | `authCodesLimites.test.js` |
+| Durée de session de 7 jours | `sessionDuree.test.js`, [décision 0002](decisions/0002-duree-session-jwt.md) |
 | Un changement de mot de passe ou une suppression de compte coupe les sessions | `back/middleware/auth.middleware.js`, `securityHardening.test.js` |
 | Adresse Google acceptée seulement si Google la déclare vérifiée | `googleAuth.test.js` |
 
 Changé pendant cette revue : limites des codes à usage unique et liaison d'un compte Google renforcées, avec leurs tests.
 
-Reste : #81, #82, #83.
+Reste : #82 et #83.
 
 ### A08 Intégrité des logiciels et des données
 
@@ -114,7 +116,7 @@ Reste : #81, #82, #83.
 | Scripts de la PWA limités à son propre domaine | `front/vercel.json` |
 | Sauvegarde et restauration répétées en local | [sauvegarde-mongodb.md](exploitation/sauvegarde-mongodb.md) |
 
-Reste : #109 et #146.
+Reste : #146.
 
 ### A09 Journalisation et alertes
 

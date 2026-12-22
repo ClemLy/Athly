@@ -883,3 +883,26 @@ Issues ouvertes à la lecture du code : #226 et #227.
 Résultats : back, 46 suites et 975 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 49 suites et 642 tests passés (`npm run test:coverage`), `npm run build:web` sans erreur. `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers. Scripts Playwright locaux, non versionnés.
 
 Prévu, non fait : jouer HOR-01 et HOR-02 sur le téléphone. Refaire un déploiement sur un environnement neuf avec le manuel seul.
+
+## 2026-12-22 : test de fumée, bonus Multi, coffres et documentation (#76, #77, #116, #226, #227)
+
+**Test de fumée (#76).** Playwright, en dépendance de développement, dans un dossier `e2e/` à part. Il lance la PWA construite, l'API et une base en mémoire, avec des comptes fictifs. Tout appel vers l'extérieur est bloqué.
+
+- Trois parcours : connexion, séance, XP et coffre ; troisième séance du jour à 0 XP ; séance Multi avec réponse de fin perdue.
+- 3 tests passés en 17,4 s en local (`cd e2e && npm run build && npm test`).
+- Il échoue quand la connexion, l'envoi de l'historique ou l'ouverture d'un coffre répond 500. Les trois pannes ont été provoquées une par une.
+- Ajouté à la CI dans un job séparé, en parallèle des deux autres.
+
+**Bonus Multi (#226).** Si la réponse de `finish` se perd, l'application relit le salon, quatre essais au plus. Avec l'ancien écran, le test de fumée échoue : 1832 XP au lieu de 1838. Dix tests dans `lobbyFin.test.js`.
+
+**Coffres (#227).** Le retrait du coffre et l'ajout de l'objet sont dans la même écriture. Trois cas sur six de `coffreAtomique.test.js` échouaient avant, les six passent.
+
+**Écran de fin (#116).** Avant : 39 valeurs affichées, de 0 à l'XP gagnée. Après : une seule.
+
+**Documentation (#77).** README, architecture, plan OWASP et manuels relus contre le code. Corrigés : calcul de l'XP du compte, routes et services manquants, usage hors ligne, noms des rituels et des paliers, issues déjà fermées. [CHIFFRES.md](../CHIFFRES.md) donne chaque chiffre avec sa commande.
+
+Issues ouvertes pendant le lot : #229 et #230.
+
+Résultats : back, 47 suites et 981 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 50 suites et 652 tests passés (`npm run test:coverage`), `npm run build:web` sans erreur. `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+Prévu, non fait : première exécution du test de fumée en CI.

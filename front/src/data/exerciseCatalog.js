@@ -66,7 +66,7 @@ function exo(name, group, primarySub, secondarySubs, equipment, level, opts) {
 }
 
 // ---------------------------------------------------------------------------
-// CATALOGUE BUILT-IN — 146 exercices
+// CATALOGUE BUILT-IN
 // ---------------------------------------------------------------------------
 
 export const BUILTIN_CATALOG = [
