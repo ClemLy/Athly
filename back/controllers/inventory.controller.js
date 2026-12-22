@@ -2,7 +2,7 @@
 
 const User              = require('../models/User');
 const { drawChestItem } = require('../services/chest.service');
-const { consumeItemAtomic, addItemAtomic, addUniqueItemOnce, purgeEmptyEntries } = require('../services/inventory.service');
+const { consumeItemAtomic, exchangeChest, addUniqueItemOnce, purgeEmptyEntries } = require('../services/inventory.service');
 const { levelFromXP, getRankForLevel } = require('../utils/levelHelpers');
 const { checkAndUnlockAchievements }   = require('./reward.controller');
 const { checkAndUnlockTitles }         = require('./title.controller');
@@ -115,21 +115,17 @@ const VALID_USE_ITEMS = Object.keys(ITEM_EFFECTS);
  *  - L'utilisateur doit posséder au moins une CHEST_KEY dans son inventaire.
  *
  * Flux :
- *  1. Consomme 1 CHEST_KEY.
- *  2. Tire un item aléatoire via l'algorithme de tirage pondéré.
- *  3. Ajoute l'item à l'inventaire (incrémente si déjà présent).
- *  4. Incrémente le compteur totalChestsOpened (trophées gradués, thème
- *     cosmétique Unique à 100 coffres) et débloque les trophées éligibles.
+ *  1. Tire un item aléatoire via l'algorithme de tirage pondéré.
+ *  2. En une seule écriture : retire 1 CHEST_KEY, ajoute l'item et incrémente
+ *     totalChestsOpened. Sans coffre, le tirage est abandonné.
+ *  3. Débloque les trophées éligibles et le thème cosmétique Unique (100 coffres).
  */
 exports.openChest = async (req, res, next) => {
   try {
-    // Consommation atomique : clé décrémentée UNIQUEMENT si possédée ET niveau
-    // suffisant, en une seule écriture — aucune fenêtre de double-spend.
-    const afterConsume = await consumeItemAtomic(req.user.id, 'CHEST_KEY', {
-      level: { $gte: MIN_LEVEL_FOR_CHEST },
-    });
+    const drawnItem = drawChestItem();
+    const opened = await exchangeChest(req.user.id, drawnItem, MIN_LEVEL_FOR_CHEST);
 
-    if (!afterConsume) {
+    if (!opened) {
       // Diagnostic du refus pour renvoyer l'erreur historique appropriée.
       const user = await User.findById(req.user.id).select('level inventory');
       if (!user) return next(createError('Ce compte est introuvable.', 404));
@@ -139,14 +135,10 @@ exports.openChest = async (req, res, next) => {
       return next(createError("Tu n'as pas de coffre à ouvrir pour le moment.", 400));
     }
 
-    const drawnItem = drawChestItem();
-    await addItemAtomic(req.user.id, drawnItem.itemType, drawnItem.rarity);
-
     // Flux d'activité (Section IV) : un coffre Légendaire mérite d'être
     // annoncé au groupe — silencieux si l'utilisateur n'a pas de groupe.
     if (drawnItem.rarity === 'legendary') {
-      const opener = await User.findById(req.user.id).select('pseudo');
-      const pseudo = opener?.pseudo ?? 'Un membre';
+      const pseudo = opened.pseudo ?? 'Un membre';
       await recordActivityEvent(
         req.user.id,
         'chest_legendary',
@@ -155,17 +147,10 @@ exports.openChest = async (req, res, next) => {
       );
     }
 
-    // Compteur à vie — indépendant de l'inventaire courant (purgé plus bas).
-    const afterCount = await User.findOneAndUpdate(
-      { _id: req.user.id },
-      { $inc: { totalChestsOpened: 1 } },
-      { returnDocument: 'after' },
-    ).select('totalChestsOpened');
-
     // Palier 100 coffres : octroie l'item Unique à réclamer (idempotent —
     // addUniqueItemOnce ne ré-ajoute jamais si déjà possédé/réclamé).
     let themeUnlockGranted = false;
-    if (afterCount && afterCount.totalChestsOpened >= CHESTS_FOR_BLOOD_SANG_THEME) {
+    if (opened.totalChestsOpened >= CHESTS_FOR_BLOOD_SANG_THEME) {
       const granted = await addUniqueItemOnce(req.user.id, 'THEME_UNLOCK_BLOOD_SANG', 'unique');
       themeUnlockGranted = Boolean(granted);
     }
@@ -179,7 +164,7 @@ exports.openChest = async (req, res, next) => {
       message:   'Coffre ouvert !',
       drawnItem,
       inventory: finalUser.inventory,
-      totalChestsOpened: afterCount ? afterCount.totalChestsOpened : null,
+      totalChestsOpened: opened.totalChestsOpened,
       themeUnlockGranted,
       newlyUnlocked,
       newlyUnlockedTitles,

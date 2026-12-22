@@ -10,7 +10,7 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?style=flat-square&logo=mongodb)
 ![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)
 
-Athly transforme chaque séance d'entraînement en expérience de jeu. XP, niveaux, streaks, quêtes quotidiennes, plus de 60 trophées, 17 titres RPG, coffres à ouvrir, amis, groupes de streak collective et lobby multijoueur : progresser n'a jamais été aussi complet.
+Athly transforme chaque séance d'entraînement en expérience de jeu. XP, niveaux, streaks, quêtes quotidiennes, trophées, titres RPG, coffres à ouvrir, amis, groupes de streak collective et séances à plusieurs.
 
 </div>
 
@@ -22,13 +22,14 @@ Athly transforme chaque séance d'entraînement en expérience de jeu. XP, nivea
 Athly/
   front/    Application mobile et PWA, React Native (Expo)
   back/     API REST, Node.js, Express, MongoDB
+  e2e/      Test de fumée : PWA construite, API et base en mémoire
   docs/     Architecture, modèle de données, exploitation, décisions, recette
 ```
 
 Chaque sous-projet a son propre README détaillé :
 
 - [Documentation Front-end](front/README.md) : fonctionnalités, architecture, gamification, navigation
-- [Documentation Back-end](back/README.md) : API REST complète, modèles de données, tests
+- [Documentation Back-end](back/README.md) : routes de l'API, modèles de données, tests
 
 Documentation transverse :
 
@@ -38,6 +39,7 @@ Documentation transverse :
 - [Modèle de données MongoDB](docs/MODELE-MONGODB.md)
 - [Plan d'action OWASP](docs/PLAN-OWASP.md) et [données personnelles](docs/DONNEES-PERSONNELLES.md)
 - [Déploiement d'un correctif et retour arrière](docs/exploitation/deploiement-correctifs.md)
+- [Chiffres du projet et commandes de relevé](docs/CHIFFRES.md)
 - [CHANGELOG](CHANGELOG.md)
 
 ---
@@ -192,7 +194,7 @@ API Node.js (port 4000)
 | Profil utilisateur | MongoDB (backend) | backend |
 | Social, groupes, lobby, inventaire, titres | MongoDB (backend) | backend |
 | Logs de séances | AsyncStorage (frontend), copie dans le compte | frontend |
-| XP, streak, niveau affichés | AsyncStorage (frontend) | frontend |
+| XP, streak et niveau affichés | AsyncStorage (frontend) | frontend, à partir de l'historique de l'appareil |
 | Quêtes quotidiennes, rituels | AsyncStorage (frontend) | frontend |
 | XP, niveau et rang du compte | MongoDB (backend) | backend, à partir de l'historique sauvegardé |
 
@@ -216,8 +218,8 @@ Le profil `production` de `front/eas.json` contient une adresse d'API d'exemple.
 ```bash
 cd front
 npm run build:web
-# expo export --platform web : le dossier public/ (index.html, manifeste,
-# icônes, service worker) est copié tel quel dans dist/
+# expo export --platform web copie public/ (index.html, manifeste, icônes,
+# service worker) dans dist/, puis scripts/stamp-build.js y écrit le numéro du build
 ```
 
 ---
@@ -242,6 +244,18 @@ npm test
 
 Tests Jest sur les modules JavaScript sans dépendance à React Native : données, services, utilitaires.
 
+**Test de fumée**
+
+```bash
+cd e2e                                       # dépendances de back/ et de front/ déjà installées
+npm ci
+npx playwright install chromium-headless-shell   # une fois par machine
+npm run build                                # PWA construite avec l'adresse de l'API locale
+npm test
+```
+
+Connexion, séance, XP, coffre et fin d'une séance Multi, dans un navigateur sans interface en 360 x 640. L'API tourne sur la machine avec une base en mémoire et des comptes fictifs. Tout appel vers l'extérieur est bloqué.
+
 ---
 
 ## Sauvegarde et restauration
@@ -265,10 +279,11 @@ L'archive porte le nom de la base et la date, avec son empreinte SHA-256. La res
 
 ## Intégration continue
 
-Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute deux jobs indépendants, filtrés par dossier modifié :
+Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute trois jobs indépendants, filtrés par dossier modifié :
 
-- Backend : lint, vérification syntaxique, audit de sécurité npm, suite de tests complète, sans base de données externe.
-- Frontend : audit de sécurité npm, tests, build de la PWA (`expo export --platform web`), pour détecter tout composant natif incompatible avec le web.
+- Backend : lint, vérification syntaxique, audit de sécurité npm, suite de tests, sans base de données externe.
+- Frontend : audit de sécurité npm, tests et couverture, build de la PWA (`npm run build:web`), pour détecter tout composant natif incompatible avec le web.
+- Test de fumée : lancé si `front/`, `back/` ou `e2e/` change. Il construit la PWA et joue le parcours principal dans Chromium.
 
 ---
 
@@ -295,7 +310,7 @@ Sur ordinateur, la PWA affiche une page d'installation avec un QR code ; sur té
 
 ## Sécurité
 
-Le détail complet des protections (headers HTTP, rate limiting, validation, assainissement anti-injection, tolérance aux pannes) est documenté dans [docs/ARCHITECTURE-SECURITE.md](docs/ARCHITECTURE-SECURITE.md).
+Le détail des protections (headers HTTP, rate limiting, validation, assainissement anti-injection, tolérance aux pannes) est documenté dans [docs/ARCHITECTURE-SECURITE.md](docs/ARCHITECTURE-SECURITE.md).
 
 ---
 

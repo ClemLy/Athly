@@ -2,13 +2,13 @@
 
 # ATHLY : Application Mobile de Fitness Gamifiée
 
-**React Native, Expo, PWA. Stockage local AsyncStorage, gamification complète, social et multijoueur**
+**React Native, Expo, PWA. Stockage local AsyncStorage, gamification, social et multijoueur**
 
 ![React Native](https://img.shields.io/badge/React_Native-0.86.3-61DAFB?style=flat-square&logo=react)
 ![Expo](https://img.shields.io/badge/Expo-57-000020?style=flat-square&logo=expo)
 ![React Navigation](https://img.shields.io/badge/React_Navigation-7-6b52ae?style=flat-square)
 ![AsyncStorage](https://img.shields.io/badge/Stockage-AsyncStorage-34D399?style=flat-square)
-![Axios](https://img.shields.io/badge/Axios-1.18-5A29E4?style=flat-square)
+![Axios](https://img.shields.io/badge/Axios-1.22-5A29E4?style=flat-square)
 
 Athly transforme chaque séance d'entraînement en expérience de jeu : XP, niveaux, streaks, quêtes quotidiennes, trophées, titres RPG, coffres à ouvrir, groupes d'amis avec streak collective, lobby multijoueur, et un tutoriel interactif qui accompagne la découverte de toutes ces fonctionnalités.
 
@@ -39,15 +39,15 @@ Athly transforme chaque séance d'entraînement en expérience de jeu : XP, nive
 
 ## Vue d'ensemble
 
-Athly est une application mobile construite avec React Native et Expo, également buildée en PWA pour le web. Elle nécessite une connexion Internet et un compte pour fonctionner : l'authentification (mot de passe, Google OAuth, vérification email) passe obligatoirement par le backend. Une fois connecté, les données de progression immédiate (logs de séances, XP cumulatif, streak, quêtes, rituels) sont calculées et stockées localement dans AsyncStorage pour des performances instantanées, tandis que le backend fait autorité pour le profil, le social, l'inventaire et le multijoueur.
+Athly est une application mobile construite avec React Native et Expo, également buildée en PWA pour le web. Il faut un compte et du réseau pour la première connexion. Ensuite, l'application s'ouvre et s'utilise hors ligne : les logs de séances, l'XP affichée, la streak, les quêtes et les rituels sont calculés et stockés sur l'appareil, puis l'historique est copié dans le compte au retour du réseau. Le backend fait autorité pour l'XP du compte, le profil, le social, l'inventaire et le multijoueur.
 
 ### Philosophie
 
 | Principe | Description |
 |----------|--------------|
-| Backend requis | L'authentification nécessite une connexion réseau. Sans elle, l'application n'est pas utilisable. |
+| Compte requis | L'inscription et la connexion demandent du réseau. Une session ouverte reste utilisable hors ligne. |
 | Données de séance locales | Logs, XP, streak, quêtes et rituels vivent dans AsyncStorage, les calculs se font entièrement côté client. |
-| Synchronisation best effort | L'XP totale est poussée vers le backend (`POST /users/me/sync-xp`) à chaque événement clé, avec ratchet anti-régression côté serveur. Un échec réseau ne bloque jamais l'utilisateur, un retry automatique a lieu au prochain événement. |
+| Sauvegarde du compte | L'historique part vers `POST /cloud/logs/sync`, et le serveur en tire l'XP du compte ([décision 0004](../docs/decisions/0004-xp-nouveaux-gains-et-plancher.md)). Un échec réseau ne bloque pas l'utilisateur : la file reste sur l'appareil et repart au retour du réseau. |
 | Social et multijoueur sur backend | Amis, groupes de streak, lobby, inventaire, titres et trophées serveur sont gérés en direct par l'API : ils nécessitent le réseau. |
 | Gamification profonde | Chaque séance rapporte de l'XP, alimente une streak, valide des quêtes, peut débloquer des trophées et des titres. |
 | Anti-triche intégré | Une séance de moins de 5 minutes ne rapporte aucun XP, ne valide aucune quête et n'incrémente pas la streak. Entre 5 et 15 minutes, l'XP est divisé par 10. Le serveur applique la même règle à la finalisation. |
@@ -59,7 +59,7 @@ Athly est une application mobile construite avec React Native et Expo, égalemen
 
 ### Gestion des séances
 
-Timer en temps réel, saisie poids et répétitions par série, supersets, notes par séance et par exercice, Workout Builder pour générer une séance sur mesure à partir d'un catalogue de plus de 350 exercices, création manuelle exercice par exercice, exercices personnalisés persistés localement, séances sauvegardées comme modèles réutilisables (modifiables après coup, avec les mêmes critères de génération pré-remplis), récapitulatif complet post-séance (volume, XP gagné, nouveaux records, quêtes validées).
+Timer en temps réel, saisie poids et répétitions par série, supersets, notes par séance et par exercice, Workout Builder pour générer une séance sur mesure à partir d'un catalogue de 444 exercices, création manuelle exercice par exercice, exercices personnalisés persistés localement, séances sauvegardées comme modèles réutilisables (modifiables après coup, avec les mêmes critères de génération pré-remplis), récapitulatif après la séance (volume, XP gagné, nouveaux records, quêtes validées).
 
 ### Anti-triche
 
@@ -67,7 +67,7 @@ Une séance finalisée en moins de 5 minutes déclenche une modale d'avertisseme
 
 ### Gamification
 
-XP et niveaux sur une courbe exponentielle, streak avec 8 paliers de multiplicateur jusqu'à 7 fois l'XP de base, 3 quêtes quotidiennes tirées parmi 20 modèles de façon déterministe par la date (tout le monde a les mêmes quêtes le même jour), rangs de Novice à ATHLY GOD, catalogue de plus de 60 trophées réparti en 9 catégories, 17 titres RPG déblocables et équipables sous le pseudo.
+XP et niveaux sur une courbe exponentielle, multiplicateur de streak jusqu'à 7 fois l'XP de base, 3 quêtes quotidiennes tirées parmi 20 modèles de façon déterministe par la date (tout le monde a les mêmes quêtes le même jour), rangs de Novice à ATHLY GOD, 61 trophées (40 locaux, 20 du serveur et Souverain Absolu), 17 titres RPG déblocables et équipables sous le pseudo.
 
 ### Coffres et inventaire
 
@@ -75,11 +75,11 @@ Un coffre toutes les 2 heures de séance cumulées, débloqué au rang Initié (
 
 ### Social
 
-Ajout d'ami par tag unique façon Discord, aperçu de profil avant envoi de la demande, classement XP entre amis, classement par exercice, profil public consultable, niveaux d'amitié progressifs, flux d'activité avec réactions (bravo, respect, hue, jaloux) sur les records et coffres légendaires des amis.
+Ajout d'ami par tag unique façon Discord, aperçu de profil avant envoi de la demande, classement XP entre amis, classement par exercice, profil public consultable, niveaux d'amitié progressifs, flux d'activité avec réactions (`bravo`, `respect`, `boo`, `jealous`) sur les records et coffres légendaires des amis.
 
 ### Groupes de streak
 
-Groupe de 5 membres maximum, invitations, streak collective (validée si tous les membres valident leur journée), météo des séances en direct (statut prêt, actif, validé de chaque membre), bouton Secouer pour relancer un retardataire par notification, Hall of Shame si la streak casse, récompense cosmétique Unique à 30 jours de streak collective à taille maximale.
+Groupe de 5 membres maximum, invitations, streak collective (validée si tous les membres valident leur journée), météo des séances en direct (statut prêt, actif, validé de chaque membre), bouton Secouer pour relancer un retardataire (la PWA ne reçoit pas de notification, #85), Hall of Shame si la streak casse, récompense cosmétique Unique à 30 jours de streak collective à taille maximale.
 
 ### Lobby multijoueur
 
@@ -87,11 +87,11 @@ Invitation d'amis pour démarrer une séance ensemble, chacun sur son propre app
 
 ### Statistiques
 
-Volume total, sets complétés, répartition musculaire en camembert, graphe de progression par exercice, suivi de poids avec objectif et rappel hebdomadaire, historique complet des séances avec filtres, détection automatique des nouveaux records personnels.
+Volume total, sets complétés, répartition musculaire en camembert, graphe de progression par exercice, suivi de poids avec objectif et rappel hebdomadaire, historique des séances avec filtres, détection automatique des nouveaux records personnels.
 
 ### Profil et personnalisation
 
-Données physiques, équipements disponibles, cadre de profil personnalisable (forme et couleur), thèmes visuels débloqués par la progression, vitrine de trophées et de records mis en avant, roadmap des rangs, célébration d'anniversaire, système de parrainage avec récompenses pour les deux parties, suppression de compte RGPD en cascade.
+Données physiques, équipements disponibles, cadre de profil personnalisable (forme et couleur), thèmes visuels débloqués par la progression, vitrine de trophées et de records mis en avant, roadmap des rangs, célébration d'anniversaire, parrainage avec récompenses pour les deux parties, effacement des données physiques, suppression du compte.
 
 ### Tutoriel interactif
 
@@ -135,7 +135,7 @@ Nécessite le backend, réseau requis
   - Profil utilisateur, cadre équipé, vitrines
   - Amis, groupes de streak, lobby multijoueur, inventaire, coffres
   - Titres RPG, trophées serveur, parrainage, anniversaire
-  - Synchronisation de l'XP totale (best effort, ne bloque jamais)
+  - XP du compte, calculée à partir de l'historique sauvegardé
 
 Stocké localement (AsyncStorage)
   - Logs de séances, XP cumulatif, streak
@@ -180,7 +180,8 @@ handleTerminate()
     workoutLogs.create(log)    écriture AsyncStorage, toujours exécutée
     !shortSession -> questContext.checkAndUpdateQuests()
     actions.finalize()         synchronisation backend, best effort
-    xpSync.service -> POST /users/me/sync-xp avec le nouveau total
+    cloudCollection            envoie l'historique (file sur l'appareil)
+    xpSync.service             relit l'XP, le niveau et le rang du compte
 ```
 
 ---
@@ -190,7 +191,6 @@ handleTerminate()
 ### Prérequis
 
 - Node.js 24
-- Expo CLI (`npm install -g expo-cli`)
 - Expo Go sur un téléphone, ou un simulateur iOS ou Android, ou un navigateur pour la version web
 
 ### Étapes
@@ -208,7 +208,7 @@ npm start          # Metro bundler, QR code Expo Go
 npm run android    # émulateur Android
 npm run ios        # simulateur iOS, macOS requis
 npm run web        # navigateur
-npm run build:web  # build PWA de production (expo export puis copie du service worker)
+npm run build:web  # build PWA de production (expo export puis numéro du build)
 ```
 
 ---
@@ -254,6 +254,9 @@ front/
   vercel.json               Déploiement Vercel : build, redirections, en-têtes de sécurité
 
   assets/
+  scripts/
+    stamp-build.js           Numéro du build dans index.html, sw.js et version.json
+    chiffres.js              Chiffres cités dans la documentation
 
   src/
     api/
@@ -272,14 +275,16 @@ front/
 
     screens/                Écrans, par domaine
       Auth/                 Login, Register, EmailVerification, ForgotPassword
+      Legal/                Pages légales
+      System/               NotFound (404)
       Home/                 HomeScreen
       Workouts/             WorkoutList, Workout, Builder, ManualCreator,
                              ExerciseDetail, ExerciseStats, EditExercise,
-                             CustomExercises
+                             CustomExercises, CaliProgress
       Social/                SocialScreen, FriendProfileScreen
       Stats/                 StatsScreen
       Profile/               Profile, EditProfile, Settings, RankRoadmap,
-                              TrophyRoom, Inventory
+                              TrophyRoom, Inventory, InstallApp
 
     components/             Organisés par domaine
       home/                  Cartes du tableau de bord, rituels de récupération
@@ -304,7 +309,9 @@ front/
       reward.service.js, title.service.js, weight.service.js,
       xpSync.service.js, onboarding.service.js, profile.service.js,
       lobby.service.js, debug.service.js, haptics.service.js,
-      notificationService.js
+      notificationService.js, periodStats.js, levelCelebration.js,
+      xpFloor.service.js, accountScope.service.js, cloudPrefs.service.js,
+      appUpdate.js, errorReporting.js
 
     hooks/                   Barrel d'export unique
       useWorkoutState.js       Pattern reducer pour l'état de séance en cours
@@ -314,9 +321,12 @@ front/
       useAvatarFrame.js
       useFeaturedTrophies.js
       useGoogleAuth.js
+      useAppUpdate.js, useInstallPrompt.js, useFullScreenBox.js,
+      useWebLayout.js, useReducedMotion.js, useChartWidth.js, useMyId.js,
+      usePractice.js, useRecentExerciseNames.js, useRitualClock.js, useSetLogging.js
 
     data/                    Catalogues statiques
-      exerciseCatalog.js        Plus de 350 exercices avec muscles ciblés
+      exerciseCatalog.js        Exercices avec muscles ciblés
       trophyCatalog.js          Catalogue local de trophées et filtres
       backendTrophyCategories.js Correspondance des catégories serveur
       tutorialChapters.js       8 chapitres du tutoriel interactif
@@ -324,6 +334,9 @@ front/
       ritualTypes.js            5 rituels de récupération
       profileThemes.js          Thèmes visuels du profil
       majorExercises.js         Exercices de référence pour les classements
+      calisthenics.js, caliProgress.js, exerciseMedia.js, exerciseSearch.js,
+      warmups.js, workoutBuilder.js, workoutPreview.js, homeInsights.js,
+      focusArticles.js, friendshipTitles.js, titleIcons.js, mockTutorialStats.js
 
     navigation/
       index.js                AppNavigator : pile racine (Auth ou App, Legal, 404), providers globaux
@@ -430,11 +443,11 @@ Instance Axios : URL de base depuis `.env`, timeout, injection automatique du Be
 
 ### exerciseCatalog.js
 
-Plus de 350 exercices, chacun avec son groupe musculaire, son muscle cible principal, ses muscles secondaires, son équipement requis, son niveau de difficulté, et un indicateur de mouvement composé ou d'isolation.
+444 exercices, chacun avec son groupe musculaire, son muscle cible principal, ses muscles secondaires, son équipement requis, son niveau de difficulté, et un indicateur de mouvement composé ou d'isolation.
 
 ### trophyCatalog.js
 
-40 trophées locaux répartis en 8 catégories (Héritage, Force, Exploration, Secret, Corps, Régularité, Social, Spécial), plus le trophée capstone Souverain Absolu. Combiné avec les 20 trophées serveur (catégorie Collection notamment), le total dépasse 60 trophées répartis en 9 catégories affichées dans la Salle des Trophées.
+40 trophées locaux répartis en 8 catégories (Héritage, Force, Exploration, Secret, Corps, Régularité, Social, Spécial), plus Souverain Absolu, obtenu quand tous les autres le sont. Avec les 20 trophées du serveur, la Salle des Trophées en affiche 61. Ceux du serveur ajoutent la catégorie Collection.
 
 ### tutorialChapters.js
 
@@ -447,10 +460,10 @@ Plus de 350 exercices, chacun avec son groupe musculaire, son muscle cible princ
 | Rituel | Mécanique | XP |
 |--------|-----------|-----|
 | Mobilité et souplesse | Minuteur de 5 minutes | 20 |
-| Marche quotidienne | Minuteur de 15 minutes | 100 |
-| Respiration et mental | Cercle animé inspire et expire, 5 minutes | 20 |
+| Marche | Minuteur de 15 minutes | 100 |
+| Respiration guidée | Cercle animé inspire et expire, 5 minutes | 20 |
 | Automassage | 5 zones d'une minute chacune | 20 |
-| Focus et culture | Article à lire, minuteur bloquant de 5 minutes | 20 |
+| Lecture du jour | Article à lire, minuteur bloquant de 5 minutes | 20 |
 
 Un rituel maximum par jour calendaire. Compte pour la streak au même titre qu'une séance, et son XP n'est pas soumis au plafond quotidien.
 
@@ -487,17 +500,17 @@ xpForLevel(n) = round(4665 * (1.03 ** min(n, 200) - 1))
 | Streak | Multiplicateur | Label |
 |--------|-----------------|-------|
 | 0 jour | x1.0 | |
-| 3 jours | x1.1 | On Fire |
-| 7 jours | x1.2 | Week Warrior |
-| 30 jours | x1.5 | Godly Streak |
-| 90 jours | x2.0 | 3 Mois de Feu |
-| 180 jours | x3.0 | Semi-Annuel |
-| 365 jours | x4.5 | Streak Annuel |
-| 730 jours | x7.0 | Streak Légendaire |
+| 3 jours | x1.1 | En feu |
+| 7 jours | x1.2 | Semaine de feu |
+| 30 jours | x1.5 | Mois divin |
+| 90 jours | x2.0 | 3 mois de feu |
+| 180 jours | x3.0 | Semestre de fer |
+| 365 jours | x4.5 | Année complète |
+| 730 jours | x7.0 | Série légendaire |
 
 ### Quêtes quotidiennes
 
-3 quêtes sélectionnées chaque jour parmi 20 modèles, par un hash déterministe de la date : tout le monde reçoit les mêmes quêtes le même jour. Compléter une quête rapporte de l'XP, compléter les 3 déclenche un bonus supplémentaire avec animation.
+3 quêtes sélectionnées chaque jour parmi 20 modèles, par un hash déterministe de la date : tout le monde reçoit les mêmes quêtes le même jour. Une quête rapporte 500 XP une fois par jour, et 1000 XP s'ajoutent quand les 3 sont faites. Cette XP ne suit pas la limite de deux séances par jour ([décision 0005](../docs/decisions/0005-xp-des-quetes.md)).
 
 ### Rangs
 
@@ -513,7 +526,7 @@ Système de spotlight en 8 chapitres, un par grande zone de l'application. Chaqu
 
 ## Paramètres développeur (God Mode)
 
-Accessibles depuis Réglages, section God Mode.
+Accessibles depuis Réglages, section God Mode, en développement local ou sur un build `APP_ENV=staging`. Jamais sur la PWA publique.
 
 | Réglage | Effet |
 |---------|-------|
@@ -537,13 +550,15 @@ Suites Jest sur les modules JavaScript sans dépendance à React Native, exécut
 
 La couverture porte sur `src/api`, `src/constants`, `src/data`, `src/services` et `src/utils`. Les écrans, les composants, les contextes et les hooks ne sont pas mesurés. Objectif : 85 % des instructions, des fonctions et des lignes, 70 % des branches. En dessous, la commande échoue, en local comme en CI. Le détail par fichier est dans `coverage/index.html`.
 
+Le parcours dans un vrai navigateur est couvert par le test de fumée, dans `e2e/`. Les commandes sont dans le [README principal](../README.md#tests).
+
 ---
 
 ## Backend associé
 
-Ce dépôt frontend communique avec l'API Athly Backend, dans le dossier `back/` du même dépôt. Le backend gère l'authentification, le profil, le social (amis, groupes, lobby), l'inventaire et les coffres, les titres et trophées serveur, le parrainage, ainsi que la synchronisation de l'XP. Voir `back/README.md` pour l'installation et la documentation complète de l'API.
+Ce dépôt frontend communique avec l'API Athly Backend, dans le dossier `back/` du même dépôt. Le backend gère l'authentification, le profil, le social (amis, groupes, lobby), l'inventaire et les coffres, les titres et trophées serveur, le parrainage, la sauvegarde de l'historique et l'XP du compte. Voir `back/README.md` pour l'installation et les routes de l'API.
 
-L'application nécessite le backend pour l'authentification et pour toutes les fonctionnalités sociales et multijoueur. Les données de séance immédiates (logs, XP local, quêtes, rituels) restent utilisables même en cas de coupure réseau temporaire, la synchronisation reprenant automatiquement au retour du réseau.
+La connexion, le social, le multijoueur et les coffres demandent du réseau. Les séances, les quêtes et les rituels s'utilisent sans, et partent au retour du réseau.
 
 ---
 

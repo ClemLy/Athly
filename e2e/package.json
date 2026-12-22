@@ -1,0 +1,17 @@
+{
+  "name": "athly-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Test de fumée d'Athly : la PWA construite, l'API et une base en mémoire.",
+  "scripts": {
+    "build": "node construire.js",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "license": "ISC"
+}

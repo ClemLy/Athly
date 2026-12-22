@@ -73,6 +73,54 @@ async function addUniqueItemOnce(userId, itemType, rarity) {
 }
 
 /**
+ * Échange un coffre contre l'objet tiré et compte l'ouverture, en une seule
+ * écriture : une panne ne peut pas retirer le coffre sans donner l'objet (#227).
+ * @returns Le document User APRÈS échange, null sans coffre ou sous le niveau requis.
+ */
+async function exchangeChest(userId, { itemType, rarity }, minLevel) {
+  const add = (type, delta, input) => ({
+    $map: {
+      input,
+      as: 'item',
+      in: {
+        $cond: [
+          { $eq: ['$$item.itemType', type] },
+          { $mergeObjects: ['$$item', { quantity: { $add: ['$$item.quantity', delta] } }] },
+          '$$item',
+        ],
+      },
+    },
+  });
+  return User.findOneAndUpdate(
+    {
+      _id: userId,
+      level: { $gte: minLevel },
+      inventory: { $elemMatch: { itemType: 'CHEST_KEY', quantity: { $gte: 1 } } },
+    },
+    [{
+      $set: {
+        totalChestsOpened: { $add: [{ $ifNull: ['$totalChestsOpened', 0] }, 1] },
+        inventory: {
+          $let: {
+            vars: {
+              rest: { $filter: { input: add('CHEST_KEY', -1, '$inventory'), as: 'item', cond: { $gt: ['$$item.quantity', 0] } } },
+            },
+            in: {
+              $cond: [
+                { $in: [itemType, '$$rest.itemType'] },
+                add(itemType, 1, '$$rest'),
+                { $concatArrays: ['$$rest', [{ itemType, rarity, quantity: 1 }]] },
+              ],
+            },
+          },
+        },
+      },
+    }],
+    { returnDocument: 'after', updatePipeline: true },
+  );
+}
+
+/**
  * Purge les entrées d'inventaire tombées à 0 (une entrée épuisée disparaît).
  * @returns Le document User APRÈS purge.
  */
@@ -84,4 +132,4 @@ async function purgeEmptyEntries(userId) {
   );
 }
 
-module.exports = { consumeItemAtomic, addItemAtomic, addUniqueItemOnce, purgeEmptyEntries };
+module.exports = { consumeItemAtomic, exchangeChest, addItemAtomic, addUniqueItemOnce, purgeEmptyEntries };

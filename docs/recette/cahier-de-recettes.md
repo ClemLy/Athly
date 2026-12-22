@@ -36,7 +36,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | CON-09 | Connexion | Se déconnecter puis se reconnecter | la déconnexion ramène à la connexion, la reconnexion ouvre l'accueil | La déconnexion puis la reconnexion fonctionnent. | OK | 2026-12-15 | |
 | MDP-01 | Mot de passe oublié | Demander un code puis définir un nouveau mot de passe | connexion possible avec le nouveau mot de passe | Vérifié par un test automatique : securityHardening.test.js, « une réinitialisation du mot de passe invalide les tokens déjà émis » ; réinitialisation avec le code reçu (200), puis connexion avec le nouveau mot de passe (200). | OK | 2026-12-21 | |
 | MDP-02 | Mot de passe oublié | Code expiré ou erroné | refus, nouveau code possible | Vérifié par deux tests automatiques : authCodesLimites.test.js, « refuse un code expiré, puis accepte un nouveau code » (400 CODE_EXPIRED, puis connexion avec le nouveau mot de passe) et « refuse un code erroné sans changer le mot de passe, puis accepte le bon code » (400 INVALID_CODE, l'ancien mot de passe reste valide). | OK | 2026-12-21 | |
-| SEA-01 | Séance | Créer une séance, saisir des séries, la terminer | la séance apparaît dans l'historique | | | | |
+| SEA-01 | Séance | Créer une séance, saisir des séries, la terminer | la séance apparaît dans l'historique | Test de fumée : séance lancée depuis un modèle, série validée, séance terminée. Elle est sauvegardée une fois dans le compte. La création à la main et l'écran d'historique ne sont pas couverts. | Partiel | 2026-12-22 | #76 |
 | SEA-02 | Séance | Séance de moins de 5 minutes | aucun XP accordé | En terminant avant 5 minutes, l'application prévient qu'aucune XP ni série ne sera comptée. XP inchangée après coup : non vérifié. | OK | 2026-12-15 | |
 | SEA-03 | Séance | Quitter l'application en cours de séance puis revenir | le brouillon est repris | Même constat que DUR-04. | OK | 2026-12-21 | |
 | SEA-04 | Séance | Lancer une séance Jambes et valider 2 séries de squat à 60 kg x 10 | les 2 séries sont validées | Les 2 séries sont validées. | OK | 2026-12-15 | |
@@ -93,7 +93,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | REC-01 | Records | Terminer une séance avec un nouveau record de squat à 60 kg | le nouveau record est affiché | Le nouveau record Squat 60 kg est affiché. | OK | 2026-12-15 | |
 | PER-01 | Persistance | Recharger complètement la page après une séance terminée | niveau et XP identiques avant et après le rechargement | Niveau supérieur atteint, XP cohérente avant et après rechargement. | OK | 2026-12-15 | |
 | PER-02 | Persistance | Recharger la page en étant connecté | le compte reste connecté | Le compte reste connecté après le rechargement. La séance en cours après rechargement n'est pas testée. | OK | 2026-12-15 | |
-| AFF-06 | Affichage | Terminer une séance et regarder l'écran de fin | le compteur d'XP affiche directement la valeur gagnée | Le compteur affiche « +0 XP » avant de monter à « +508 ». | Anomalie | 2026-12-15 | #116 |
+| AFF-06 | Affichage | Terminer une séance et regarder l'écran de fin | le compteur d'XP affiche directement la valeur gagnée | Anomalie le 2026-12-15 : « +0 XP » avant de monter à « +508 ». Corrigé et rejoué sur un build local : une seule valeur affichée, la bonne. Troisième séance du jour : « +0 XP » reste affiché. Couvert par le test de fumée. | OK | 2026-12-22 | #116 |
 | AFF-07 | Affichage | Ouvrir les réglages sur la répétition | les réglages n'affichent aucun outil de debug | Les réglages n'affichent aucun outil de debug. | OK | 2026-12-15 | |
 | AFF-08 | Affichage | Rejouer AFF-01 après la correction de #114 | « Récents » n'affiche aucune entrée de test | Rejeu d'AFF-01 après la correction : l'entrée de test n'apparaît plus dans Récents, dans Séances ni dans l'historique des Stats. | OK | 2026-12-15 | #114 |
 
@@ -124,6 +124,8 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | HOR-04 | Hors ligne | Saisir une séance sur chacun de deux appareils hors ligne, puis reconnecter les deux | les deux séances sont sur les deux appareils, sans double | Vérifié par horsLigne.test.js avec deux appareils simulés. Suppression sur un appareil et quête validée sur les deux aussi couvertes. | OK | 2026-12-22 | #75 |
 | LOB-03 | Lobby | Agir en même temps à plusieurs sur le même salon | le salon reste valide : places, membres, hôte, démarrage et clôture | Vérifié par lobbyConcurrence.test.js, douze cas (docs/CONCURRENCE-MULTI.md). | OK | 2026-12-22 | #74 |
 | QUE-02 | Quêtes | Valider une quête à la troisième séance du jour, puis la refaire dans une autre séance | la quête rapporte son XP une fois, l'écran de fin et l'XP du compte donnent la même valeur | Build local : +500 XP à l'écran de fin, compte de 120 à 620. Quête remise à faire dans une quatrième séance : +0 XP, compte à 620. | OK | 2026-12-22 | #224 |
+| LOB-04 | Lobby | Terminer une séance Multi alors que la réponse du serveur se perd | le bonus d'équipe est gardé, la séance est enregistrée une fois | Test de fumée, à deux joueurs : séance enregistrée une fois, bonus de 15 % dans l'XP du compte. Avec l'ancien écran, le même test échoue. | OK | 2026-12-22 | #226 |
+| GAI-07 | Gains | Ouvrir un coffre alors que la base tombe en panne | le coffre et l'objet changent ensemble, ou pas du tout | Vérifié par coffreAtomique.test.js, panne simulée. | OK | 2026-12-22 | #227 |
 
 ## Fonctionnalités de l'application
 
@@ -176,7 +178,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Terminer la séance et afficher le récapitulatif avec le détail de l'XP. | XP-01, FIN-01, FIN-02, FIN-04, FIN-05, AFF-06 |
 | Enregistrer un nouveau record personnel. | REC-01 |
 | Lancer une séance en équipe depuis un salon et voir les membres présents. | LOB-01, LOB-02, LOB-03 |
-| Afficher le bonus d'XP et le butin d'une séance en équipe. | non couvert |
+| Afficher le bonus d'XP et le butin d'une séance en équipe. | LOB-04, bonus seulement |
 | Consulter la progression d'un exercice : record, courbe, historique des séances. | GRA-01, GRA-02 |
 | Consulter les progressions de calisthénie par famille de mouvement. | non couvert |
 
@@ -218,7 +220,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Choisir un titre et un cadre ordinaire. | non couvert |
 | Consulter la progression des rangs. | non couvert |
 | Consulter la salle des trophées, trophées secrets masqués tant que non obtenus. | non couvert |
-| Ouvrir un coffre et utiliser un objet de l'inventaire. | GAI-01 |
+| Ouvrir un coffre et utiliser un objet de l'inventaire. | GAI-01, GAI-07 |
 | Équiper un cadre unique, réservé tant qu'il n'est pas débloqué. | GAI-02 |
 
 ### Réglages
@@ -596,3 +598,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-22 | PWA de recette installée, Android (Samsung), build 9dbb41fc2e | 2 dont 1 rejoué (FIN-05) | 1 | 1 (STA-01) | 0 | #222 |
 | 2026-12-22 | PWA, Android (Samsung), version de la PR #225 | 4 rejoués dont 3 partiels (FIN-02, FIN-04, MAJ-02) | 1 (STA-01) | 0 | 0 | #221, #222 |
 | 2026-12-22 | build local, tests automatiques du back et du front | 6 dont 2 partiels (HOR-01, HOR-02) | 4 | 0 | 0 | |
+| 2026-12-22 | build local, test de fumée et tests automatiques du back | 4 dont 1 rejoué (AFF-06) et 1 partiel (SEA-01) | 3 | 0 | 0 | #76 |

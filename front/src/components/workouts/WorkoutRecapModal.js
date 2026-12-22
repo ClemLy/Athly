@@ -73,7 +73,7 @@ export default function WorkoutRecapModal({
   const { width: winW, height: winH } = useFullScreenBox();
 
   // Réduction des animations demandée par l'appareil : on affiche directement
-  // les valeurs finales (compteur XP, barre de niveau).
+  // les valeurs finales (barre de niveau).
   const [reducedMotion, setReducedMotion] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -84,10 +84,6 @@ export default function WorkoutRecapModal({
   const fade      = useRef(new Animated.Value(0)).current;
   const bodyScale = useRef(new Animated.Value(0.88)).current;
   const xpScale   = useRef(new Animated.Value(0.75)).current;
-
-  // Compteur XP animé
-  const xpCounter   = useRef(new Animated.Value(0)).current;
-  const [displayedXP, setDisplayedXP] = useState(0);
 
   // Barre de progression niveau
   const progressAnim = useRef(new Animated.Value(0)).current;
@@ -208,11 +204,9 @@ export default function WorkoutRecapModal({
     return undefined;
   }, [visible, fade, bodyScale, xpScale]);
 
-  // ── Compteur XP + barre + pulse ─────────────────────────────────────────────
+  // ── Barre de niveau + pulse ─────────────────────────────────────────────
   useEffect(() => {
     if (!visible) {
-      xpCounter.setValue(0);
-      setDisplayedXP(0);
       progressAnim.setValue(prevProgress);
       xpPulse.setValue(1);
       levelBounce.setValue(1);
@@ -231,32 +225,21 @@ export default function WorkoutRecapModal({
     };
 
     if (reducedMotion) {
-      setDisplayedXP(xpEarned);
       progressAnim.setValue(newProgress);
       celebrate(400);
       return () => clearTimeout(celebrateTimer);
     }
 
-    const listener = xpCounter.addListener(({ value }) => setDisplayedXP(Math.round(value)));
     progressAnim.setValue(prevProgress);
 
-    Animated.parallel([
-      Animated.timing(xpCounter, {
-        toValue: xpEarned,
-        duration: 1400,
-        delay: 450,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      }),
-      Animated.timing(progressAnim, {
-        toValue: newProgress,
-        duration: 1100,
-        delay: 650,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      }),
-    ]).start(() => {
-      // Micro-pulse à la fin du compteur pour accentuer l'effet
+    Animated.timing(progressAnim, {
+      toValue: newProgress,
+      duration: 1100,
+      delay: 650,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start(() => {
+      // Micro-pulse de l'XP quand la barre est remplie
       Animated.sequence([
         Animated.timing(xpPulse, { toValue: 1.08, duration: 120, useNativeDriver: true }),
         Animated.spring(xpPulse, { toValue: 1, friction: 4, useNativeDriver: true }),
@@ -273,7 +256,6 @@ export default function WorkoutRecapModal({
     });
 
     return () => {
-      xpCounter.removeListener(listener);
       clearTimeout(celebrateTimer);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -325,7 +307,7 @@ export default function WorkoutRecapModal({
               )}
             </View>
 
-            {/* ── XP gagnée (compteur animé) ── */}
+            {/* ── XP gagnée : la valeur finale dès le premier affichage (#116) ── */}
             <Animated.View style={[styles.xpBlock, { transform: [{ scale: xpScale }] }]}>
               {shortSession ? (
                 <View style={styles.capBadge}>
@@ -346,7 +328,7 @@ export default function WorkoutRecapModal({
                     style={[styles.xpValue, { color: accent, transform: [{ scale: xpPulse }] }]}
                     accessibilityLabel={`${xpEarned} XP gagnés`}
                   >
-                    +{displayedXP.toLocaleString('fr-FR')}
+                    +{xpEarned.toLocaleString('fr-FR')}
                     <Text style={styles.xpUnit}> XP</Text>
                   </Animated.Text>
                   <Text style={styles.xpCaption}>{dailyCapReached ? 'gagnés avec tes quêtes' : 'gagnés sur cette séance'}</Text>

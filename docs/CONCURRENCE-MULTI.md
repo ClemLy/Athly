@@ -59,7 +59,7 @@ Les routes, les réponses et le schéma ne changent pas. Aucune migration.
 ## Limites
 
 - Les compteurs et les trophées sont écrits après la clôture, dans d'autres documents, sans transaction. Une panne entre les deux les fait perdre pour cette séance.
-- Si la réponse de `finish` se perd, le joueur enregistre sa séance sans le bonus d'équipe (#226).
+- Si la réponse de `finish` se perd, l'application relit le salon, quatre essais au plus (#226). Réseau toujours coupé après ces essais : la séance est enregistrée sans le bonus d'équipe.
 - Les tests utilisent un seul processus Node et une base en mémoire. La charge et plusieurs serveurs ne sont pas testés.
 
 ## Relancer

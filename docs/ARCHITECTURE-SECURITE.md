@@ -39,7 +39,7 @@ Notes de déploiement :
 - **Séances** : un brouillon ne peut fixer que nom, exercices, notes et durée (jamais propriétaire, statut ou XP). La clôture (`/finalize`, `/complete`) est réservée atomiquement : une séance ne rapporte son XP et ses coffres qu'une fois, même en cas de double envoi. Durée prise en compte plafonnée à 6 h.
 - **Parrainage, streak de groupe, lobby Multi** : écritures conditionnelles atomiques, aucune double récompense en cas de requêtes simultanées.
 - **Accès** : réactions du flux d'activité réservées aux membres du groupe, lobby Multi réservé aux amis de ses participants.
-- **RGPD** : la suppression de compte efface séances, records, pesées, amitiés, présence dans les groupes et lobbys, événements et réactions.
+- **RGPD** : la suppression de compte porte sur les neuf collections, voir [DONNEES-PERSONNELLES.md](DONNEES-PERSONNELLES.md).
 
 ## 1 bis. Sécurité de la PWA (Vercel)
 
@@ -55,6 +55,7 @@ En-têtes posés par `front/vercel.json` sur toutes les pages : Content-Security
 - **Race conditions inventaire** (`back/controllers/inventory.controller.js`) :
   consommation d'items **atomique** (`findOneAndUpdate` conditionnel + `$inc`).
   Deux requêtes simultanées sur la dernière `CHEST_KEY` → une seule réussit.
+  Le coffre est retiré et l'objet ajouté dans la même écriture (`back/tests/coffreAtomique.test.js`).
   Test de régression : « 5 ouvertures simultanées → 1 seul succès » (`back/tests/inventory.test.js`).
 - **Erreurs de rendu front** : `ErrorBoundary` global (`front/src/components/common/ErrorBoundary.js`)
   monté dans `App.js` : état dégradé + bouton recharger, plus d'écran blanc.
@@ -83,16 +84,20 @@ Pipeline sur chaque push/PR vers `main`/`develop` (jobs conditionnés aux chemin
    service Mongo ni de `MONGO_URI` : l'environnement de test est 100 % hermétique,
    identique en CI et en local. `npm test` local est donc **sans danger** (la base
    Atlas du `.env` est ignorée pendant les tests).
-2. **Frontend** : install → `npm audit --omit=dev --audit-level=high` (bloquant) → tests unitaires → build PWA complet (`expo export`).
+2. **Frontend** : install → `npm audit --omit=dev --audit-level=high` (bloquant) → tests unitaires et couverture → build de la PWA (`npm run build:web`).
+3. **Test de fumée** (`e2e/`) : construit la PWA, démarre l'API avec une base en mémoire, puis joue
+   connexion, séance, XP, coffre et fin d'une séance Multi dans Chromium. Comptes fictifs, aucun appel
+   vers l'extérieur. Lancé si `front/`, `back/` ou `e2e/` change.
 
 **Blocage du merge** : à activer une fois dans GitHub (Settings → Branches → Branch
 protection rules sur `main` et `develop` → *Require status checks to pass* en cochant
-les jobs `Backend — Lint, Audit & Tests` et `Frontend — PWA Build`), ou via :
+les jobs `Backend — Lint, Audit & Tests`, `Frontend — PWA Build` et `Test de fumée`), ou via :
 
 ```bash
 gh api repos/{owner}/{repo}/branches/develop/protection -X PUT \
   -f "required_status_checks[strict]=true" \
   -f "required_status_checks[contexts][]=Backend — Lint, Audit & Tests" \
   -f "required_status_checks[contexts][]=Frontend — PWA Build" \
+  -f "required_status_checks[contexts][]=Test de fumée" \
   -F "enforce_admins=false" -F "required_pull_request_reviews=null" -F "restrictions=null"
 ```
