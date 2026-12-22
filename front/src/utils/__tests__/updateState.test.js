@@ -1,5 +1,5 @@
 const {
-  getBannerState, shouldCheck, checkResultMessage, formatVersion, MIN_CHECK_GAP_MS,
+  getBannerState, getUpdateDialog, shouldCheck, checkResultMessage, formatVersion, MIN_CHECK_GAP_MS,
 } = require('../updateState');
 const { classifyDraft, DRAFT_SCHEMA, MAX_RESUME_AGE_MS } = require('../draftGuard');
 const { setWorkoutActive, isWorkoutActive, subscribeWorkoutActive } = require('../workoutActivity');
@@ -30,6 +30,30 @@ describe('getBannerState', () => {
 
   it('une version en attente l\'emporte sur la confirmation', () => {
     expect(getBannerState({ ...idle, waiting: true, justUpdated: true }).kind).toBe('available');
+  });
+});
+
+describe('getUpdateDialog', () => {
+  const dialog = (input, dismissed = null) => getUpdateDialog(getBannerState({ ...idle, ...input }), dismissed);
+
+  it('propose « Mettre à jour » quand une version est prête', () => {
+    expect(dialog({ waiting: true })).toMatchObject({ title: 'Nouvelle version disponible', confirmLabel: 'Mettre à jour' });
+  });
+
+  it('ne s\'ouvre jamais pendant une séance, puis s\'ouvre à la fin', () => {
+    expect(dialog({ waiting: true, workoutActive: true })).toBeNull();
+    expect(dialog({ reloadNeeded: true, workoutActive: true })).toBeNull();
+    expect(dialog({ waiting: true, workoutActive: false })).not.toBeNull();
+  });
+
+  it('reste fermée après « Plus tard », sauf si une autre fenêtre a fait la mise à jour', () => {
+    expect(dialog({ waiting: true }, 'available')).toBeNull();
+    expect(dialog({ reloadNeeded: true }, 'available')).toMatchObject({ confirmLabel: 'Recharger' });
+  });
+
+  it('ne s\'ouvre pas sans version ni pour la confirmation', () => {
+    expect(dialog({})).toBeNull();
+    expect(dialog({ justUpdated: true })).toBeNull();
   });
 });
 

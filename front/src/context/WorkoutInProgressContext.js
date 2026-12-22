@@ -77,8 +77,9 @@ export function WorkoutInProgressProvider({ children }) {
     return () => clearTimeout(t);
   }, [bundle.state, startedAt, lobbyId]);
 
-  // Le bandeau de mise à jour attend la fin de la séance.
-  const sessionActive = Boolean(startedAt) && bundle.state.status !== 'finished';
+  // La fenêtre de mise à jour attend la fermeture de l'écran de fin : startedAt
+  // n'est remis à zéro qu'à ce moment-là (resetWorkout).
+  const sessionActive = Boolean(startedAt);
   useEffect(() => {
     setWorkoutActive(sessionActive);
     return () => setWorkoutActive(false);

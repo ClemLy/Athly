@@ -5,15 +5,15 @@
 //
 // Sans OPTION_XP, user.xp et xpFloor ne sont pas modifiés.
 // Avec OPTION_XP=2 (décision 0001, entrées de test) : l'XP des entrées nettoyées est retranchée
-// de xpFloor (jamais sous zéro). user.xp devient le maximum entre la somme des vraies séances et
-// le nouveau plancher, sans dépasser l'XP actuelle, puis le niveau et le rang suivent. C'est la
+// de xpFloor (jamais sous zéro). user.xp est recalculée avec le nouveau plancher et la règle du
+// serveur (décision 0004), sans dépasser l'XP actuelle, puis le niveau et le rang suivent. C'est la
 // valeur que le serveur calcule à la synchronisation suivante : elle ne change plus ensuite.
 // Le plancher est un mécanisme de migration : cette option vise le seul compte qui en avait besoin.
 //
 // Base : BASE_CIBLE (athly_staging par défaut). athly, test et les bases système sont refusées.
 // Une base de bascule se nomme explicitement, par exemple BASE_CIBLE=athly_v2.
 // Une archive du jour doit exister dans ~/AthlySauvegardes (SAUVEGARDE_DIR pour un essai).
-// À lancer depuis la racine du dépôt (OPTION_XP=2 relit back/utils/levelHelpers.js).
+// À lancer depuis la racine du dépôt (OPTION_XP=2 relit back/utils).
 //
 // Lecture de l'URI sans l'écrire dans un fichier :
 //   read -rs "MONGO_URI_CONTROLE?URI : "; export MONGO_URI_CONTROLE
@@ -43,11 +43,13 @@ if (!/^[a-z][a-z0-9_]{2,40}$/.test(cible) || refusees.includes(cible)) {
 const LIBELLES = ['[DEBUG:XP]', '[DEBUG:SESSION]', '[DEBUG:REPS]', '[DEBUG:STREAK]'];
 
 let niveaux = null;
+let accountXp = null;
 if (option2) {
   try {
     niveaux = require(path.resolve('back/utils/levelHelpers.js'));
+    ({ accountXp } = require(path.resolve('back/utils/accountXp.js')));
   } catch (erreur) {
-    throw new Error('Lancer le script depuis la racine du dépôt (OPTION_XP=2 relit back/utils/levelHelpers.js)', { cause: erreur });
+    throw new Error('Lancer le script depuis la racine du dépôt (OPTION_XP=2 relit back/utils)', { cause: erreur });
   }
 }
 
@@ -77,13 +79,13 @@ const base = connect(uri);
 if (base.getName() !== cible) throw new Error('La base de l\'URI ne correspond pas à BASE_CIBLE');
 
 const users = base.getCollection('users');
-const compte = users.findOne({ email }, { _id: 1, xp: 1, xpFloor: 1, level: 1 });
+const compte = users.findOne({ email }, { _id: 1, xp: 1, xpFloor: 1, xpFloorAt: 1, level: 1 });
 if (!compte) throw new Error('Compte introuvable dans cette base');
 
 const items = base.getCollection('clouditems');
 const filtre = { user: compte._id, kind: 'logs', deleted: false, 'data.name': { $in: LIBELLES } };
 
-// Même lecture de l'XP d'une entrée que le serveur (user.service.js, recomputeXpFromBackup).
+// Même lecture de l'XP d'une entrée que le serveur (back/utils/accountXp.js).
 const xpDe = { $max: [0, { $convert: { input: '$data.xpEarned', to: 'double', onError: 0, onNull: 0 } }] };
 const sommeXp = (match) => {
   const [r] = items.aggregate([{ $match: match }, { $group: { _id: null, xp: { $sum: xpDe } } }]).toArray();
@@ -103,14 +105,12 @@ print(`entrées visées : ${total}`);
 let plan = null;
 if (option2 && total > 0) {
   const xpTest = sommeXp(filtre);
-  const vraies = sommeXp({
-    user: compte._id, kind: 'logs', deleted: false,
-    'data.name': { $nin: LIBELLES }, 'data.debug': { $ne: true },
-  });
+  const vraies = items.find({ user: compte._id, kind: 'logs', deleted: false }).toArray()
+    .map((i) => ({ ...i.data, id: i.clientId }));
   const xpAvant = Math.round(compte.xp || 0);
   const plancherAvant = compte.xpFloor == null ? null : Math.round(compte.xpFloor);
   const plancherApres = plancherAvant == null ? null : Math.max(0, plancherAvant - xpTest);
-  const xpApres = Math.max(0, Math.min(xpAvant, Math.max(vraies, plancherApres || 0)));
+  const xpApres = Math.round(Math.min(xpAvant, accountXp(vraies, plancherApres, compte.xpFloorAt)));
   const niveauApres = niveaux.levelFromXP(xpApres);
   plan = {
     xpTest, xpAvant, xpApres, plancherAvant, plancherApres,

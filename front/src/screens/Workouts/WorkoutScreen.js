@@ -13,7 +13,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { haptics } from '../../services';
 import { createSessionClock } from '../../utils/sessionClock';
-import { accountXpGain } from '../../services/historyRecovery.service';
 
 import { Colors } from '../../constants/theme';
 import { useExerciseSorting, isFiltering } from '../../hooks';
@@ -59,7 +58,7 @@ export default function WorkoutScreen({ route, navigation }) {
     state, actions, loadWorkout, startedAt,
     resumable, restoreChecked, resumeWorkout,
   } = useWorkoutInProgress();
-  const { totalXP, items: logItems, addBonusXp } = useWorkoutLogs();
+  const { totalXP, addBonusXp } = useWorkoutLogs();
   const { bypassAnticheat } = useDevSettings();
   const [allInOne, setAllInOne] = useState(false);
 
@@ -301,7 +300,6 @@ export default function WorkoutScreen({ route, navigation }) {
     const elapsedNow = readElapsed();
     if (clockRef.current) clockRef.current.stop();
     const prevTotalXP = totalXP;
-    const logsBefore = logItems;
 
     try {
       const result = await actions.finalize({ notes: state.notes, durationSeconds: elapsedNow, ...opts });
@@ -322,7 +320,6 @@ export default function WorkoutScreen({ route, navigation }) {
             : result.setsCompleted,
           durationSeconds: elapsedNow,
           xpEarned: result.xp + (result.questXP || 0),
-          xpAbsorbed: accountXpGain(logsBefore, result.xp + (result.questXP || 0)).absorbed,
           xpMultiplier: result.log?.xpMultiplier ?? 1.0,
           questXP: result.questXP || 0,
           dailyCapReached: result.dailyCapReached || false,
@@ -371,7 +368,7 @@ export default function WorkoutScreen({ route, navigation }) {
     } finally {
       setIsFinalizing(false);
     }
-  }, [actions, state.notes, state.id, totalXP, logItems, readElapsed, addBonusXp]);
+  }, [actions, state.notes, state.id, totalXP, readElapsed, addBonusXp]);
 
   // ─── TERMINER LA SÉANCE ───────────────────────────────────────────────────
   const handleTerminate = useCallback(async () => {

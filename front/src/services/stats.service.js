@@ -1,6 +1,8 @@
 import { createCloudCollection } from './cloudCollection';
 import { isDebugLog, withoutDebugLogs } from '../utils/debugLogs';
 import * as bigStorage from '../utils/bigStorage';
+import { withComplement } from '../utils/accountXp';
+import { readFloorState } from './xpFloor.service';
 import { bodyweightFactorFor, trackingFor } from '../data/exerciseCatalog';
 import { resolveMuscleGroup, normalizeId } from '../constants/exerciseFilters';
 
@@ -317,6 +319,7 @@ export async function listLogs() {
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
+// aboveFloor : ce gain s'ajoute au plancher d'XP du compte (décision 0004).
 export async function addLog(log) {
   return logsCloud.transaction(async () => {
     const all = await readAll();
@@ -336,7 +339,7 @@ export async function addLog(log) {
       if (xpSessionsToday.length >= 2) xpEarned = 0;
     }
 
-    const finalLog = { ...log, xpEarned };
+    const finalLog = { ...log, xpEarned, aboveFloor: true };
     await writeAll([finalLog, ...all]);
     return finalLog;
   });
@@ -365,6 +368,7 @@ export async function addRitualLog(ritualId, ritualLabel, durationSeconds = 300,
       muscleDistribution: {},
       durationSeconds,
       xpEarned,
+      aboveFloor: true,
       notes: '',
     };
     await writeAll([log, ...all]);
@@ -393,6 +397,7 @@ export async function addBonusXpLog(source, xpEarned) {
       muscleDistribution: {},
       durationSeconds: 0,
       xpEarned: Math.round(xpEarned),
+      aboveFloor: true,
       notes: '',
     };
     await writeAll([log, ...all]);
@@ -403,7 +408,9 @@ export async function addBonusXpLog(source, xpEarned) {
 export async function removeLog(id) {
   return logsCloud.transaction(async () => {
     const all = await readAll();
-    await writeAll(all.filter((x) => x.id !== id));
+    // Le complément suit dans la même écriture : supprimer une séance couverte
+    // par le plancher ne change pas l'XP, même avant la synchronisation.
+    await writeAll(withComplement(all.filter((x) => x.id !== id), await readFloorState()));
   });
 }
 

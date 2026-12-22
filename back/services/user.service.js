@@ -8,7 +8,7 @@ const ActivityEvent  = require("../models/ActivityEvent");
 const WeightHistory  = require("../models/WeightHistory");
 const WorkoutLobby   = require("../models/WorkoutLobby");
 const CloudItem      = require("../models/CloudItem");
-const { DEBUG_LOG_NAMES } = require("../utils/debugLogs");
+const { accountXp } = require("../utils/accountXp");
 const { HEALTH_FIELDS, consentRequired, changesHealthData } = require("../utils/healthConsent");
 
 function userNotFound() {
@@ -409,11 +409,11 @@ class UserService {
   }
 
   /**
-   * XP du compte = max(somme de l'XP de l'historique sauvegardé, xpFloor),
-   * plafonné par l'ancienneté. xpFloor est l'XP connue avant la sauvegarde du
-   * compte : il évite qu'une synchronisation depuis un historique partiel (ou
-   * un appareil neuf) fasse baisser l'XP. Une séance supprimée fait baisser
-   * l'XP jusqu'à ce plancher, pas en dessous.
+   * XP du compte = max(xpFloor, entrées couvertes) + entrées ajoutées depuis,
+   * plafonné par l'ancienneté (voir utils/accountXp.js et la décision 0004).
+   * xpFloor est l'XP connue avant la sauvegarde du compte : il évite qu'une
+   * synchronisation depuis un historique partiel (ou un appareil neuf) fasse
+   * baisser l'XP. Supprimer une séance couverte ne descend pas sous ce plancher.
    *
    * Avant ce calcul, l'XP du compte pouvait compter la dernière séance deux
    * fois (total envoyé par l'app, puis ajout du serveur). xpFloor la retire.
@@ -421,26 +421,16 @@ class UserService {
    */
   async recomputeXpFromBackup(userId) {
     const { levelFromXP, getRankForLevel, xpForLevel, MAX_LEVEL } = require('../utils/levelHelpers');
-    const user = await User.findById(userId).select('xp level rank createdAt xpFloor');
+    const user = await User.findById(userId).select('xp level rank createdAt xpFloor xpFloorAt');
     if (!user) throw userNotFound();
     await this.ensureXpFloor(user);
 
-    const [agg] = await CloudItem.aggregate([
-      { $match: {
-        user: new Types.ObjectId(String(userId)),
-        kind: 'logs',
-        deleted: false,
-        // Entrées des outils de test : jamais comptées (voir utils/debugLogs.js).
-        'data.debug': { $ne: true },
-        'data.name': { $nin: DEBUG_LOG_NAMES },
-      } },
-      { $group: {
-        _id: null,
-        xp: { $sum: { $max: [0, { $convert: { input: '$data.xpEarned', to: 'double', onError: 0, onNull: 0 } }] } },
-      } },
-    ]);
+    const items = await CloudItem.find({ user: userId, kind: 'logs', deleted: false })
+      .select('clientId data.xpEarned data.date data.name data.debug data.aboveFloor data.serverWorkoutId -_id')
+      .lean();
+    const logs = items.map((i) => ({ ...i.data, id: i.clientId }));
     const ceiling = Math.min(xpForLevel(MAX_LEVEL), plausibleXpCeiling(user.createdAt));
-    const nextXp = Math.round(Math.min(Math.max(agg ? agg.xp : 0, user.xpFloor || 0), ceiling));
+    const nextXp = Math.round(Math.min(accountXp(logs, user.xpFloor, user.xpFloorAt), ceiling));
 
     let newlyUnlockedTitles = [];
     if (nextXp !== user.xp) {
@@ -470,7 +460,11 @@ class UserService {
     if (user.xpFloor != null) return user.xpFloor;
     const lastAdded = await legacyLastAddedXp(user._id);
     user.xpFloor = Math.max(0, Math.round((user.xp || 0) - lastAdded));
-    await User.updateOne({ _id: user._id, xpFloor: null }, { $set: { xpFloor: user.xpFloor } });
+    user.xpFloorAt = new Date();
+    await User.updateOne(
+      { _id: user._id, xpFloor: null },
+      { $set: { xpFloor: user.xpFloor, xpFloorAt: user.xpFloorAt } },
+    );
     return user.xpFloor;
   }
 

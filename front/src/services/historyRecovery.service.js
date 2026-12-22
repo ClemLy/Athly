@@ -1,9 +1,11 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logsCloud, computeXP, computeWorkoutStats } from './stats.service';
 import { BUILTIN_CATALOG } from '../data/exerciseCatalog';
 import { resolveMuscleGroup } from '../constants/exerciseFilters';
 import { normalizeText } from '../data/exerciseSearch';
-import { isDebugLog } from '../utils/debugLogs';
+import { withComplement } from '../utils/accountXp';
+import { readFloorState, writeFloorState } from './xpFloor.service';
+
+export { ACCOUNT_XP_ID } from '../utils/accountXp';
 
 // ─── Récupération d'un historique perdu avant la sauvegarde du compte ─────────
 // Avant la sauvegarde du compte, l'historique ne vivait que sur le téléphone :
@@ -19,11 +21,10 @@ import { isDebugLog } from '../utils/debugLogs';
 //  3. XP : les quêtes, rituels et bonus perdus ne peuvent pas être
 //     reconstruits un par un. Le serveur fournit l'XP acquise avant la
 //     sauvegarde (xpFloor) ; l'écart avec l'historique devient une entrée
-//     "XP déjà gagnée sur ton compte" (id fixe, jamais une séance).
+//     "XP déjà gagnée sur ton compte" (id fixe, jamais une séance). Les gains
+//     marqués aboveFloor s'ajoutent à cette XP (décision 0004).
 
 export const RESTORED_PREFIX = 'log-srv-';
-export const ACCOUNT_XP_ID = 'log-account-xp';
-const STATE_KEY = 'athly:history:recovery:v1';   // { done, xpFloor } (propre au compte)
 const MATCH_WINDOW_MS = 30 * 60 * 1000;          // log local ↔ séance serveur
 const MAX_XP_SESSIONS_PER_DAY = 2;               // même règle que addLog
 
@@ -77,40 +78,14 @@ export function logFromServerWorkout(w) {
 }
 
 /**
- * Phrase affichée en fin de séance quand une part du gain est absorbée (#124).
- * @param {number} gained — XP ajoutée au compte
- * @param {number} absorbed — XP absorbée par l'XP déjà acquise
- * @returns {string|null}
- */
-export function absorbedXpMessage(gained, absorbed) {
-  if (!(absorbed > 0)) return null;
-  if (gained > 0) return "Une partie de cette séance rejoint l'XP que ton compte avait déjà.";
-  return "Cette séance est enregistrée. Ton XP ne monte pas encore, car ton compte avait déjà de l'XP gagnée avant.";
-}
-
-/**
- * Part d'un gain d'XP réellement ajoutée à l'XP du compte. Tant que la somme des
- * vraies séances est sous le plancher, l'entrée de complément absorbe le gain.
- * @param {Array} logs — historique avant le gain
- * @param {number} gain — XP gagnée (séance, quêtes)
- * @returns {{gained: number, absorbed: number}}
- */
-export function accountXpGain(logs, gain) {
-  const total = Math.max(0, Math.round(Number(gain) || 0));
-  const entry = (logs || []).find((l) => l.id === ACCOUNT_XP_ID);
-  const gap = entry ? Math.max(0, Number(entry.xpEarned) || 0) : 0;
-  const absorbed = Math.min(total, gap);
-  return { gained: total - absorbed, absorbed };
-}
-
-/**
  * Calcule le nouvel historique. Pure, testée dans __tests__.
  * @param {object[]} logs — historique local actuel
  * @param {object[]|null} workouts — séances du serveur (null : pas de reconstruction)
  * @param {number|null} xpFloor — XP acquise avant la sauvegarde (null : inconnue)
+ * @param {string|null} [xpFloorAt] — date de calcul du plancher, si connue
  * @returns {object[]} historique complet à enregistrer
  */
-export function planRecovery(logs, workouts, xpFloor) {
+export function planRecovery(logs, workouts, xpFloor, xpFloorAt = null) {
   let next = (logs || []).filter(Boolean);
 
   // 1. Reconstruction des séances antérieures à l'historique présent
@@ -149,49 +124,31 @@ export function planRecovery(logs, workouts, xpFloor) {
   });
 
   // 3. XP déjà gagnée sur le compte (quêtes, rituels, bonus d'avant)
-  if (xpFloor != null) {
-    const others = next.filter((l) => l.id !== ACCOUNT_XP_ID);
-    // Les entrées des outils de test ne sont pas sauvegardées : elles ne comptent pas.
-    const sum = others.filter((l) => !isDebugLog(l)).reduce((s, l) => s + Math.max(0, Number(l.xpEarned) || 0), 0);
-    const gap = Math.round(xpFloor - sum);
-    const meaningful = gap > 0;
-    const oldestDate = others.length ? Math.min(...others.map((l) => time(l.date))) : Date.now();
-    next = meaningful
-      ? [...others, {
-        id: ACCOUNT_XP_ID,
-        type: 'item_bonus',
-        name: 'XP déjà gagnée sur ton compte',
-        date: new Date(oldestDate - 1000).toISOString(),
-        exercises: [], totalVolume: 0, setsCompleted: 0, totalSets: 0, muscleDistribution: {},
-        durationSeconds: 0, notes: '',
-        xpEarned: gap,
-      }]
-      : others;
-  }
+  next = withComplement(next, { xpFloor, xpFloorAt });
 
   return next.sort((a, b) => time(b.date) - time(a.date));
-}
-
-async function readState() {
-  try { return JSON.parse((await AsyncStorage.getItem(STATE_KEY)) || 'null') || {}; } catch (_) { return {}; }
 }
 
 /**
  * À appeler après une récupération réussie de la sauvegarde du compte.
  * La première fois sur cet appareil, interroge le serveur ; ensuite, ne fait
  * que retirer les doublons et ajuster l'XP déjà gagnée (sans réseau).
+ * @param {{ xpFloor?: number|null, xpFloorAt?: string|null }} [remote] plancher
+ *   renvoyé avec la sauvegarde : il remplace la copie gardée sur l'appareil.
  * @returns {Promise<boolean>} true si l'historique a changé
  */
-export async function maintainHistory() {
-  const state = await readState();
+export async function maintainHistory(remote = {}) {
+  const state = await readFloorState();
   let workouts = null;
-  let xpFloor = state.xpFloor ?? null;
+  let { xpFloor, xpFloorAt } = Number.isFinite(remote?.xpFloor) ? remote : state;
+  xpFloorAt = xpFloorAt ?? null;
   if (!state.done) {
     try {
       const res = await require('../api/api').default.get('/cloud/recovery');
       if (res.fromCache || !Array.isArray(res.data?.workouts)) return false;
       workouts = res.data.workouts;
       xpFloor = Number.isFinite(res.data.xpFloor) ? res.data.xpFloor : null;
+      xpFloorAt = res.data.xpFloorAt ?? null;
     } catch (_) {
       return false; // hors ligne : nouvel essai au prochain démarrage
     }
@@ -199,13 +156,13 @@ export async function maintainHistory() {
 
   const changed = await logsCloud.transaction(async ({ read, write }) => {
     const current = await read();
-    const next = planRecovery(current, workouts, xpFloor);
+    const next = planRecovery(current, workouts, xpFloor, xpFloorAt);
     const differs = JSON.stringify(next) !== JSON.stringify(current);
     if (differs) await write(next);
     return differs;
   });
-  if (!state.done) {
-    try { await AsyncStorage.setItem(STATE_KEY, JSON.stringify({ done: true, xpFloor })); } catch (_) {}
+  if (!state.done || state.xpFloor !== xpFloor || state.xpFloorAt !== xpFloorAt) {
+    await writeFloorState({ done: true, xpFloor, xpFloorAt });
   }
   return changed;
 }

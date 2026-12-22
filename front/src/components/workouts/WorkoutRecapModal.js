@@ -15,7 +15,6 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../../constants/theme';
 import { xpToLevel, getRank } from '../../services';
-import { absorbedXpMessage } from '../../services/historyRecovery.service';
 import { QUEST_XP, BONUS_XP } from '../../services';
 import { useUser } from '../../context/UserContext';
 import { useFullScreenBox } from '../../hooks/useFullScreenBox';
@@ -115,9 +114,7 @@ export default function WorkoutRecapModal({
 
   // ── Dérivations métier ──────────────────────────────────────────────────────
   const safeStats     = stats || {};
-  // Part du gain absorbée par l'XP déjà acquise du compte (#124) : non ajoutée au total.
-  const xpAbsorbed    = Math.max(0, Math.round(Number(safeStats.xpAbsorbed) || 0));
-  const xpEarned      = Math.max(0, Math.round(Number(safeStats.xpEarned) || 0) - xpAbsorbed);
+  const xpEarned      = Math.max(0, Math.round(Number(safeStats.xpEarned) || 0));
   const totalVolume   = Math.round(Number(safeStats.totalVolume) || 0);
   const setsCompleted = Number(safeStats.setsCompleted) || 0;
   const totalSets     = Number(safeStats.totalSets) || setsCompleted;
@@ -137,7 +134,7 @@ export default function WorkoutRecapModal({
   const workoutXP        = xpEarned - questXPEarned;
   const baseXP           = xpMultiplier > 1 ? Math.round(workoutXP / xpMultiplier) : workoutXP;
   const streakBonusXP    = workoutXP - baseXP;
-  const hasXPBreakdown   = !dailyCapReached && xpAbsorbed === 0 && (streakBonusXP > 0 || questXPEarned > 0);
+  const hasXPBreakdown   = !dailyCapReached && (streakBonusXP > 0 || questXPEarned > 0);
 
   const prevXP        = Math.max(0, prevTotalXP);
   const newXP         = prevXP + xpEarned;
@@ -353,12 +350,6 @@ export default function WorkoutRecapModal({
                     <Text style={styles.xpUnit}> XP</Text>
                   </Animated.Text>
                   <Text style={styles.xpCaption}>gagnés sur cette séance</Text>
-                  {xpAbsorbed > 0 && (
-                    <View style={styles.capBadge}>
-                      <Ionicons name="information-circle-outline" size={15} color={Colors.textSecondary} />
-                      <Text style={styles.capText}>{absorbedXpMessage(xpEarned, xpAbsorbed)}</Text>
-                    </View>
-                  )}
                 </>
               )}
             </Animated.View>

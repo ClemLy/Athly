@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useRef, useMemo } from 'react';
 import {
-  View, Text, FlatList, Pressable, TouchableOpacity, StyleSheet, Animated,
+  View, Text, Pressable, TouchableOpacity, StyleSheet, Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, MUSCLE_GROUP_COLORS } from '../../constants/theme';
@@ -235,19 +235,14 @@ export default function WorkoutHistoryList({ logs, onDelete }) {
     );
   }
 
+  // Pas de FlatList : l'écran défile déjà, et scrollEnabled={false} bloque le
+  // défilement au doigt sur le web (touch-action: none).
   return (
-    <FlatList
-      data={sorted}
-      keyExtractor={(item) => item.id}
-      renderItem={({ item }) => (
-        <SessionCard log={item} onDelete={onDelete} />
-      )}
-      ItemSeparatorComponent={() => <View style={styles.sep} />}
-      scrollEnabled={false}
-      removeClippedSubviews={false}
-      initialNumToRender={20}
-      maxToRenderPerBatch={15}
-    />
+    <View style={styles.list}>
+      {sorted.map((item) => (
+        <SessionCard key={item.id} log={item} onDelete={onDelete} />
+      ))}
+    </View>
   );
 }
 
@@ -340,7 +335,7 @@ const styles = StyleSheet.create({
   },
   deleteTxt: { color: Colors.error, fontSize: 13.5, fontWeight: '600' },
 
-  sep:   { height: 10 },
+  list:  { gap: 10 },
   emptyWrap: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 24, gap: 6 },
   emptyTitle: { color: Colors.textPrimary, fontSize: 16, fontWeight: '700', marginTop: 4 },
   empty: { color: Colors.textSecondary, fontSize: 13.5, lineHeight: 20, textAlign: 'center' },

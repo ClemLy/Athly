@@ -6,7 +6,7 @@ export const CHECK_INTERVAL_MS = 30 * 60 * 1000;
 export const MIN_CHECK_GAP_MS = 5 * 60 * 1000;
 
 /**
- * Ce que le bandeau affiche.
+ * État de la mise à jour, lu par la fenêtre et par les réglages.
  * - available : nouvelle version prête, bouton « Mettre à jour » ;
  * - deferred : prête, mais une séance est en cours, pas de bouton ;
  * - reload / reload-deferred : une autre fenêtre a déjà activé la nouvelle
@@ -28,6 +28,30 @@ export function getBannerState({ waiting, reloadNeeded, workoutActive, justUpdat
   }
   if (justUpdated) return { kind: 'updated', canApply: false };
   return { kind: null, canApply: false };
+}
+
+const DIALOGS = {
+  available: {
+    title: 'Nouvelle version disponible',
+    body: 'La mise à jour prend quelques secondes. Tes données sont conservées.',
+    confirmLabel: 'Mettre à jour',
+  },
+  reload: {
+    title: 'Athly a été mise à jour',
+    body: 'La mise à jour a été faite dans une autre fenêtre. Recharge celle-ci pour continuer.',
+    confirmLabel: 'Recharger',
+  },
+};
+
+/**
+ * Contenu de la fenêtre de mise à jour, ou null si elle ne doit pas s'afficher.
+ * @param {{ kind: string | null, canApply: boolean }} banner
+ * @param {string | null} dismissedKind état pour lequel « Plus tard » a été choisi
+ * @returns {{ title: string, body: string, confirmLabel: string } | null}
+ */
+export function getUpdateDialog(banner, dismissedKind) {
+  if (!banner.canApply || banner.kind === dismissedKind) return null;
+  return DIALOGS[banner.kind] || null;
 }
 
 /**

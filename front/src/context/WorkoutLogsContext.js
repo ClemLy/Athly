@@ -31,7 +31,7 @@ export function WorkoutLogsProvider({ children }) {
       const merged = await logsCloud.pullAndMerge();
       // Sauvegarde joignable : séances perdues avant elle, doublons, XP déjà
       // gagnée sur le compte (voir historyRecovery.service.js).
-      const recovered = merged ? await maintainHistory() : false;
+      const recovered = merged ? await maintainHistory(merged.meta) : false;
       if (merged?.changed || recovered) {
         list = await listLogs();
         setItems(list);
@@ -61,7 +61,7 @@ export function WorkoutLogsProvider({ children }) {
         // Retour au premier plan : séances faites sur un autre appareil, et
         // envoi de ce qui n'a pas pu partir hors ligne.
         logsCloud.pullAndMerge().then(async (merged) => {
-          const recovered = merged ? await maintainHistory() : false;
+          const recovered = merged ? await maintainHistory(merged.meta) : false;
           if (merged?.changed || recovered) setItems(await listLogs());
         });
       }
@@ -86,11 +86,11 @@ export function WorkoutLogsProvider({ children }) {
 
   const remove = useCallback(async (id) => {
     await removeLog(id);
-    setItems((prev) => prev.filter((x) => x.id !== id));
+    setItems(await listLogs());
   }, []);
 
   // XP affichée = XP du compte côté serveur : sans l'XP des entrées des outils
-  // de test, comme la somme que historyRecovery.service compare au plancher.
+  // de test, comme le calcul du serveur (utils/accountXp.js).
   const totalXP = useMemo(() => totalSyncableXP(items), [items]);
 
   // Les entrées des outils de test (utils/debugLogs.js) restent sur l'appareil :
