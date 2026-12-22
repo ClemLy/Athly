@@ -1,15 +1,3 @@
-# =========================================================
-# OUTILS IA / AGENTS (skills, regles, reglages locaux)
-# =========================================================
-.claude/
-.agents/
-.cursor/
-.aider*
-skills-lock.json
-CLAUDE.md
-AGENTS.md
-.engram/
-
 # Outillage local installe a la racine par les skills (Playwright)
 /node_modules/
 /package.json
@@ -43,3 +31,15 @@ Thumbs.db
 .idea/
 .vscode/
 /unslop
+
+# =========================================================
+# OUTILS IA / AGENTS (skills, regles, reglages locaux)
+# =========================================================
+.claude/
+.agents/
+.cursor/
+.aider*
+skills-lock.json
+CLAUDE.md
+AGENTS.md
+.engram/

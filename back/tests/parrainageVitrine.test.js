@@ -87,6 +87,20 @@ describe('Parrainage et vitrine (#61)', () => {
       expect(await coupons(alice.id)).toBe(1);
     });
 
+    it('réinitialisation du mot de passe d\'un filleul déjà vérifié : pas de second coupon', async () => {
+      const alice = await makeUser('Alice');
+      const bob = await makeUser('Bob');
+      await request(app).post('/api/referral/claim')
+        .set('Authorization', `Bearer ${bob.token}`).send({ referralCode: alice.code });
+      expect(await coupons(alice.id)).toBe(1);
+      await User.updateOne({ _id: bob.id }, { resetPasswordCode: hash(bob.id, '654321'), codeExpires: new Date(Date.now() + 60000) });
+
+      const res = await request(app).post('/api/auth/reset-password')
+        .send({ email: 'bob@athly.fr', code: '654321', newPassword: 'NouveauPass123!' });
+      expect(res.statusCode).toBe(200);
+      expect(await coupons(alice.id)).toBe(1);
+    });
+
     it('code saisi après l\'inscription : coupon donné si le filleul est vérifié', async () => {
       const alice = await makeUser('Alice');
       const bob = await makeUser('Bob');

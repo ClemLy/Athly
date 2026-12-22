@@ -11,40 +11,18 @@ const User     = require('../models/User');
 const Workout  = require('../models/Workout');
 const CloudItem = require('../models/CloudItem');
 const ExerciseRecord = require('../models/ExerciseRecord');
+const { LOCAL_TROPHY_IDS } = require('../data/localTrophyCatalog');
+const { PREFIXES, EXCLUDED, protectedRoutes } = require('./helpers/protectedRoutes');
 
 // #61 : un compte ne peut ni agir sur les données d'un autre, ni s'attribuer
 // des gains. Les routes protégées sont lues dans les routeurs : une route
 // ajoutée est testée sans modifier ce fichier.
 
-const PREFIXES = {
-  'user.routes.js':       '/api/users',
-  'workout.routes.js':    '/api/workouts',
-  'exercise.routes.js':   '/api/exercises',
-  'friend.routes.js':     '/api/friends',
-  'inventory.routes.js':  '/api/inventory',
-  'groupStreak.routes.js': '/api/groups',
-  'reward.routes.js':     '/api/rewards',
-  'referral.routes.js':   '/api/referral',
-  'activity.routes.js':   '/api/activity',
-  'weight.routes.js':     '/api/weight',
-  'workoutLobby.routes.js': '/api/lobby',
-  'profile.routes.js':    '/api/profile',
-  'cloud.routes.js':      '/api/cloud',
-};
-// Routes publiques ou fermées par ailleurs : voir auth.test.js et debugRoutesFermees.test.js.
-const EXCLUDED = new Set(['auth.routes.js', 'debug.routes.js']);
-
 const fakeId = () => new mongoose.Types.ObjectId().toString();
 
-const protectedRoutes = () => Object.entries(PREFIXES).flatMap(([file, prefix]) => {
-  const router = require(path.join('../routes', file));
-  return router.stack
-    .filter((layer) => layer.route)
-    .flatMap(({ route }) => Object.keys(route.methods).map((method) => {
-      const url = prefix + route.path.replace(':kind', 'logs').replace(/:\w+/g, fakeId());
-      return [method, url];
-    }));
-});
+const routesWithFakeIds = () => protectedRoutes().map(([method, route]) => [
+  method, route.replace(':kind', 'logs').replace(/:\w+/g, fakeId),
+]);
 
 const signToken = (userId) => jwt.sign({ id: userId }, config.jwtSecret, { expiresIn: '5m' });
 
@@ -86,7 +64,7 @@ describe('Droits, XP et récompenses (#61)', () => {
       expect(unknown).toEqual([]);
     });
 
-    const routes = protectedRoutes();
+    const routes = routesWithFakeIds();
 
     it('la liste des routes lues n\'est pas vide', () => {
       expect(routes.length).toBeGreaterThan(50);
@@ -197,6 +175,13 @@ describe('Droits, XP et récompenses (#61)', () => {
       expect(res.statusCode).toBeGreaterThanOrEqual(400);
       expect(res.statusCode).toBeLessThan(500);
     });
+
+    it('la sauvegarde d\'un type inconnu est refusée et rien n\'est enregistré', async () => {
+      const before = await CloudItem.countDocuments({ user: alice.id });
+      const res = await as(alice, 'post', '/api/cloud/inventaire/sync').send({ puts: [{ id: 'objet-1', quantity: 99 }] });
+      expect(res.statusCode).toBe(404);
+      expect(await CloudItem.countDocuments({ user: alice.id })).toBe(before);
+    });
   });
 
   describe('XP et niveau : aucun champ modifiable par le profil', () => {
@@ -280,6 +265,15 @@ describe('Droits, XP et récompenses (#61)', () => {
     it('un corps invalide est refusé (400) et la synchronisation ne touche pas à l\'XP', async () => {
       const res = await as(bob, 'put', '/api/rewards/achievements/sync').send({ ids: 'tout' });
       expect(res.statusCode).toBe(400);
+    });
+
+    it('un trophée envoyé plusieurs fois n\'est enregistré qu\'une fois', async () => {
+      const [id] = LOCAL_TROPHY_IDS;
+      const res = await as(bob, 'put', '/api/rewards/achievements/sync').send({ ids: [id, id, id] });
+      expect(res.statusCode).toBe(200);
+      expect(res.body.added).toBe(1);
+      const doc = await User.findById(bob.id).select('achievements');
+      expect(doc.achievements.map((a) => a.achievementId)).toEqual([id]);
     });
   });
 

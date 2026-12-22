@@ -561,7 +561,7 @@ exports.syncLocalAchievements = async (req, res, next) => {
     if (!user) return next(createError('Ce compte est introuvable.', 404));
 
     const alreadyUnlocked = new Set(user.achievements.map((a) => a.achievementId));
-    const validIds  = ids.filter((id) => typeof id === 'string' && LOCAL_TROPHY_IDS.has(id));
+    const validIds  = [...new Set(ids)].filter((id) => typeof id === 'string' && LOCAL_TROPHY_IDS.has(id));
     const toAdd     = validIds.filter((id) => !alreadyUnlocked.has(id));
     const ignored   = ids.filter((id) => !LOCAL_TROPHY_IDS.has(id));
 

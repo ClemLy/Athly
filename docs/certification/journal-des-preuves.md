@@ -728,3 +728,23 @@ Vérifié : `simple-plist` écrit puis relit un plist en XML et en binaire, `npx
 Dans `front` : `npm ci --legacy-peer-deps` passe, `npm audit --omit=dev --audit-level=high` passe, 29 suites et 317 tests passés (`npm test`), build web sans erreur (`npm run build:web`). Dans `back` : le même audit passe.
 
 Preuve : [#206](https://github.com/ClemLy/Athly/issues/206).
+
+## 2026-12-22 : un test de refus par route (#61)
+
+`back/tests/refusParRoute.test.js` contient un cas pour chacune des 66 routes protégées hors outils de test. Un compte appelle la route en visant les données d'un autre, ou en réclamant un gain qu'il n'a pas. Chaque cas vérifie le code de réponse, l'absence de données de l'autre compte dans la réponse, et que rien n'a changé : ni les documents de l'autre compte, ni l'XP, les objets, les trophées et les titres de l'appelant. La liste des routes est lue dans les routeurs : une route ajoutée sans cas fait échouer la suite.
+
+Les routes qui ne lisent que le compte connecté n'ont pas de refus à renvoyer. Leur cas vérifie qu'elles répondent sans rien de l'autre compte. Les routes `auth` et `debug` ont leurs propres suites (`auth.test.js`, `authCodesLimites.test.js`, `debugRoutesFermees.test.js`).
+
+Deux corrections :
+- `POST /api/exercises` répond 404 si la séance indiquée n'existe pas ou n'appartient pas au compte ;
+- `PUT /api/rewards/achievements/sync` n'enregistre qu'une fois un trophée répété dans la même requête.
+
+Les tests de ces deux points échouaient avant la correction.
+
+Cahier : DRO-02 et GAI-05 passent de Partiel à OK, avec un test ajouté pour chacun (sauvegarde d'un type inconnu, réinitialisation du mot de passe d'un filleul déjà vérifié).
+
+Résultats : back, 41 suites et 904 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 31 suites et 334 tests passés (`npm test`), `npm run build:web` sans erreur. `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+Prévu, non fait : le passage de ces tests dans la CI, après l'envoi de la branche.
+
+Preuve : [#61](https://github.com/ClemLy/Athly/issues/61).
