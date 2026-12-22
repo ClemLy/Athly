@@ -55,6 +55,7 @@
     "lint-staged": "^17.7.0"
   },
   "overrides": {
+    "plist": "^5.0.1",
     "postcss": "^8.5.28"
   }
 }
