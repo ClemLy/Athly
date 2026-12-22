@@ -190,6 +190,8 @@ const UserSchema = new mongoose.Schema(
     // rendre l'XP des anciennes quêtes et rituels à un joueur qui a perdu son
     // historique. null : pas encore calculée.
     xpFloor:                   { type: Number, default: null, min: 0 },
+    // Date de calcul de xpFloor. null : calculé avant la décision 0004.
+    xpFloorAt:                 { type: Date, default: null },
     consecutiveStreakGelSaves: { type: Number, default: 0, min: 0 },
 
     // Cosmétiques Uniques définitivement débloqués (réclamés depuis

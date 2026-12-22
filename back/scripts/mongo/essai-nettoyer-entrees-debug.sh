@@ -30,6 +30,7 @@ niveau() { node -e "console.log(require('$RACINE/back/utils/levelHelpers').level
 NIV_A=$(niveau 2000)
 NIV_B=$(niveau 500)
 NIV_C=$(niveau 400)
+NIV_F=$(niveau 1852)
 
 mongosh --quiet "$URI" >/dev/null <<'JS'
 const compte = (email, xp, xpFloor, level) => db.users.insertOne({ email, xp, xpFloor, level, rank: 'Novice' }).insertedId;
@@ -49,6 +50,13 @@ for (const [u, p] of [[A, 'a'], [B, 'b'], [C, 'c'], [D, 'd'], [E, 'e']]) {
     log(u, `${p}-4`, '[DEBUG:STREAK]', 0),
   ]);
 }
+const F = compte('f@exemple.fr', 6852, 6800, 31);
+db.clouditems.insertMany([
+  log(F, 'f-1', 'Séance Push', 1000),
+  log(F, 'f-2', '[DEBUG:XP]', 5000),
+  log(F, 'log-account-xp', 'XP déjà gagnée sur ton compte', 5800),
+  { user: F, kind: 'logs', clientId: 'f-3', data: { id: 'f-3', name: 'Séance Pull', xpEarned: 52, aboveFloor: true }, deleted: false },
+]);
 JS
 
 OK=0; KO=0
@@ -83,6 +91,10 @@ verifie "plancher à 0, XP = vraies séances" "500/0/$NIV_B" "$(etat b)"
 echo "option 2 : compte sans plancher"
 lancer c OPTION_XP=2 APPLIQUER=oui >/dev/null
 verifie "plancher resté vide, XP = vraies séances" "400//$NIV_C" "$(etat c)"
+
+echo "option 2 : complément ignoré, nouveau gain gardé (décision 0004)"
+lancer f OPTION_XP=2 APPLIQUER=oui >/dev/null
+verifie "plancher réduit, XP = plancher + nouveau gain" "1852/1800/$NIV_F" "$(etat f)"
 
 echo "sans OPTION_XP : XP et plancher ne bougent pas"
 lancer e APPLIQUER=oui >/dev/null

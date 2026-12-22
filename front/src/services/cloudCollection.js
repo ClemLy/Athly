@@ -221,7 +221,7 @@ export function createCloudCollection({ kind, storageKey, read, write, sortKey, 
 
   /**
    * Récupère la sauvegarde du compte et la fusionne avec les données locales.
-   * @returns {Promise<{ items: object[], changed: boolean } | null>} null si
+   * @returns {Promise<{ items: object[], changed: boolean, meta: object } | null>} null si
    *   pas connecté ou serveur injoignable (les données locales restent).
    */
   async function pullAndMerge() {
@@ -237,7 +237,9 @@ export function createCloudCollection({ kind, storageKey, read, write, sortKey, 
         const changed = !same(items, local);
         if (changed) await writeItems(items);
         if (Object.keys(backfill).length) await writePending({ ...pending, ...backfill });
-        return { items, changed };
+        // Le reste de la réponse (plancher d'XP de l'historique) passe tel quel.
+        const { items: _items, success: _success, ...meta } = res.data;
+        return { items, changed, meta };
       });
       flush();
       return out;

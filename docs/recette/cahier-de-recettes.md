@@ -68,12 +68,13 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | ORD-01 | Installation sur ordinateur | Dans Chrome ou Edge, « Essayer dans le navigateur », puis Réglages, « Installer l'application » | bouton « Installer Athly » si le navigateur le propose, sinon l'adresse à ouvrir sur le téléphone | | | | |
 | INV-01 | Installation | Premier lancement sur téléphone, toucher « Plus tard », relancer l'application | l'invitation s'affiche une fois, puis plus avant une semaine | | | | |
 | INV-02 | Installation | Toucher « Ne plus me le proposer », relancer l'application | l'invitation ne revient plus, l'entrée des réglages reste disponible | | | | |
-| MAJ-01 | Mise à jour | Déployer une nouvelle version pendant une séance en cours, sans vider le cache | le bandeau annonce la version sans bouton, aucun rechargement, la séance continue | Sur Samsung, dans la PWA installée : le bandeau s'affiche sans bouton pendant la séance. | OK | 2026-12-22 | |
-| MAJ-02 | Mise à jour | Terminer la séance, puis toucher « Mettre à jour » | la page se recharge, « Mise à jour terminée. Athly est à jour. » s'affiche, le numéro de version des réglages change | | | | |
+| MAJ-01 | Mise à jour | Déployer une nouvelle version pendant une séance en cours, sans vider le cache | aucune fenêtre ni bandeau pendant la séance, aucun rechargement, la séance continue | OK sur Samsung le 2026-12-22 avec l'ancien bandeau. Depuis #223, une fenêtre le remplace : vérifié sur un build local en 360 x 640, à rejouer sur le téléphone. | non joué | | #223 |
+| MAJ-02 | Mise à jour | Terminer la séance, fermer l'écran de fin, puis toucher « Mettre à jour » | la fenêtre s'ouvre après l'écran de fin, la page se recharge, « Athly est à jour. » s'affiche, le numéro de version des réglages change | Vérifié sur un build local en 360 x 640, sauf le numéro de version. À rejouer sur le téléphone. | non joué | | #223 |
 | MAJ-03 | Mise à jour | Déployer, fermer complètement l'application, la rouvrir | la nouvelle version est en place au lancement, sans action | Sur Samsung, dans la PWA installée : nouvelle version en place après fermeture et réouverture. | OK | 2026-12-22 | |
 | MAJ-04 | Mise à jour | Réglages, « Rechercher une mise à jour », avec et sans nouvelle version, puis hors ligne | « Tu as la dernière version. », « Une nouvelle version est disponible. » avec bouton, « Impossible de vérifier pour l'instant. » | | | | |
 | MAJ-05 | Mise à jour | Après deux déploiements de suite, sans vider le cache : relire register-sw.js, le manifeste et sw.js | chaque fichier est la version déployée, jamais une copie ancienne | | | | |
 | MAJ-06 | Mise à jour | Séance en cours avec une série saisie, déployer, fermer l'application puis la rouvrir | nouvelle version active au lancement, reprise de séance proposée avec la série | | | | |
+| MAJ-07 | Mise à jour | Toucher « Plus tard », changer d'écran, puis fermer et rouvrir l'application | la fenêtre ne revient pas avant le prochain lancement, la mise à jour reste proposée dans les réglages | | | | #223 |
 | DON-01 | Données personnelles | Supprimer un compte présent dans chaque collection | aucun identifiant, email ni pseudo de ce compte dans la base | Vérifié par un test automatique : donneesPersonnelles.test.js, « ne laisse ni identifiant, ni email, ni pseudo dans aucune collection » | OK | 2026-12-22 | #70 |
 | DON-02 | Données personnelles | Modifier son poids sans accord enregistré, refuser, recommencer et accepter | l'accord est demandé ; un refus enregistre le reste du profil ; un accord enregistre le poids et n'est plus demandé | Conforme sur un build local avec une base en mémoire, navigateur sans interface. API vérifiée par donneesPersonnelles.test.js, « accord pour les données physiques ». À jouer sur la recette. | Partiel | 2026-12-22 | #70 |
 | DON-03 | Données personnelles | Modifier seulement son pseudo avec un compte qui a déjà un poids et aucun accord | le pseudo est enregistré, aucun accord n'est demandé | Conforme sur un build local avec une base en mémoire. À jouer sur la recette. | Partiel | 2026-12-22 | #70 |
@@ -114,10 +115,11 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | DUR-04 | Durée | Fermer l'application en pleine séance, la rouvrir avant puis après 12 h | reprise proposée avant 12 h avec le bon chronomètre, abandonnée après | Reprise après fermeture et réouverture : séance proposée avec la série et le bon chrono. Limite de 12 h simulée en reculant l'horodatage de la sauvegarde locale, non attendue en temps réel. | OK | 2026-12-21 | |
 | DUR-05 | Durée | DUR-02 avec la PWA installée | la durée enregistrée est la durée réelle | Non joué : à rejouer sur le téléphone Android, la PWA étant installée (AND-01 OK). | non joué | | |
 | FIN-01 | Écran de fin | Terminer une séance avec un compte sans plancher d'XP | le gain annoncé est ajouté à l'XP du compte | Non joué : bloqué par la configuration du courrier en recette. | non joué | | |
-| FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | aucun gain faux, une phrase explique pourquoi l'XP ne monte pas | | OK | 2026-12-21 | |
-| FIN-03 | Écran de fin | Synchroniser après la séance de FIN-01 et de FIN-02 | l'XP reste celle de l'écran de fin | Joué à la suite de FIN-02 uniquement, FIN-01 reste à jouer. | OK | 2026-12-21 | |
-| FIN-04 | Écran de fin | Après une séance absorbée par le plancher, regarder « Récents » et l'historique des stats | le gain affiché est celui de l'écran de fin | « Récents » et l'historique des stats affichent le gain brut de la séance, l'écran de fin affiche +0 XP. | Anomalie | 2026-12-21 | #190 |
-| FIN-05 | Écran de fin | Dans la PWA installée, terminer une séance sur un téléphone dont l'écran est plus haut que la zone visible | « Voir mes statistiques » est visible et répond, le contenu défile au-dessus, « Continuer » reste atteignable en cas de gain de niveau | Sur Samsung : bouton hors de l'écran, rien ne défile, écran bloqué. Corrigé dans #219 et vérifié sur un build local en 360 x 640, écran déclaré de 815 px. À rejouer sur le téléphone. | KO | 2026-12-22 | #219 |
+| FIN-02 | Écran de fin | Terminer une séance avec un compte dont le plancher est au-dessus de la somme de l'historique | l'écran de fin, le niveau et l'historique donnent le même gain, ajouté à l'XP du compte | OK le 2026-12-21 avec l'ancienne règle. Règle changée par la décision 0004 : vérifié sur un build local (+40 XP, compte de 135 à 175), à rejouer sur le téléphone. | non joué | | #221 |
+| FIN-03 | Écran de fin | Synchroniser après la séance de FIN-01 et de FIN-02 | l'XP reste celle de l'écran de fin | OK le 2026-12-21 avec l'ancienne règle, à la suite de FIN-02. Vérifié sur un build local avec la décision 0004, à rejouer sur le téléphone. | non joué | | #221 |
+| FIN-04 | Écran de fin | Après la séance de FIN-02, regarder « Récents » et l'historique des stats | le gain affiché est celui de l'écran de fin | « Récents » et l'historique des stats affichaient le gain brut, l'écran de fin +0 XP. Corrigé par la décision 0004, à rejouer sur le téléphone. | Anomalie | 2026-12-21 | #190, #221 |
+| FIN-05 | Écran de fin | Dans la PWA installée, terminer une séance sur un téléphone dont l'écran est plus haut que la zone visible | « Voir mes statistiques » est visible et répond, le contenu défile au-dessus, « Continuer » reste atteignable en cas de gain de niveau | Sur Samsung : bouton hors de l'écran, rien ne défile, écran bloqué. Corrigé dans #219 et rejoué sur le même téléphone, PWA installée, build 9dbb41fc2e : écran de fin utilisable. | OK | 2026-12-22 | #219 |
+| STA-01 | Stats | Faire défiler l'historique en posant le doigt sur une séance, fermée puis dépliée | la page défile dans les deux cas | Sur Samsung : pas de défilement. Corrigé dans #222 et vérifié avec un geste tactile simulé en 360 x 640. À rejouer sur le téléphone. | KO | 2026-12-22 | #222 |
 
 ## Fonctionnalités de l'application
 
@@ -167,7 +169,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Chronométrer la séance depuis son heure de début. | DUR-01, DUR-02, DUR-05 |
 | Prévenir qu'une séance de moins de 5 minutes ne donne pas d'XP. | SEA-02, DUR-03 |
 | Quitter la séance avec confirmation d'abandon. | non couvert |
-| Terminer la séance et afficher le récapitulatif avec le détail de l'XP. | XP-01, FIN-01, FIN-02, FIN-05, AFF-06 |
+| Terminer la séance et afficher le récapitulatif avec le détail de l'XP. | XP-01, FIN-01, FIN-02, FIN-04, FIN-05, AFF-06 |
 | Enregistrer un nouveau record personnel. | REC-01 |
 | Lancer une séance en équipe depuis un salon et voir les membres présents. | LOB-01, LOB-02 |
 | Afficher le bonus d'XP et le butin d'une séance en équipe. | non couvert |
@@ -183,6 +185,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Afficher le volume soulevé et le détail par barre. | non couvert |
 | Afficher la part de volume par muscle. | non couvert |
 | Afficher le calendrier des séances et filtrer l'historique par jour. | non couvert |
+| Parcourir l'historique des séances et déplier une séance. | STA-01 |
 | Supprimer une séance de l'historique. | XP-04 |
 | Saisir une pesée et afficher la courbe de poids avec le poids cible. | non couvert |
 | Rappeler une pesée quand la dernière date de plus de 7 jours. | non couvert |
@@ -237,7 +240,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 |---|---|
 | Afficher un bandeau quand l'appareil est hors ligne et garder les séances sur l'appareil. | HOR-01, HOR-02 |
 | Afficher un bandeau quand le serveur met du temps à répondre. | non couvert |
-| Signaler une nouvelle version, l'installer à la demande et jamais pendant une séance. | MAJ-01, MAJ-02, MAJ-03, MAJ-04, MAJ-05, MAJ-06 |
+| Signaler une nouvelle version, l'installer à la demande et jamais pendant une séance. | MAJ-01, MAJ-02, MAJ-03, MAJ-04, MAJ-05, MAJ-06, MAJ-07 |
 | Installer l'application sur l'écran d'accueil d'un téléphone. | IPH-01, IPH-02, IPH-03, IPH-04, IPH-05, AND-01 |
 | Installer l'application sur ordinateur. | ORD-01 |
 | Envoyer les requêtes vers l'API prévue uniquement. | RES-01 |
@@ -250,13 +253,13 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 
 ## Fiches des cas
 
-Chaque fiche donne les préconditions, les étapes et le résultat attendu. La règle est celle de la décision 0001 pour l'XP, celle des critères des issues #61, #109, #124 et #135 pour le reste. Les cas jouent sur l'environnement de répétition avec des comptes de test.
+Chaque fiche donne les préconditions, les étapes et le résultat attendu. La règle est celle des décisions 0001 et 0004 pour l'XP, celle des critères des issues #61, #109, #124 et #135 pour le reste. Les cas jouent sur l'environnement de répétition avec des comptes de test.
 
 ### XP-04 (à rejouer)
 
 - Préconditions : compte de test avec un plancher d'XP au-dessus de la somme de l'historique, et un compte sans plancher.
 - Étapes : supprimer une séance récente, relever l'XP, supprimer une séance ancienne, relever l'XP, synchroniser.
-- Attendu : l'XP baisse jusqu'au plus grand de la somme de l'historique et du plancher, jamais en dessous. Supprimer une séance ancienne ne retire rien tant que la somme reste sous le plancher. Le plancher est une estimation : la valeur observée peut s'écarter d'environ une séance de la valeur théorique, et cet écart n'est pas une anomalie.
+- Attendu : supprimer une séance faite depuis la décision 0004 retire exactement son XP. Supprimer une séance plus ancienne ne retire rien tant que la somme des anciennes séances reste sous le plancher. Le plancher est une estimation : la valeur observée peut s'écarter d'environ une séance de la valeur théorique, et cet écart n'est pas une anomalie.
 
 ### XP-06
 
@@ -370,9 +373,9 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 
 ### FIN-02
 
-- Préconditions : compte dont le plancher d'XP est au-dessus de la somme de l'historique.
-- Étapes : terminer une séance de plus de 15 minutes, lire l'écran de fin, relever l'XP du compte.
-- Attendu : l'écran n'annonce pas de gain faux. Si le gain est absorbé en totalité, la phrase est « Cette séance est enregistrée. Ton XP ne monte pas encore, car ton compte avait déjà de l'XP gagnée avant. » Si une partie seulement est absorbée : « Une partie de cette séance rejoint l'XP que ton compte avait déjà. »
+- Préconditions : compte dont le plancher d'XP est au-dessus de la somme de l'historique. Relever l'XP du profil.
+- Étapes : terminer une séance valide de plus de 15 minutes, lire l'écran de fin, puis le profil.
+- Attendu : l'écran de fin annonce un gain. L'XP du profil monte d'autant. Un niveau n'est fêté que s'il est affiché ensuite sur le profil.
 
 ### FIN-03
 
@@ -385,7 +388,7 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Préconditions : compte dont le plancher d'XP est au-dessus de la somme de l'historique, séance terminée comme dans FIN-02.
 - Étapes : lire l'écran de fin, puis ouvrir « Récents » de l'accueil et l'historique de l'écran des stats.
 - Attendu : le gain affiché dans les deux listes est celui de l'écran de fin.
-- Note : anomalie suivie dans #190, liée à #124.
+- Note : anomalie suivie dans #190 et #221.
 
 ### FIN-05
 
@@ -483,17 +486,17 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 
 - Préconditions : PWA ouverte sur l'environnement de recette, séance en cours avec au moins une série saisie.
 - Étapes : déployer une nouvelle version. Remettre l'application au premier plan, attendre une minute.
-- Attendu : le bandeau « Une nouvelle version est disponible. Elle sera proposée à la fin de ta séance. » apparaît sans bouton. Aucun rechargement. Dans les réglages, le message est le même.
+- Attendu : rien ne s'affiche sur la séance. Aucun rechargement. Dans les réglages : « Une nouvelle version est disponible. Elle sera proposée à la fin de ta séance. », sans bouton.
 
 ### MAJ-02
 
 - Préconditions : MAJ-01 joué.
-- Étapes : terminer la séance. Toucher « Mettre à jour » dans le bandeau.
-- Attendu : la page se recharge, « Mise à jour terminée. Athly est à jour. » s'affiche quelques secondes. Le numéro entre parenthèses à côté de la version, dans les réglages, a changé.
+- Étapes : terminer la séance. Quitter l'écran de fin. Toucher « Mettre à jour » dans la fenêtre.
+- Attendu : la fenêtre ne s'ouvre qu'une fois l'écran de fin fermé. La page se recharge, « Athly est à jour. » s'affiche quelques secondes. Le numéro entre parenthèses à côté de la version, dans les réglages, a changé.
 
 ### MAJ-03
 
-- Préconditions : PWA installée, aucune séance en cours, nouvelle version déployée et bandeau affiché.
+- Préconditions : PWA installée, aucune séance en cours, nouvelle version déployée et fenêtre de mise à jour affichée.
 - Étapes : fermer complètement l'application (la retirer des applications récentes), la rouvrir.
 - Attendu : le numéro de version des réglages est celui du dernier déploiement, sans avoir touché au bouton.
 
@@ -512,8 +515,20 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 ### MAJ-06
 
 - Préconditions : séance en cours avec au moins une série saisie.
-- Étapes : déployer une nouvelle version. Sans toucher au bandeau, fermer complètement l'application, la rouvrir.
+- Étapes : déployer une nouvelle version. Fermer complètement l'application, la rouvrir.
 - Attendu : la nouvelle version est en place au lancement et la reprise de séance est proposée avec la série saisie et le bon chronomètre.
+
+### MAJ-07
+
+- Préconditions : aucune séance en cours, nouvelle version déployée, fenêtre de mise à jour affichée.
+- Étapes : toucher « Plus tard ». Changer d'onglet, puis ouvrir les réglages.
+- Attendu : la fenêtre ne revient pas. Les réglages proposent « Mettre à jour ».
+
+### STA-01
+
+- Préconditions : compte avec au moins huit séances dans l'historique.
+- Étapes : Stats, Historique. Poser le doigt sur une séance fermée et faire défiler. Déplier une séance et recommencer depuis son contenu.
+- Attendu : la page défile à chaque fois, jusqu'à la dernière séance.
 
 ### DON-01 à DON-06
 
@@ -531,7 +546,7 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 
 - Préconditions : deux déploiements réussis de la PWA sur la recette, qui contiennent tous les deux la détection des nouvelles versions (#198). Application ouverte sur le dernier.
 - Étapes : suivre « Retour arrière de la PWA » de [deploiement-correctifs.md](../exploitation/deploiement-correctifs.md). Revenir dans l'application sans vider le cache, toucher « Mettre à jour », lire le numéro du build. Remettre le dernier déploiement et recommencer.
-- Attendu : le bandeau s'affiche à chaque changement et le numéro du build est celui du déploiement en ligne.
+- Attendu : la fenêtre de mise à jour s'affiche à chaque changement et le numéro du build est celui du déploiement en ligne.
 
 ## Suivi
 
@@ -556,3 +571,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-22 | tests automatiques du back et build local | 6 dont 5 partiels (DON-02 à DON-06) | 1 | 0 | 0 | |
 | 2026-12-22 | build local et test automatique du back | 1 dont 1 partiel (CON-04) | 0 | 0 | 0 | |
 | 2026-12-22 | PWA installée, Android (Samsung) | 3 (MAJ-01, MAJ-03, FIN-05) | 2 | 1 | 0 | #219 |
+| 2026-12-22 | PWA de recette installée, Android (Samsung), build 9dbb41fc2e | 2 dont 1 rejoué (FIN-05) | 1 | 1 (STA-01) | 0 | #222 |

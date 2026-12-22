@@ -9,7 +9,7 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 ### Ajouté
 
 - PWA : écran d'aide à l'installation selon l'appareil, invitation à installer au plus une fois par semaine (#197).
-- PWA : bandeau quand une nouvelle version est disponible, mise à jour à la demande et jamais pendant une séance, numéro de version et identifiant du build dans les réglages (#198).
+- PWA : fenêtre quand une nouvelle version est disponible, mise à jour à la demande et jamais pendant une séance, numéro de version et identifiant du build dans les réglages (#198, #223).
 - API : sonde `/health/ready`, qui vérifie aussi la base (#62).
 - Remontée des erreurs applicatives sans donnée personnelle, désactivée sans configuration (#63).
 - Script de migration des comptes existants pour le parrainage (#61).
@@ -36,7 +36,9 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 - L'aperçu d'un ami défile sur petit écran (#219).
 - Le trophée « Discipline de Fer » se débloque quelle que soit la période de l'année (#66).
 - La carte d'activité annuelle n'est plus décalée après un passage à l'heure d'hiver (#66).
-- L'écran de fin de séance n'annonce plus un gain absorbé par le plancher d'XP (#124).
+- Une nouvelle séance rapporte toujours son XP, même sur un compte qui avait de l'XP avant la sauvegarde. L'écran de fin, le niveau et l'historique donnent la même valeur (#221, #124, #190).
+- L'écran de fin n'annonce plus l'XP d'une quête quand la limite du jour la ramène à zéro (#221).
+- L'historique des stats défile au doigt sur les séances (#222).
 - La durée d'une séance est relue à la validation, même après un passage en arrière-plan (#135).
 - Les écrans de connexion et d'inscription défilent sur téléphone (#174).
 - Le message d'attente du serveur disparaît quand une requête reste sans issue (#176).

@@ -46,16 +46,18 @@ export function QuestProvider({ children }) {
     if (completedIds.length === 0) return { completedQuests: [], bonusUnlocked: false, questXP: 0 };
 
     const completedQuests = completedIds.map(id => getTemplateById(id)).filter(Boolean);
-    const questXP = completedIds.length * QUEST_XP + (bonusUnlocked ? BONUS_XP : 0);
+    const reward = completedIds.length * QUEST_XP + (bonusUnlocked ? BONUS_XP : 0);
 
     // Persist quest XP as a zero-volume pseudo-log so totalXP reflects it.
     // These logs are tagged type:'quest_reward' and excluded from session stats.
+    // L'XP annoncée est celle enregistrée : la limite du jour peut la ramener à 0.
+    let questXP = 0;
     try {
-      await workoutLogs.create({
+      const saved = await workoutLogs.create({
         id: `quest-${Date.now()}`,
         date: new Date().toISOString(),
         name: 'Récompenses Quêtes',
-        xpEarned: questXP,
+        xpEarned: reward,
         totalVolume: 0,
         setsCompleted: 0,
         durationSeconds: 0,
@@ -63,6 +65,7 @@ export function QuestProvider({ children }) {
         exercises: [],
         type: 'quest_reward',
       });
+      questXP = saved.xpEarned;
     } catch (_) {}
 
     await refresh();

@@ -65,7 +65,7 @@ Un compte, son profil et son état de jeu.
 | Identité | `pseudo`, `discriminator` (4 chiffres), `email`, `password` (haché), `googleId`, `name` (ancien champ) |
 | Vérification | `isVerified`, `verificationCode` et `resetPasswordCode` (hachés), `codeExpires`, `verifyAttempts`, `codeAttempts`, `codeAttemptsSince`, `lastCodeSentAt`, `passwordChangedAt` |
 | Profil | `healthConsentAt` (date de l'accord), `birthdate`, `age`, `sexe`, `poids`, `poidsCible`, `taille`, `niveauSportif`, `objectif`, `rythme`, `equipements` |
-| Progression | `xp`, `xpFloor`, `level`, `rank`, `totalWorkoutMinutes`, `totalSetsCompleted`, `totalChestsOpened`, `totalMultiSessions`, `totalShakesSent` |
+| Progression | `xp`, `xpFloor`, `xpFloorAt`, `level`, `rank`, `totalWorkoutMinutes`, `totalSetsCompleted`, `totalChestsOpened`, `totalMultiSessions`, `totalShakesSent` |
 | Récompenses | `inventory` (type, rareté, quantité), `streakGels`, `unlockedCosmetics`, `unlockedTitles`, `equippedTitle`, `achievements` (identifiant, date) |
 | Vitrine | `showcasedAchievements` (3 au plus), `showcasedRecords` (6 au plus), `equippedFrame` |
 | Parrainage | `referralCode`, `referredBy`, `referrerRewardSettled`, `referralRewardsGiven` |

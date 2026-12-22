@@ -8,7 +8,7 @@ import AppNavigator from './src/navigation';
 import DesktopInstallPage from './src/components/web/DesktopInstallPage';
 import { ErrorBoundary } from './src/components/common';
 import ConnectionBanner from './src/components/common/ConnectionBanner';
-import UpdateBanner from './src/components/common/UpdateBanner';
+import UpdateDialog from './src/components/common/UpdateDialog';
 import { useWebLayout } from './src/hooks/useWebLayout';
 import { Colors } from './src/constants/theme';
 import { API_CONFIG_ERROR } from './src/api/api';
@@ -48,7 +48,7 @@ export default function App() {
                 <StatusBar barStyle="light-content" backgroundColor={Colors.backgroundDeep} />
                 <AppNavigator />
                 <ConnectionBanner />
-                <UpdateBanner />
+                <UpdateDialog />
               </ToastProvider>
             </AuthProvider>
           </SafeAreaProvider>

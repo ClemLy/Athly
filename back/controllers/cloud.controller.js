@@ -40,7 +40,12 @@ exports.list = async (req, res, next) => {
     const items = docs
       .filter((d) => !(kind === 'logs' && !d.deleted && isDebugLog(d.data)))
       .map((d) => ({ id: d.clientId, data: d.deleted ? null : d.data, deleted: !!d.deleted }));
-    return res.status(200).json({ success: true, items });
+    if (kind !== 'logs') return res.status(200).json({ success: true, items });
+    // Le téléphone garde une copie du plancher : renvoyé ici, il reste à jour.
+    const account = await User.findById(req.user.id).select('xpFloor xpFloorAt').lean();
+    return res.status(200).json({
+      success: true, items, xpFloor: account?.xpFloor ?? null, xpFloorAt: account?.xpFloorAt ?? null,
+    });
   } catch (err) {
     next(err);
   }
@@ -118,7 +123,7 @@ exports.sync = async (req, res, next) => {
 // ─────────────────────────────────────────────────────────────────────────────
 exports.recovery = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user.id).select('xp xpFloor');
+    const user = await User.findById(req.user.id).select('xp xpFloor xpFloorAt');
     if (!user) throw businessError(404, 'Ce compte est introuvable.', 'USER_NOT_FOUND');
     const xpFloor = await userService.ensureXpFloor(user);
 
@@ -131,6 +136,7 @@ exports.recovery = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       xpFloor,
+      xpFloorAt: user.xpFloorAt ?? null,
       workouts: workouts.map((w) => ({
         id: String(w._id),
         name: w.name,

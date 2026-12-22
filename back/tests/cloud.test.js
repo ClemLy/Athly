@@ -33,7 +33,7 @@ describe('Cloud API — sauvegarde du compte', () => {
   beforeEach(async () => {
     await CloudItem.deleteMany();
     await Workout.deleteMany();
-    await User.updateMany({}, { $set: { xp: 0, level: 0, xpFloor: null } });
+    await User.updateMany({}, { $set: { xp: 0, level: 0, xpFloor: null, xpFloorAt: null } });
   });
 
   afterAll(async () => {
@@ -274,27 +274,67 @@ describe('Cloud API — sauvegarde du compte', () => {
         expect((await me()).xp).toBe(3500);
       });
 
-      // #124 : séquence envoyée par l'app avec une entrée de complément. La séance
-      // est envoyée avant la réduction du complément, d'où une valeur transitoire.
-      describe('nouvelle séance quand la somme réelle est sous le plancher (#124)', () => {
+      // Décision 0004 : un gain marqué aboveFloor s'ajoute au plancher.
+      describe('nouvelle séance quand la somme réelle est sous le plancher (#124, #221)', () => {
+        const gain = (id, xp, extra) => ({ ...log(id, xp), aboveFloor: true, ...extra });
         const withComplement = async () => {
-          await setXp(1000);
+          await User.updateOne({ email: 'cloud@test.fr' }, { $set: { xp: 1000, xpFloor: 1000 } });
           await sync('logs', { puts: [log('log-a', 300), log('log-b', 200), log('log-account-xp', 500)] });
           expect((await me()).xp).toBe(1000);
         };
 
-        it("la séance envoyée seule fait monter l'XP, puis la réduction du complément la ramène au plancher", async () => {
+        it("le gain fait monter l'XP et le niveau, sans redescendre après les synchronisations suivantes", async () => {
+          await withComplement();
+          const levelBefore = (await me()).level;
+          await sync('logs', { puts: [gain('log-new', 600)] });
+          expect((await me()).xp).toBe(1600);
+          expect((await me()).level).toBeGreaterThan(levelBefore);
+          await sync('logs', { puts: [gain('log-new', 600)] });
+          await sync('logs', { puts: [log('log-account-xp', 500)] });
+          const res = await request(app).post('/api/users/me/sync-xp').set('Authorization', `Bearer ${token}`).send({ xp: 1600 });
+          expect(res.body.xp).toBe(1600);
+          expect((await me()).xp).toBe(1600);
+        });
+
+        it("ancienne version de l'application : la séance non marquée laisse l'XP stable", async () => {
           await withComplement();
           await sync('logs', { puts: [log('log-new', 6)] });
-          expect((await me()).xp).toBe(1006);
+          expect((await me()).xp).toBe(1000);
           await sync('logs', { puts: [log('log-account-xp', 494)] });
           expect((await me()).xp).toBe(1000);
         });
 
-        it("envoyées ensemble, la séance et le complément réduit laissent l'XP au plancher", async () => {
+        it("un historique incomplet garde le plancher et le gain", async () => {
+          await User.updateOne({ email: 'cloud@test.fr' }, { $set: { xp: 1000, xpFloor: 1000 } });
+          await sync('logs', { puts: [gain('log-new', 6)] });
+          expect((await me()).xp).toBe(1006);
+          await sync('logs', { puts: [log('log-a', 300)] });
+          expect((await me()).xp).toBe(1006);
+        });
+
+        it("premier envoi d'un compte : une séance déjà dans son XP n'est pas comptée deux fois", async () => {
+          await setXp(552);
+          const date = new Date(Date.now() - 60000).toISOString();
+          await sync('logs', { puts: [log('log-a', 500), gain('log-new', 52, { date })] });
+          expect((await me()).xp).toBe(552);
+          await sync('logs', { puts: [gain('log-next', 10, { date: new Date(Date.now() + 1000).toISOString() })] });
+          expect((await me()).xp).toBe(562);
+        });
+
+        it("supprimer la séance ajoutée ramène l'XP au plancher", async () => {
           await withComplement();
-          await sync('logs', { puts: [log('log-new', 6), log('log-account-xp', 494)] });
+          await sync('logs', { puts: [gain('log-new', 6)] });
+          await sync('logs', { dels: ['log-new'] });
           expect((await me()).xp).toBe(1000);
+        });
+
+        it("la liste renvoie le plancher et sa date", async () => {
+          await setXp(400);
+          await sync('logs', { puts: [log('log-a', 300)] });
+          const res = await list('logs');
+          expect(res.body.xpFloor).toBe(400);
+          expect(new Date(res.body.xpFloorAt).getTime()).toBeLessThanOrEqual(Date.now());
+          expect((await list('prefs')).body.xpFloor).toBeUndefined();
         });
 
         it("sans complément, la séance ajoutée au-dessus du plancher reste comptée", async () => {

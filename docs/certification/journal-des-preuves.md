@@ -831,3 +831,29 @@ Cahier : MAJ-01 et MAJ-03 OK sur Samsung. FIN-05 ajouté, KO avant correction.
 Prévu, non fait : rejouer FIN-05 sur le Samsung avec la version corrigée.
 
 Preuve : [#219](https://github.com/ClemLy/Athly/issues/219).
+
+## 2026-12-22 : XP des nouvelles séances, historique au doigt et fenêtre de mise à jour (#221, #222, #223)
+
+Retours du test sur Samsung, PWA de recette, build 9dbb41fc2e. FIN-05 est OK, #219 fermée.
+
+**XP (#221).** L'écran de fin annonçait +0 XP, un niveau était fêté et l'historique affichait 52 XP.
+
+- Reproduit avant correction : trois tests en échec, puis un build local avec un compte fictif. L'XP passait de 135 à 175 après la séance, puis revenait à 135 à la synchronisation suivante.
+- Cause : le plancher d'XP absorbait la séance, mais seulement à la synchronisation suivante. L'écran de fin en tenait déjà compte, l'historique jamais. C'est la cause de #124.
+- [Décision 0004](../decisions/0004-xp-nouveaux-gains-et-plancher.md) : le plancher couvre le passé, les nouveaux gains s'y ajoutent. Elle remplace la règle de calcul de la 0001.
+- Même scénario après correction : +40 XP à l'écran de fin et dans l'historique, compte de 135 à 175, inchangé après la synchronisation.
+- L'application et l'API ont chacune leur calcul, testé sur le même fichier de cas.
+- Comptes existants : six profils fictifs gardent la même XP au passage à la nouvelle règle. `controle-regle-xp.js` fait cette comparaison en lecture seule. Essayé sur une base locale fictive de six comptes, il a trouvé l'écart de 52 XP placé dans l'un d'eux.
+- `nettoyer-entrees-debug.js` suit la nouvelle règle : 23 vérifications réussies, 0 en échec (`bash back/scripts/mongo/essai-nettoyer-entrees-debug.sh`).
+- `node scripts/xp-restauration.js` : écart final de 0 dans les quatre cas, et 3804 ramené à 3684 pour le compte avec double comptage.
+- L'écran de fin annonçait aussi l'XP d'une quête ramenée à zéro par la limite du jour. Il affiche la valeur enregistrée. La règle est à décider dans #224.
+
+**Historique (#222).** Une liste imbriquée bloquait le défilement au doigt. Geste tactile simulé en 360 x 640 : 0 px avant, 152 px après sur une séance fermée, 203 px sur une séance dépliée.
+
+**Mise à jour (#223).** Une fenêtre remplace le bandeau. Essai d'une vraie mise à jour du service worker sur un build local : rien pendant la séance ni sur l'écran de fin, fenêtre après sa fermeture, « Plus tard » tient jusqu'au prochain lancement.
+
+Résultats : back, 45 suites et 963 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 48 suites et 630 tests passés (`npm run test:coverage`), `npm run build:web` sans erreur. `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers. Scripts Playwright locaux, non versionnés.
+
+Prévu, non fait : rejouer FIN-02, FIN-03, FIN-04, STA-01, MAJ-01, MAJ-02 et MAJ-07 sur le Samsung. Lancer `controle-regle-xp.js` sur une vraie base.
+
+Preuves : [fenêtre de mise à jour](preuves/2026-12-22-fenetre-mise-a-jour.png), [#221](https://github.com/ClemLy/Athly/issues/221), [#222](https://github.com/ClemLy/Athly/issues/222), [#223](https://github.com/ClemLy/Athly/issues/223).

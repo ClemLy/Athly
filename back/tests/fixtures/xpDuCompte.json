@@ -1,0 +1,10 @@
+[
+  { "cas": "sans plancher, l'XP est la somme de l'historique", "plancher": 0, "logs": [{ "id": "a", "xpEarned": 300 }, { "id": "b", "xpEarned": 200, "aboveFloor": true }], "xp": 500 },
+  { "cas": "séances passées à 0 XP, nouvelle séance de 52 XP (#221)", "plancher": 100, "logs": [{ "id": "a", "xpEarned": 0 }, { "id": "b", "xpEarned": 52, "aboveFloor": true }], "xp": 152 },
+  { "cas": "séances couvertes par le plancher : comptées une seule fois", "plancher": 1000, "logs": [{ "id": "a", "xpEarned": 300 }, { "id": "b", "xpEarned": 200 }], "xp": 1000 },
+  { "cas": "séances couvertes au-dessus du plancher, plus un nouveau gain", "plancher": 400, "logs": [{ "id": "a", "xpEarned": 500 }, { "id": "b", "xpEarned": 6, "aboveFloor": true }], "xp": 506 },
+  { "cas": "gain antérieur au calcul du plancher : déjà dedans", "plancher": 552, "plancherLe": "2026-12-22T12:00:00.000Z", "logs": [{ "id": "a", "xpEarned": 500 }, { "id": "b", "date": "2026-12-22T11:00:00.000Z", "xpEarned": 52, "aboveFloor": true }], "xp": 552 },
+  { "cas": "gain postérieur au calcul du plancher : ajouté", "plancher": 552, "plancherLe": "2026-12-22T12:00:00.000Z", "logs": [{ "id": "a", "xpEarned": 500 }, { "id": "b", "date": "2026-12-22T13:00:00.000Z", "xpEarned": 52, "aboveFloor": true }], "xp": 604 },
+  { "cas": "entrée de test ignorée", "plancher": 100, "logs": [{ "id": "a", "name": "[DEBUG:XP]", "xpEarned": 9000, "aboveFloor": true }], "xp": 100 },
+  { "cas": "XP négative ou illisible ignorée", "plancher": 0, "logs": [{ "id": "a", "xpEarned": -50 }, { "id": "b", "xpEarned": "abc" }, { "id": "c", "xpEarned": 10 }], "xp": 10 }
+]

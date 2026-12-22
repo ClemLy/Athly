@@ -123,7 +123,7 @@ async function main() {
     await sync(merged.backfill);
     const sent = await readXp();
     const recovery = await api('get', '/api/cloud/recovery');
-    const next = front.planRecovery(merged.items, recovery.workouts, recovery.xpFloor);
+    const next = front.planRecovery(merged.items, recovery.workouts, recovery.xpFloor, recovery.xpFloorAt);
     await sync(front.diffOps(merged.items, next));
     const after = await readXp();
     console.log(`${name} : avant ${before}, après envoi ${sent}, après récupération ${after}, écart final ${after - before}`);
@@ -160,7 +160,7 @@ async function main() {
       const merged = front.mergeRemote(local, [], {}, (l) => l.date);
       await sync(merged.backfill);
       const recovery = await api('get', '/api/cloud/recovery');
-      await sync(front.diffOps(merged.items, front.planRecovery(merged.items, recovery.workouts, recovery.xpFloor)));
+      await sync(front.diffOps(merged.items, front.planRecovery(merged.items, recovery.workouts, recovery.xpFloor, recovery.xpFloorAt)));
       console.log(`d. ${name.slice(3)} : avant ${server}, après récupération ${await readXp()}`);
     }
     await reset();

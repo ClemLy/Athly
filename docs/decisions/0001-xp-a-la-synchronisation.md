@@ -1,7 +1,7 @@
 # 0001. XP à la synchronisation de l'historique
 
 - Date : 2026-12-15
-- Statut : acceptée
+- Statut : règle de calcul remplacée le 2026-12-22 par la [décision 0004](0004-xp-nouveaux-gains-et-plancher.md)
 - Issue : #109
 
 ## Contexte

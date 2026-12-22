@@ -54,7 +54,7 @@ L'application écrit d'abord sur l'appareil, puis envoie au serveur. Une séance
 | Donnée | Écrite d'abord | Copie ou calcul |
 |---|---|---|
 | Historique, séances enregistrées, exercices personnalisés, préférences | appareil | copie dans le compte (`clouditems`) |
-| XP, niveau et rang du compte | serveur | calculés à partir de l'historique sauvegardé ([décision 0001](decisions/0001-xp-a-la-synchronisation.md)) |
+| XP, niveau et rang du compte | serveur | calculés à partir de l'historique sauvegardé ([décision 0004](decisions/0004-xp-nouveaux-gains-et-plancher.md)) |
 | XP affichée, streak personnelle, quêtes, rituels | appareil | calculés par l'application |
 | Compte, profil, poids | serveur | |
 | Amis, groupes, séances Multi, fil d'activité | serveur | |
