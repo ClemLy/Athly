@@ -1,5 +1,7 @@
 # Athly : architecture de sécurité et résilience
 
+Voir aussi le [plan d'action OWASP](PLAN-OWASP.md) et l'inventaire des [données personnelles](DONNEES-PERSONNELLES.md).
+
 Référence des protections en place sur la stack (Node.js/Express + PWA Expo Web).
 Chaque section pointe vers le fichier source de vérité.
 

@@ -12,7 +12,7 @@ import { LEGAL_INFO, LEGAL_DOCS } from '../../constants/legal';
 
 const contactLine = LEGAL_INFO.contactEmail
   ? `par email à ${LEGAL_INFO.contactEmail}`
-  : `via la page du projet : ${LEGAL_INFO.contactUrl}`;
+  : `via la page du projet : ${LEGAL_INFO.contactUrl}. Cette page est publique : n'y écris aucune donnée personnelle, demande seulement à être recontacté`;
 
 const PRIVACY = [
   {
@@ -36,8 +36,8 @@ const PRIVACY = [
       'Profil sportif, si tu le renseignes : âge, sexe, taille, poids, poids cible, date de naissance, niveau, objectif, rythme et équipement.',
       'Activité : séances, séries, records, historique de pesées, progression (XP, niveau, trophées, titres, objets).',
       'Social : liste d\'amis, groupes, séances Multi, réactions et notifications échangées.',
-      'Technique : identifiant de notification de ton appareil (si tu les autorises) et date de dernière activité.',
-      "Une partie de tes données (historique local, quêtes, préférences) est stockée uniquement sur ton appareil, dans le stockage de l'application.",
+      "Technique : identifiant de notification de ton appareil (si tu les autorises), date de dernière activité et adresse IP dans les journaux du serveur.",
+      "Ton historique, tes séances enregistrées, tes exercices personnalisés et tes préférences sont gardés sur ton appareil et copiés dans ton compte. Les quêtes restent uniquement sur ton appareil.",
     ],
   },
   {
@@ -53,29 +53,33 @@ const PRIVACY = [
     title: 'Base légale',
     body: [
       "L'exécution du service que tu demandes en créant un compte (conditions d'utilisation).",
-      "Ton consentement, donné à l'inscription, pour les informations liées à ta santé physique (poids, taille). Tu peux le retirer à tout moment en effaçant ces informations ou en supprimant ton compte.",
+      "Ton accord, demandé à la première saisie, pour tes données physiques (poids, poids cible, taille, âge, sexe, pesées). Tu peux le retirer à tout moment avec « Effacer mes données physiques » dans les réglages.",
     ],
   },
   {
     title: 'Qui y a accès',
     body: [
-      "Tes amis acceptés voient ton profil public : pseudo, niveau, rang, cadre, titre, trophées et records mis en avant. Ton email, ton poids et ta date de naissance ne leur sont jamais montrés.",
-      'Prestataires techniques, uniquement pour faire tourner le service : Vercel (hébergement de l\'application web), Render (hébergement du serveur), MongoDB Atlas (base de données), Brevo (envoi des emails de code), Expo (notifications), Google (seulement si tu utilises la connexion Google).',
+      "Tes amis acceptés voient ton profil public : pseudo, niveau, XP, rang, cadre, titre, trophées, records, nombre de séances, régularité et minutes d'entraînement. Ton email, ton poids et ta date de naissance ne leur sont jamais montrés.",
+      "Les membres de ton groupe et de tes séances Multi voient ton pseudo, ton niveau et ton rang. Ceux de ton groupe voient aussi si tu es actif ou si tu t'es entraîné dans la journée.",
+      "Une personne qui connaît ton tag complet (Pseudo#1234) peut voir ton pseudo, ton niveau, ton XP et ton rang avant de t'envoyer une demande.",
+      'Prestataires techniques, uniquement pour faire tourner le service : Vercel (hébergement de l\'application web), Render (hébergement du serveur), MongoDB Atlas (base de données), Brevo (envoi des emails de code), Expo (notifications), Google (seulement si tu utilises la connexion Google), Sentry (rapports d\'erreur sans email ni pseudo, quand cette remontée est activée).',
       "Certains de ces prestataires peuvent traiter des données hors de l'Union européenne. Ces transferts sont encadrés par les clauses contractuelles types de la Commission européenne ou le Data Privacy Framework.",
     ],
   },
   {
     title: 'Durée de conservation',
     body: [
-      "Tes données sont conservées tant que ton compte existe. À la suppression du compte, elles sont effacées immédiatement et définitivement du serveur.",
-      'Les codes de vérification expirent après 10 à 15 minutes.',
+      "Tes données sont conservées tant que ton compte existe. À la suppression du compte, elles sont effacées immédiatement de la base. Une copie peut rester dans les sauvegardes jusqu'à 5 semaines.",
+      "Un compte jamais confirmé, sans séance ni sauvegarde, est supprimé après 30 jours. Le flux d'activité est gardé 90 jours, les secousses 30 jours et les séances Multi abandonnées 7 jours.",
+      "Un compte sans activité pendant 3 ans sera supprimé, après un email envoyé un mois avant. Cette règle est décidée, mais la suppression n'est pas encore automatique.",
+      'Le code de vérification expire après 30 minutes, celui de réinitialisation après 15 minutes.',
     ],
   },
   {
     title: 'Tes droits',
     body: [
       "Tu disposes des droits d'accès, de rectification, d'effacement, de portabilité, de limitation et d'opposition sur tes données.",
-      `Tu peux modifier ton profil et supprimer ton compte directement dans l'app. Pour toute autre demande, contacte l'éditeur ${contactLine}. Une réponse t'est apportée sous un mois.`,
+      `Tu peux modifier ton profil, effacer tes données physiques et supprimer ton compte directement dans l'app. Pour toute autre demande, contacte l'éditeur ${contactLine}. Une réponse t'est apportée sous un mois.`,
       'Si tu estimes que tes droits ne sont pas respectés, tu peux adresser une réclamation à la CNIL (cnil.fr).',
     ],
   },
@@ -98,7 +102,7 @@ const TERMS = [
     title: 'Le service',
     body: [
       'Athly est une application gratuite de suivi d\'entraînement sportif, avec un système de progression (XP, niveaux, trophées) et des fonctions sociales.',
-      "En créant un compte, tu acceptes les présentes conditions. Si tu as moins de 15 ans, demande l'accord d'un parent avant de t'inscrire.",
+      "En créant un compte, tu acceptes les présentes conditions. Athly est réservé aux personnes de 15 ans ou plus : tu le déclares en t'inscrivant.",
     ],
   },
   {

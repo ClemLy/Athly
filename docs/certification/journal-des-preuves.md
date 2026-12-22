@@ -765,3 +765,28 @@ La CI de #61, notée comme prévue dans l'entrée précédente, est passée sur 
 Prévu, non fait : publier les notes dans la release v1.0.0, essayer le retour arrière sur la recette (RET-01, RET-02).
 
 Preuves : [#59](https://github.com/ClemLy/Athly/issues/59), [#65](https://github.com/ClemLy/Athly/issues/65), [#72](https://github.com/ClemLy/Athly/issues/72), [#153](https://github.com/ClemLy/Athly/issues/153).
+
+## 2026-12-22 : revue OWASP et données personnelles (#69, #70)
+
+- `docs/PLAN-OWASP.md` : les dix catégories de l'édition 2025, les mesures en place avec leur fichier ou leur test, les actions classées par priorité. Actions ouvertes : #211, #212, #213.
+- `docs/DONNEES-PERSONNELLES.md` : inventaire, accès, durées, suppression, registre des risques, et liste de ce qui n'est pas fait.
+- Contrôles d'authentification, visibilité des données et suppression de compte renforcés.
+- Données physiques : accord séparé, demandé aussi aux comptes existants à leur prochaine saisie. Bouton d'effacement dans les réglages.
+- 15 ans minimum pour les nouveaux comptes, sur déclaration.
+- Purge des comptes jamais confirmés et vides, du flux, des secousses et des séances Multi abandonnées. Elle simule par défaut, n'affiche que des nombres et ne se lance pas seule.
+- Page de confidentialité corrigée d'après l'inventaire.
+
+Résultats : back, 43 suites et 938 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 32 suites et 341 tests passés (`npm test`), `npm run build:web` sans erreur. `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+Suppression d'un compte : `donneesPersonnelles.test.js` place un compte dans chaque collection, le supprime, puis cherche son identifiant, son email et son pseudo dans toute la base.
+
+Écrans essayés sur un build local à 390 px, avec une API locale et une base en mémoire : inscription, profil, réglages, pesée, confidentialité. Script Playwright local, non versionné.
+
+Cahier : DON-01 OK par un test, DON-02 à DON-06 partiels, à jouer sur la recette.
+
+Décidé, pas encore automatisé : la suppression des comptes inactifs depuis 3 ans (#215).
+Relevé pendant l'inventaire : effacement d'une séance dans toutes les collections (#214).
+
+Prévu, non fait : lancer la purge sur la recette, dans l'ordre sauvegarde, simulation, purge.
+
+Preuves : [#69](https://github.com/ClemLy/Athly/issues/69), [#70](https://github.com/ClemLy/Athly/issues/70).

@@ -34,6 +34,7 @@ Documentation transverse :
 
 - [Architecture](docs/ARCHITECTURE.md) et [sécurité](docs/ARCHITECTURE-SECURITE.md)
 - [Modèle de données MongoDB](docs/MODELE-MONGODB.md)
+- [Plan d'action OWASP](docs/PLAN-OWASP.md) et [données personnelles](docs/DONNEES-PERSONNELLES.md)
 - [Déploiement d'un correctif et retour arrière](docs/exploitation/deploiement-correctifs.md)
 - [CHANGELOG](CHANGELOG.md)
 

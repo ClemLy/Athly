@@ -63,8 +63,8 @@ Un compte, son profil et son état de jeu.
 | Groupe de champs | Contenu |
 |---|---|
 | Identité | `pseudo`, `discriminator` (4 chiffres), `email`, `password` (haché), `googleId`, `name` (ancien champ) |
-| Vérification | `isVerified`, `verificationCode` et `resetPasswordCode` (hachés), `codeExpires`, `verifyAttempts`, `lastCodeSentAt`, `passwordChangedAt` |
-| Profil | `birthdate`, `age`, `sexe`, `poids`, `poidsCible`, `taille`, `niveauSportif`, `objectif`, `rythme`, `equipements` |
+| Vérification | `isVerified`, `verificationCode` et `resetPasswordCode` (hachés), `codeExpires`, `verifyAttempts`, `codeAttempts`, `codeAttemptsSince`, `lastCodeSentAt`, `passwordChangedAt` |
+| Profil | `healthConsentAt` (date de l'accord), `birthdate`, `age`, `sexe`, `poids`, `poidsCible`, `taille`, `niveauSportif`, `objectif`, `rythme`, `equipements` |
 | Progression | `xp`, `xpFloor`, `level`, `rank`, `totalWorkoutMinutes`, `totalSetsCompleted`, `totalChestsOpened`, `totalMultiSessions`, `totalShakesSent` |
 | Récompenses | `inventory` (type, rareté, quantité), `streakGels`, `unlockedCosmetics`, `unlockedTitles`, `equippedTitle`, `achievements` (identifiant, date) |
 | Vitrine | `showcasedAchievements` (3 au plus), `showcasedRecords` (6 au plus), `equippedFrame` |
@@ -148,5 +148,5 @@ Un salon de séance Multi, 5 membres au plus.
 ## Limites
 
 - `exerciserecords` n'a pas d'index : les lectures parcourent la collection. Suivi dans #209.
-- Les listes `shakes` et les `clouditems` marqués `deleted` ne sont purgés que par la suppression du compte.
+- Les `clouditems` marqués `deleted` ne sont purgés que par la suppression du compte. Les autres durées sont dans [DONNEES-PERSONNELLES.md](DONNEES-PERSONNELLES.md).
 - Aucune collection n'a d'expiration automatique (index TTL).

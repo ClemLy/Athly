@@ -46,7 +46,7 @@ const authMiddleware = async (req, res, next) => {
     decoded = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"] });
   } catch (error) {
     // Log minimal : type d'erreur + route, jamais les headers ni le token
-    console.warn(`[AUTH] ${error.name} sur ${req.method} ${req.originalUrl || req.url}`);
+    console.warn(`[AUTH] ${error.name} sur ${req.method} ${(req.originalUrl || req.url).split("?")[0]}`);
     return res.status(401).json(SESSION_EXPIRED);
   }
 

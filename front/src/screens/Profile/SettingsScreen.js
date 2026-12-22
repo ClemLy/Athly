@@ -13,7 +13,8 @@ import { useToast } from '../../context/ToastContext';
 import { useSavedWorkouts } from '../../context/SavedWorkoutsContext';
 import { useQuests } from '../../context/QuestContext';
 import { useCustomExercises } from '../../context/CustomExercisesContext';
-import { deleteAccount } from '../../services';
+import { deleteAccount, deleteHealthData, registerPushToken } from '../../services';
+import { purgeApiCache } from '../../api/api';
 import { useWorkoutLogs } from '../../context/WorkoutLogsContext';
 import {
   xpToLevel, xpForLevel, computeStreak,
@@ -177,6 +178,7 @@ export default function SettingsScreen({ navigation }) {
   const [testFriendTag,   setTestFriendTag]   = useState(null);
   const [infoModal, setInfoModal] = useState(null); // { title, body, destructive? }
 
+  const [healthModal,   setHealthModal]   = useState(false);
   const [deleteModal1,  setDeleteModal1]  = useState(false);
   const [deleteModal2,  setDeleteModal2]  = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -662,6 +664,33 @@ export default function SettingsScreen({ navigation }) {
     }
   }, [user, signOut, setUser, showToast, clearWorkoutLogs, clearSavedWorkouts, clearQuests, clearCustomExercises]);
 
+  // L'appareil ne doit plus recevoir les notifications de ce compte. Sans réseau,
+  // la déconnexion se fait quand même au bout de 3 s.
+  const confirmLogout = useCallback(async () => {
+    setLogoutConfirmVisible(false);
+    if (Platform.OS !== 'web') {
+      await Promise.race([
+        registerPushToken(null).catch(() => {}),
+        new Promise((resolve) => { setTimeout(resolve, 3000); }),
+      ]);
+    }
+    await signOut();
+  }, [signOut]);
+
+  const handleDeleteHealth = useCallback(async () => {
+    setHealthModal(false);
+    try {
+      await deleteHealthData();
+      // Les dernières réponses gardées pour le hors ligne contiennent ces données.
+      await purgeApiCache();
+      refetchUser();
+      showToast('Tes données physiques sont effacées.', 'success');
+    } catch (e) {
+      if (e.isSessionExpired) return;
+      showToast(getErrorMessage(e, 'L\'effacement n\'a pas abouti. Réessaie dans un instant.'), 'error');
+    }
+  }, [refetchUser, showToast]);
+
   // ─── Trophies evaluation ──────────────────────────────────────────────────
 
   const evaluatedTrophies = useMemo(
@@ -722,8 +751,11 @@ export default function SettingsScreen({ navigation }) {
         {/* ═══ COMPTE ═══════════════════════════════════════════════════════════ */}
         <SectionLabel label="Compte" />
         <SettingsGroup>
-          <SettingsRow label="Modifier le profil" last chevron onPress={() => navigation.navigate('EditProfile')}>
+          <SettingsRow label="Modifier le profil" last={false} chevron onPress={() => navigation.navigate('EditProfile')}>
             <Ionicons name="create-outline" size={16} color={Colors.textMuted} />
+          </SettingsRow>
+          <SettingsRow label="Effacer mes données physiques" last chevron onPress={() => setHealthModal(true)}>
+            <Ionicons name="body-outline" size={16} color={Colors.textMuted} />
           </SettingsRow>
         </SettingsGroup>
 
@@ -1454,12 +1486,23 @@ export default function SettingsScreen({ navigation }) {
       />
 
       <ConfirmModal
+        visible={healthModal}
+        icon="body-outline"
+        title="Effacer tes données physiques ?"
+        body="Ton poids, ton poids cible, ta taille, ton âge, ton sexe, ta date de naissance et toutes tes pesées seront effacés, et ton accord retiré. Tes séances et ta progression restent. Cette action est définitive."
+        confirmLabel="Effacer"
+        destructive
+        onConfirm={handleDeleteHealth}
+        onCancel={() => setHealthModal(false)}
+      />
+
+      <ConfirmModal
         visible={logoutConfirmVisible}
         icon="log-out-outline"
         title="Se déconnecter ?"
         body="Ta progression reste enregistrée. Tu la retrouveras en te reconnectant."
         confirmLabel="Se déconnecter"
-        onConfirm={() => { setLogoutConfirmVisible(false); signOut(); }}
+        onConfirm={confirmLogout}
         onCancel={() => setLogoutConfirmVisible(false)}
       />
 

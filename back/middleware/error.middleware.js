@@ -73,7 +73,7 @@ const errorMiddleware = (err, req, res, _next) => {
 
   if (isServerError) {
     // Le détail complet ne part QUE dans les logs serveur.
-    console.error(`[ERROR] ${req.method} ${req.originalUrl || req.url} : ${err.stack || err.message}`);
+    console.error(`[ERROR] ${req.method} ${(req.originalUrl || req.url).split("?")[0]} : ${err.stack || err.message}`);
     // Seules les erreurs inattendues sont remontées : validation, 401, 403, 404 et 429 ne le sont pas.
     errorReporting.reportServerError(err, req, statusCode);
   }

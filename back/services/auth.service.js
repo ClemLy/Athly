@@ -11,6 +11,8 @@ const { rewardReferrerIfEligible } = require("./referral.service");
 const { containsProfanity } = require("../utils/profanityFilter");
 
 const MAX_OTP_ATTEMPTS  = 5;
+const MAX_DAILY_ATTEMPTS = 20;                 // par compte, tous codes confondus
+const ATTEMPTS_WINDOW   = 24 * 60 * 60 * 1000; // 24 h
 const CODE_TTL_VERIFY   = 30 * 60 * 1000; // 30 min, durée annoncée dans email.service
 const CODE_TTL_RESET    = 15 * 60 * 1000; // 15 min
 const CODE_RESEND_DELAY = 60 * 1000;      // 1 email de code par minute et par compte
@@ -57,6 +59,53 @@ function codeMatches(userId, submitted, storedHash) {
   const a = Buffer.from(hashCode(userId, submitted), "hex");
   const b = Buffer.from(storedHash, "hex");
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function dailyLimitReached(user) {
+  return Boolean(user.codeAttemptsSince)
+    && Date.now() - user.codeAttemptsSince.getTime() < ATTEMPTS_WINDOW
+    && (user.codeAttempts || 0) >= MAX_DAILY_ATTEMPTS;
+}
+
+function assertAttemptsLeft(user) {
+  if (dailyLimitReached(user)) {
+    throw httpError("Trop de codes erronés. Réessaie dans 24 heures.", 429, "TOO_MANY_ATTEMPTS");
+  }
+  if (user.verifyAttempts >= MAX_OTP_ATTEMPTS) {
+    throw httpError("Trop de codes erronés. Demande un nouveau code pour réessayer.", 429, "TOO_MANY_ATTEMPTS");
+  }
+}
+
+// Compte l'essai avant de comparer le code, en une seule écriture. Renvoie le
+// compte à jour.
+async function consumeAttempt(user) {
+  const windowOpen = Boolean(user.codeAttemptsSince)
+    && Date.now() - user.codeAttemptsSince.getTime() < ATTEMPTS_WINDOW;
+  const updated = await User.findOneAndUpdate(
+    {
+      _id: user._id,
+      verifyAttempts: { $not: { $gte: MAX_OTP_ATTEMPTS } },
+      ...(windowOpen && { codeAttempts: { $not: { $gte: MAX_DAILY_ATTEMPTS } } }),
+    },
+    windowOpen
+      ? { $inc: { verifyAttempts: 1, codeAttempts: 1 } }
+      : { $inc: { verifyAttempts: 1 }, $set: { codeAttempts: 1, codeAttemptsSince: new Date() } },
+    { returnDocument: "after" },
+  );
+  if (updated) return updated;
+  assertAttemptsLeft((await User.findById(user._id)) || user);
+  throw httpError("Trop de codes erronés. Demande un nouveau code pour réessayer.", 429, "TOO_MANY_ATTEMPTS");
+}
+
+function wrongCodeError(user) {
+  const remaining = Math.max(0, MAX_OTP_ATTEMPTS - user.verifyAttempts);
+  return httpError(
+    remaining > 0
+      ? `Ce code n'est pas le bon. Il te reste ${remaining} essai${remaining > 1 ? "s" : ""}.`
+      : "Trop de codes erronés. Demande un nouveau code pour réessayer.",
+    400,
+    "INVALID_CODE",
+  );
 }
 
 // Anti-spam : au plus un email de code par minute et par compte. Quand la
@@ -327,7 +376,16 @@ class AuthService {
       user = await User.findOne({ email: payload.email.toLowerCase() });
       if (user) {
         user.googleId = payload.sub;
-        if (!user.isVerified) user.isVerified = true; // Google a déjà vérifié cet email
+        if (!user.isVerified) {
+          // Google est la première preuve de possession de l'adresse : les
+          // identifiants du compte sont renouvelés.
+          user.isVerified        = true;
+          user.password          = await bcrypt.hash(crypto.randomBytes(24).toString("hex"), BCRYPT_ROUNDS);
+          user.passwordChangedAt = new Date();
+          user.verificationCode  = undefined;
+          user.resetPasswordCode = undefined;
+          user.codeExpires       = undefined;
+        }
         await user.save();
         await rewardReferrerSafely(user._id);
       }
@@ -364,42 +422,22 @@ class AuthService {
 
   // ── Vérification email ─────────────────────────────────────────────────────
   async verifyEmail(email, code) {
-    const user = await User.findOne({ email });
+    let user = await User.findOne({ email });
     // Même réponse qu'un mauvais code : ne révèle pas si l'adresse a un compte.
     if (!user) throw httpError("Ce code n'est pas valide. Vérifie-le ou demande-en un nouveau.", 400, "INVALID_CODE");
 
     if (user.isVerified) throw httpError("Ce compte est déjà confirmé. Tu peux te connecter.", 400, "ALREADY_VERIFIED");
 
     // Brute-force : max MAX_OTP_ATTEMPTS tentatives
-    if (user.verifyAttempts >= MAX_OTP_ATTEMPTS) {
-      throw httpError(
-        "Trop de codes erronés. Demande un nouveau code pour réessayer.",
-        429,
-        "TOO_MANY_ATTEMPTS"
-      );
-    }
+    assertAttemptsLeft(user);
 
     // Expiration
     if (!user.codeExpires || user.codeExpires < new Date()) {
       throw httpError("Ce code a expiré. Demande un nouveau code.", 400, "CODE_EXPIRED");
     }
 
-    // Mauvais code → incrémenter le compteur (atomique : deux essais simultanés comptent double)
-    if (!codeMatches(user._id, code, user.verificationCode)) {
-      const updated = await User.findOneAndUpdate(
-        { _id: user._id },
-        { $inc: { verifyAttempts: 1 } },
-        { returnDocument: "after" }
-      ).select("verifyAttempts");
-      const remaining = Math.max(0, MAX_OTP_ATTEMPTS - (updated?.verifyAttempts ?? MAX_OTP_ATTEMPTS));
-      throw httpError(
-        remaining > 0
-          ? `Ce code n'est pas le bon. Il te reste ${remaining} essai${remaining > 1 ? "s" : ""}.`
-          : "Trop de codes erronés. Demande un nouveau code pour réessayer.",
-        400,
-        "INVALID_CODE"
-      );
-    }
+    user = await consumeAttempt(user);
+    if (!codeMatches(user._id, code, user.verificationCode)) throw wrongCodeError(user);
 
     // Succès : activer le compte et nettoyer les champs OTP
     user.isVerified       = true;
@@ -407,6 +445,8 @@ class AuthService {
     user.codeExpires      = undefined;
     user.lastCodeSentAt   = null;
     user.verifyAttempts   = 0;
+    user.codeAttempts      = 0;
+    user.codeAttemptsSince = null;
     await user.save();
     await rewardReferrerSafely(user._id);
 
@@ -479,41 +519,21 @@ class AuthService {
 
   // ── Réinitialisation du mot de passe ──────────────────────────────────────
   async resetPassword(email, code, newPassword) {
-    const user = await User.findOne({ email });
+    let user = await User.findOne({ email });
     if (!user || !user.resetPasswordCode) {
       throw httpError("Ce code n'est pas valide. Vérifie-le ou demande-en un nouveau.", 400, "INVALID_CODE");
     }
 
     // Brute-force
-    if (user.verifyAttempts >= MAX_OTP_ATTEMPTS) {
-      throw httpError(
-        "Trop de codes erronés. Demande un nouveau code pour réessayer.",
-        429,
-        "TOO_MANY_ATTEMPTS"
-      );
-    }
+    assertAttemptsLeft(user);
 
     // Expiration
     if (!user.codeExpires || user.codeExpires < new Date()) {
       throw httpError("Ce code a expiré. Demande un nouveau code.", 400, "CODE_EXPIRED");
     }
 
-    // Mauvais code (compteur atomique)
-    if (!codeMatches(user._id, code, user.resetPasswordCode)) {
-      const updated = await User.findOneAndUpdate(
-        { _id: user._id },
-        { $inc: { verifyAttempts: 1 } },
-        { returnDocument: "after" }
-      ).select("verifyAttempts");
-      const remaining = Math.max(0, MAX_OTP_ATTEMPTS - (updated?.verifyAttempts ?? MAX_OTP_ATTEMPTS));
-      throw httpError(
-        remaining > 0
-          ? `Ce code n'est pas le bon. Il te reste ${remaining} essai${remaining > 1 ? "s" : ""}.`
-          : "Trop de codes erronés. Demande un nouveau code pour réessayer.",
-        400,
-        "INVALID_CODE"
-      );
-    }
+    user = await consumeAttempt(user);
+    if (!codeMatches(user._id, code, user.resetPasswordCode)) throw wrongCodeError(user);
 
     // Succès : nouveau mot de passe + invalidation de toutes les sessions ouvertes
     user.password          = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
@@ -521,6 +541,8 @@ class AuthService {
     user.resetPasswordCode = undefined;
     user.codeExpires       = undefined;
     user.verifyAttempts    = 0;
+    user.codeAttempts      = 0;
+    user.codeAttemptsSince = null;
     // Recevoir le code par email prouve la possession de l'adresse
     if (!user.isVerified) user.isVerified = true;
     await user.save();

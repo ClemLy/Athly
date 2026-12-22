@@ -37,7 +37,7 @@ describe('User API (Routes Protégées)', () => {
     const res = await request(app)
       .put('/api/users/me')
       .set('Authorization', `Bearer ${token}`)
-      .send({ poids: 80, taille: 180 });
+      .send({ poids: 80, taille: 180, healthConsent: true });
 
     expect(res.statusCode).toEqual(200);
     expect(res.body.user).toHaveProperty('poids', 80);

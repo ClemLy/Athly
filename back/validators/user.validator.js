@@ -15,15 +15,17 @@ const userSchemas = {
       "string.empty":        "Le pseudo est obligatoire.",
     }),
     name: Joi.string().trim().min(2).max(30),
-    age: Joi.number().min(12).max(100),
-    sexe: Joi.string().valid("H", "F", "Autre"),
-    poids: Joi.number().min(30).max(250),
-    taille: Joi.number().min(100).max(250),
+    age: Joi.number().min(15).max(100).allow(null),
+    sexe: Joi.string().valid("H", "F", "Autre").allow(null),
+    poids: Joi.number().min(30).max(250).allow(null),
+    taille: Joi.number().min(100).max(250).allow(null),
     poidsCible: Joi.number().min(30).max(250).allow(null),
     equipements: Joi.array().items(Joi.string().max(60)).max(50),
     niveauSportif: Joi.string().valid("Débutant", "Intermédiaire", "Avancé"),
-    objectif: Joi.string().valid("prise de masse", "perte de poids", "entretien", "force"),
-    rythme: Joi.number().min(1).max(7).allow(null)
+    objectif: Joi.string().valid("prise de masse", "perte de poids", "entretien", "force").allow(null),
+    rythme: Joi.number().min(1).max(7).allow(null),
+    // Accord donné à la saisie de données physiques (voir utils/healthConsent.js)
+    healthConsent: Joi.boolean().valid(true),
   }),
 
   updateFrame: Joi.object({

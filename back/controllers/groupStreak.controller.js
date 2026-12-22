@@ -23,6 +23,7 @@ const BLOOD_SANG_STREAK_THRESHOLD = 30;
 // Champs publics exposés pour un membre de groupe (lastActiveAt alimente la
 // Météo des séances — statut "Prêt")
 const MEMBER_PUBLIC_FIELDS = 'pseudo level rank xp lastActiveAt equippedFrame';
+const INVITE_PUBLIC_FIELDS = 'pseudo level rank xp equippedFrame';
 
 // Météo des séances : une séance "draft"/"in_progress" plus vieille que cette
 // fenêtre est considérée abandonnée plutôt qu'activement chronométrée — évite
@@ -208,6 +209,8 @@ async function attachWeatherStatuses(members) {
     else if (hasActiveNow) weatherStatus = 'active';
     else if (wasActiveToday) weatherStatus = 'ready';
 
+    // La date exacte sert au calcul du statut, elle n'est pas envoyée aux autres membres.
+    delete plain.lastActiveAt;
     return { ...plain, weatherStatus };
   });
 }
@@ -762,7 +765,7 @@ exports.getMyGroup = async (req, res, next) => {
     // Invitations de groupe reçues (groupes où je suis en pendingInvites),
     // pour que l'invité puisse accepter/refuser depuis l'app.
     const invites = await StreakGroup.find({ pendingInvites: myId })
-      .populate('members', MEMBER_PUBLIC_FIELDS)
+      .populate('members', INVITE_PUBLIC_FIELDS)
       .select('name currentStreak members');
 
     if (!group) {

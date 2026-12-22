@@ -88,6 +88,8 @@ const UserSchema = new mongoose.Schema(
     isVerified:       { type: Boolean, default: false },
     verificationCode: { type: String },
     verifyAttempts:   { type: Number, default: 0 }, // protection brute-force OTP
+    codeAttempts:     { type: Number, default: 0 }, // essais sur 24 h, tous codes confondus
+    codeAttemptsSince:{ type: Date, default: null },
     resetPasswordCode:{ type: String },
     codeExpires:      { type: Date },               // expire partagée (OTP & reset)
     lastCodeSentAt:   { type: Date, default: null }, // anti-spam : 1 email de code / minute
@@ -95,6 +97,9 @@ const UserSchema = new mongoose.Schema(
     // Horodatage du dernier changement de mot de passe : tout JWT émis avant
     // est refusé par auth.middleware.js (déconnexion de toutes les sessions).
     passwordChangedAt: { type: Date, default: null },
+
+    // Date de l'accord pour l'enregistrement des données physiques. null : pas d'accord.
+    healthConsentAt: { type: Date, default: null },
 
     // ── Profil physique ───────────────────────────────────────────────────────
     birthdate:      { type: Date },
@@ -284,6 +289,8 @@ const PRIVATE_FIELDS = [
   "verificationCode",
   "resetPasswordCode",
   "verifyAttempts",
+  "codeAttempts",
+  "codeAttemptsSince",
   "codeExpires",
   "lastCodeSentAt",
   "passwordChangedAt",

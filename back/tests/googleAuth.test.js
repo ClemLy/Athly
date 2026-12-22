@@ -89,6 +89,35 @@ describe('POST /api/auth/google — connexion Google OAuth (Section VIII)', () =
     expect(user.isVerified).toBe(true); // vérifié automatiquement même si le compte email ne l'était pas
   });
 
+  it("la première liaison d'un compte non confirmé renouvelle ses identifiants", async () => {
+    const identifiants = { email: 'jamais.confirme@gmail.com', password: 'Password123!' };
+    await request(app).post('/api/auth/register').send({ pseudo: 'Inconnu', ...identifiants });
+    mockVerifyIdToken.mockResolvedValue({
+      getPayload: () => ({ sub: 'google-sub-5', email: identifiants.email, name: 'Titulaire', email_verified: true }),
+    });
+
+    const google = await request(app).post('/api/auth/google').send({ idToken: 't5' });
+    expect(google.statusCode).toBe(200);
+
+    expect((await request(app).post('/api/auth/login').send(identifiants)).statusCode).toBe(401);
+    const user = await User.findOne({ email: identifiants.email });
+    expect(user.verificationCode).toBeUndefined();
+    const me = await request(app).get('/api/users/me').set('Authorization', `Bearer ${google.body.token}`);
+    expect(me.statusCode).toBe(200);
+  });
+
+  it('un compte confirmé garde son mot de passe après la liaison Google', async () => {
+    const identifiants = { email: 'confirme@gmail.com', password: 'Password123!' };
+    await request(app).post('/api/auth/register').send({ pseudo: 'Confirme', ...identifiants });
+    await User.updateOne({ email: identifiants.email }, { isVerified: true });
+    mockVerifyIdToken.mockResolvedValue({
+      getPayload: () => ({ sub: 'google-sub-6', email: identifiants.email, name: 'Confirme', email_verified: true }),
+    });
+
+    await request(app).post('/api/auth/google').send({ idToken: 't6' });
+    expect((await request(app).post('/api/auth/login').send(identifiants)).statusCode).toBe(200);
+  });
+
   it("❌ 401 et aucun lien de compte si l'email Google n'est pas vérifié", async () => {
     await request(app).post('/api/auth/register').send({
       pseudo: 'Victime', email: 'victime@exemple.fr', password: 'Password123!',

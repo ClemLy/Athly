@@ -149,7 +149,7 @@ export default function RegisterScreen({ navigation }) {
     else if (confirm !== password) { setConfirmErr('Les deux mots de passe ne sont pas identiques.'); ok = false; }
     else setConfirmErr('');
 
-    if (!accepted) { setConsentErr('Accepte les conditions pour créer ton compte.'); ok = false; }
+    if (!accepted) { setConsentErr('Confirme ton âge et accepte les conditions pour créer ton compte.'); ok = false; }
     else setConsentErr('');
 
     return ok;
@@ -357,20 +357,20 @@ export default function RegisterScreen({ navigation }) {
               </TouchableOpacity>
             )}
 
-            {/* Consentement explicite (RGPD) : l'app traite poids, taille et date de naissance */}
+            {/* Les données physiques ont leur propre accord, demandé à la première saisie */}
             <TouchableOpacity
               style={s.consentRow}
               onPress={() => { haptics.selection(); setAccepted((v) => !v); if (consentErr) setConsentErr(''); }}
               activeOpacity={0.8}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: accepted }}
-              accessibilityLabel="J'accepte les conditions d'utilisation et la politique de confidentialité"
+              accessibilityLabel="J'ai 15 ans ou plus et j'accepte les conditions d'utilisation et la politique de confidentialité"
             >
               <View style={[s.checkbox, accepted && s.checkboxActive, consentErr && !accepted && s.checkboxError]}>
                 {accepted && <Ionicons name="checkmark" size={13} color="#fff" />}
               </View>
               <Text style={s.consentTxt}>
-                J'accepte les{' '}
+                J'ai 15 ans ou plus et j'accepte les{' '}
                 <Text style={s.consentLink} onPress={() => openLegal('conditions')} accessibilityRole="link">
                   conditions d'utilisation
                 </Text>

@@ -33,6 +33,15 @@ exports.deleteAccount = async (req, res, next) => {
   }
 };
 
+exports.deleteHealthData = async (req, res, next) => {
+  try {
+    const user = await userService.deleteHealthData(req.user.id);
+    res.status(200).json({ success: true, message: "Données physiques effacées.", user });
+  } catch (error) {
+    next(error);
+  }
+};
+
 exports.updateMe = async (req, res, next) => {
   try {
     // On passe l'ID de l'utilisateur et le corps de la requête au service

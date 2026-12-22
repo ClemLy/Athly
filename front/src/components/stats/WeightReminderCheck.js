@@ -44,7 +44,9 @@ export default function WeightReminderCheck() {
         const res = await getWeightHistory();
         const history = Array.isArray(res.history) ? res.history : [];
         const lastEntry = history[history.length - 1];
-        const lastWeighInAge = lastEntry ? Date.now() - new Date(lastEntry.date).getTime() : Infinity;
+        // Pas de rappel sans pesée : le poids est facultatif et peut avoir été effacé.
+        if (!lastEntry) return;
+        const lastWeighInAge = Date.now() - new Date(lastEntry.date).getTime();
 
         if (!cancelled && lastWeighInAge >= SEVEN_DAYS_MS) {
           setReminderVisible(true);

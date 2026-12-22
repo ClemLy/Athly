@@ -9,6 +9,7 @@ const WeightHistory  = require("../models/WeightHistory");
 const WorkoutLobby   = require("../models/WorkoutLobby");
 const CloudItem      = require("../models/CloudItem");
 const { DEBUG_LOG_NAMES } = require("../utils/debugLogs");
+const { HEALTH_FIELDS, consentRequired, changesHealthData } = require("../utils/healthConsent");
 
 function userNotFound() {
   const err = new Error("Ce compte est introuvable.");
@@ -107,7 +108,16 @@ class UserService {
    * @param {string} userId - L'ID de l'utilisateur.
    * @param {Object} updateData - Les données à modifier (poids, taille, etc.).
    */
-  async updateUser(userId, updateData) {
+  async updateUser(userId, { healthConsent, ...updateData }) {
+    if (HEALTH_FIELDS.some((field) => updateData[field] != null)) {
+      const current = await User.findById(userId).select([...HEALTH_FIELDS, "healthConsentAt"]).lean();
+      if (!current) throw userNotFound();
+      if (changesHealthData(updateData, current) && !current.healthConsentAt) {
+        if (!healthConsent) throw consentRequired();
+        updateData.healthConsentAt = new Date();
+      }
+    }
+
     // Changement de pseudo : le tag #1234 doit rester unique pour ce pseudo.
     // On garde le tag actuel s'il est libre, sinon on en tire un nouveau.
     if (updateData.pseudo) {
@@ -124,8 +134,15 @@ class UserService {
       }
     }
 
-    // $set explicite : seuls les champs validés par Joi (user.validator.js) sont modifiés
-    const updatedUser = await User.findByIdAndUpdate(userId, { $set: updateData }, {
+    // Seuls les champs validés par Joi (user.validator.js) sont modifiés. null
+    // efface la donnée : le champ est retiré du document.
+    const entries = Object.entries(updateData);
+    const toSet   = entries.filter(([, value]) => value !== null);
+    const toUnset = entries.filter(([, value]) => value === null);
+    const updatedUser = await User.findByIdAndUpdate(userId, {
+      ...(toSet.length   && { $set:   Object.fromEntries(toSet) }),
+      ...(toUnset.length && { $unset: Object.fromEntries(toUnset.map(([key]) => [key, 1])) }),
+    }, {
       returnDocument: "after",
       runValidators: true, // Force la validation des enums dans le schéma
     }).select("-password");
@@ -144,7 +161,13 @@ class UserService {
    * @param {string} userId
    */
   async deleteAccount(userId) {
-    const id = new Types.ObjectId(userId);
+    await this.deleteLinkedData(userId);
+    await User.findByIdAndDelete(userId);
+  }
+
+  /** Efface ou détache tout ce qui désigne le compte, sauf le document User. */
+  async deleteLinkedData(userId) {
+    const id = new Types.ObjectId(String(userId));
 
     await Promise.all([
       ExerciseRecord.deleteMany({ user: id }),
@@ -167,6 +190,10 @@ class UserService {
         ],
         { updatePipeline: true },
       ),
+      WorkoutLobby.updateMany(
+        { $or: [{ "invitedUsers.user": id }, { "invitedUsers.by": id }] },
+        { $pull: { invitedUsers: { $or: [{ user: id }, { by: id }] } } },
+      ),
       User.updateMany({ referredBy: id }, { $set: { referredBy: null } }),
     ]);
 
@@ -175,8 +202,22 @@ class UserService {
       StreakGroup.deleteMany({ members: { $size: 0 } }),
       WorkoutLobby.deleteMany({ $or: [{ creatorId: id }, { members: { $size: 0 } }] }),
     ]);
+  }
 
-    await User.findByIdAndDelete(id);
+  /**
+   * Efface les données physiques et retire l'accord. La date de naissance peut
+   * être saisie de nouveau, sans second cadeau (voir reward.controller.js).
+   */
+  async deleteHealthData(userId) {
+    const unset = Object.fromEntries([...HEALTH_FIELDS, "birthdate"].map((field) => [field, 1]));
+    await WeightHistory.deleteMany({ user: userId });
+    const user = await User.findByIdAndUpdate(
+      userId,
+      { $unset: unset, $set: { healthConsentAt: null, isBirthdateSet: false } },
+      { returnDocument: "after" },
+    ).select("-password");
+    if (!user) throw userNotFound();
+    return user;
   }
 
   /**
@@ -275,6 +316,10 @@ class UserService {
    * @param {string|null} pushToken
    */
   async registerPushToken(userId, pushToken) {
+    // Un appareil ne reçoit que les notifications du dernier compte connecté.
+    if (pushToken) {
+      await User.updateMany({ pushToken, _id: { $ne: userId } }, { $set: { pushToken: null } });
+    }
     const updatedUser = await User.findByIdAndUpdate(
       userId,
       { $set: { pushToken } },

@@ -14,8 +14,15 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 - Remontée des erreurs applicatives sans donnée personnelle, désactivée sans configuration (#63).
 - Script de migration des comptes existants pour le parrainage (#61).
 
+- Accord séparé pour les données physiques, et bouton pour les effacer dans les réglages (#70).
+- Purge des données en fin de conservation, avec un mode simulation, inactive par défaut (#70).
+
 ### Modifié
 
+- 15 ans minimum pour les nouveaux comptes, déclarés à l'inscription (#70).
+- Page de confidentialité mise à jour (#70).
+- Le rappel de pesée ne s'affiche que pour un compte qui a déjà une pesée (#70).
+- Contrôles d'authentification renforcés (#69).
 - Node 24 dans la CI, le back et le front (#92).
 - Code de vérification valable 30 minutes au lieu de 10. L'application indique quand l'envoi du courrier a échoué (#195).
 - Coupon du parrain donné quand le compte du filleul est vérifié, pour 10 filleuls au plus (#61).
@@ -28,6 +35,8 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 - Les écrans de connexion et d'inscription défilent sur téléphone (#174).
 - Le message d'attente du serveur disparaît quand une requête reste sans issue (#176).
 - Un cadre unique ne s'équipe qu'une fois débloqué, et une performance ne s'enregistre que sur une séance du compte (#61).
+- Vider une valeur du profil l'efface aussi dans le compte (#70).
+- La suppression d'un compte couvre toutes les collections (#70).
 - Un trophée répété dans une synchronisation n'est enregistré qu'une fois (#61).
 
 ## [2.0.0-rc.1] - 2026-12-17
