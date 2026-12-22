@@ -4,8 +4,8 @@
 
 **Application mobile de fitness gamifiée. React Native, Expo, Node.js, MongoDB**
 
-![React Native](https://img.shields.io/badge/React_Native-0.81.5-61DAFB?style=flat-square&logo=react)
-![Expo](https://img.shields.io/badge/Expo-54-000020?style=flat-square&logo=expo)
+![React Native](https://img.shields.io/badge/React_Native-0.86.3-61DAFB?style=flat-square&logo=react)
+![Expo](https://img.shields.io/badge/Expo-57-000020?style=flat-square&logo=expo)
 ![Node.js](https://img.shields.io/badge/Node.js-24.x-339933?style=flat-square&logo=node.js)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?style=flat-square&logo=mongodb)
 ![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)
@@ -22,13 +22,20 @@ Athly transforme chaque séance d'entraînement en expérience de jeu. XP, nivea
 Athly/
   front/    Application mobile et PWA, React Native (Expo)
   back/     API REST, Node.js, Express, MongoDB
-  docs/     Documentation transverse (architecture de sécurité)
+  docs/     Architecture, modèle de données, exploitation, décisions, recette
 ```
 
 Chaque sous-projet a son propre README détaillé :
 
 - [Documentation Front-end](front/README.md) : fonctionnalités, architecture, gamification, navigation
 - [Documentation Back-end](back/README.md) : API REST complète, modèles de données, tests
+
+Documentation transverse :
+
+- [Architecture](docs/ARCHITECTURE.md) et [sécurité](docs/ARCHITECTURE-SECURITE.md)
+- [Modèle de données MongoDB](docs/MODELE-MONGODB.md)
+- [Déploiement d'un correctif et retour arrière](docs/exploitation/deploiement-correctifs.md)
+- [CHANGELOG](CHANGELOG.md)
 
 ---
 
@@ -149,7 +156,7 @@ Téléphone ou navigateur (Expo Go, PWA)
     UserContext, WorkoutLogsContext, QuestContext,
     SavedWorkoutsContext, CustomExercisesContext,
     TutorialContext, ToastContext
-    17 services front, exposés via un barrel unique
+    services front, exposés via un barrel unique
 
   Axios -> http://votre-serveur:4000/api
 
@@ -168,6 +175,7 @@ API Node.js (port 4000)
     /api/lobby       lobby multijoueur
     /api/activity    flux d'activité et réactions
     /api/weight      historique de poids
+    /api/cloud       sauvegarde du compte et reconstruction de l'historique
     /api/debug       outillage God Mode, bloqué en production
 
   MongoDB Atlas        Brevo SMTP        Google OAuth (optionnel)
@@ -180,10 +188,10 @@ API Node.js (port 4000)
 | Authentification | MongoDB (backend) | backend |
 | Profil utilisateur | MongoDB (backend) | backend |
 | Social, groupes, lobby, inventaire, titres | MongoDB (backend) | backend |
-| Logs de séances | AsyncStorage (frontend) | frontend |
-| XP, streak, niveau local | AsyncStorage (frontend) | frontend |
+| Logs de séances | AsyncStorage (frontend), copie dans le compte | frontend |
+| XP, streak, niveau affichés | AsyncStorage (frontend) | frontend |
 | Quêtes quotidiennes, rituels | AsyncStorage (frontend) | frontend |
-| Synchronisation de l'XP totale | MongoDB, best effort | frontend calcule, backend fait autorité |
+| XP, niveau et rang du compte | MongoDB (backend) | backend, à partir de l'historique sauvegardé |
 
 ---
 
@@ -198,7 +206,7 @@ eas login
 eas build --platform android --profile production
 ```
 
-Le profil `production` dans `front/eas.json` pointe encore vers l'ancienne API. Pour cibler un autre backend, modifier `API_URL` dans la section `env` de ce profil.
+Le profil `production` de `front/eas.json` contient une adresse d'API d'exemple. Renseigner `API_URL` dans la section `env` de ce profil avant le build.
 
 ### PWA web
 
@@ -220,7 +228,7 @@ cd back
 npm test
 ```
 
-26 fichiers de tests, exécutés contre une instance MongoDB en mémoire, sans dépendance réseau externe. Couvre l'authentification, le profil, les séances, le social, les groupes, l'inventaire, les trophées, les titres, le lobby multijoueur et l'ensemble des formules de gamification.
+Tests exécutés contre une instance MongoDB en mémoire, sans dépendance réseau externe. Couvre l'authentification, le profil, les séances, le social, les groupes, l'inventaire, les trophées, les titres, le lobby multijoueur et l'ensemble des formules de gamification.
 
 **Frontend**
 
@@ -229,7 +237,7 @@ cd front
 npm test
 ```
 
-3 suites Jest sur les modules de données et services purs.
+Tests Jest sur les modules JavaScript sans dépendance à React Native : données, services, utilitaires.
 
 ---
 
@@ -257,7 +265,7 @@ L'archive porte le nom de la base et la date, avec son empreinte SHA-256. La res
 Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute deux jobs indépendants, filtrés par dossier modifié :
 
 - Backend : lint, vérification syntaxique, audit de sécurité npm, suite de tests complète, sans base de données externe.
-- Frontend : audit de sécurité npm, build de la PWA (`expo export --platform web`), pour détecter tout composant natif incompatible avec le web.
+- Frontend : audit de sécurité npm, tests, build de la PWA (`expo export --platform web`), pour détecter tout composant natif incompatible avec le web.
 
 ---
 

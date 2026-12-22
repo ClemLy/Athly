@@ -15,7 +15,7 @@ Chaque section pointe vers le fichier source de vérité.
 | Anti brute-force auth | 20 req / 15 min, clé **IP + email ciblé** sur `/api/auth` (login, OTP, reset) | idem |
 | Injection NoSQL | Strip récursif des clés `$…` et `a.b` dans body/params/query (express-mongo-sanitize est incompatible Express 5) | `back/middleware/sanitize.middleware.js` |
 | Validation entrantes | Schémas Joi sur toutes les routes à body (rejet des champs inconnus par défaut) | `back/validators/*` |
-| Payload max | `express.json({ limit: '1mb' })` | `back/app.js` |
+| Payload max | `express.json({ limit: '512kb' })` | `back/app.js` |
 | JWT imperméable | Algorithme épinglé HS256, signature+expiration vérifiées, **aucun log de headers/token**, erreur générique côté client | `back/middleware/auth.middleware.js` |
 | Cache intermédiaires | `Cache-Control: no-store` sur toutes les réponses `/api` | `back/app.js` |
 | Sessions révocables | Chaque requête vérifie que le compte existe encore et que le token a été émis après le dernier changement de mot de passe (`passwordChangedAt`) : un reset ou une suppression de compte coupe toutes les sessions | `back/middleware/auth.middleware.js` |
@@ -76,12 +76,12 @@ En-têtes posés par `front/vercel.json` sur toutes les pages : Content-Security
 Pipeline sur chaque push/PR vers `main`/`develop` (jobs conditionnés aux chemins modifiés) :
 
 1. **Backend** : ESLint → syntax check → `npm audit --omit=dev --audit-level=high`
-   (bloquant) → **près de 500 tests** Jest/Supertest sur **MongoDB en mémoire**
+   (bloquant) → tests Jest/Supertest sur **MongoDB en mémoire**
    (`mongodb-memory-server` via `back/tests/globalSetup.js`) : plus aucun besoin de
    service Mongo ni de `MONGO_URI` : l'environnement de test est 100 % hermétique,
    identique en CI et en local. `npm test` local est donc **sans danger** (la base
    Atlas du `.env` est ignorée pendant les tests).
-2. **Frontend** : install → `npm audit` (bloquant au niveau critical, voir le commentaire du workflow) → tests unitaires → build PWA complet (`expo export`).
+2. **Frontend** : install → `npm audit --omit=dev --audit-level=high` (bloquant) → tests unitaires → build PWA complet (`expo export`).
 
 **Blocage du merge** : à activer une fois dans GitHub (Settings → Branches → Branch
 protection rules sur `main` et `develop` → *Require status checks to pass* en cochant

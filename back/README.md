@@ -5,7 +5,7 @@
 **Node.js, Express, MongoDB, JWT, Google OAuth, Nodemailer**
 
 ![Node.js](https://img.shields.io/badge/Node.js-24.x-339933?style=flat-square&logo=node.js)
-![Express](https://img.shields.io/badge/Express-5.2.1-000000?style=flat-square&logo=express)
+![Express](https://img.shields.io/badge/Express-5.3.0-000000?style=flat-square&logo=express)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9-47A248?style=flat-square&logo=mongodb)
 ![JWT](https://img.shields.io/badge/Auth-JWT_+_OTP_+_Google-orange?style=flat-square)
 ![Jest](https://img.shields.io/badge/Tests-Jest_30-C21325?style=flat-square&logo=jest)
@@ -67,22 +67,23 @@ L'API Athly est un backend Node.js, Express et MongoDB. L'authentification (insc
 
 | Couche | Technologie | Version |
 |--------|-------------|---------|
-| Runtime | Node.js | 20.x (CI), 18+ en local |
-| Framework HTTP | Express | 5.2.1 |
-| ODM | Mongoose | 9.7.3 |
+| Runtime | Node.js | 24.x |
+| Framework HTTP | Express | 5.3.0 |
+| ODM | Mongoose | 9.13 |
 | Base de données | MongoDB Atlas (production), mongodb-memory-server (tests) | |
 | Authentification par mot de passe | JSON Web Token | 9.0.3 |
 | Authentification sociale | google-auth-library | 10.x |
 | Hash des mots de passe | bcrypt | 6.0.0 |
-| Email | Nodemailer (SMTP) | 9.0.3 |
+| Email | Nodemailer (SMTP) | 10.x |
 | Notifications push | expo-server-sdk | 6.x |
-| Validation | Joi | 18.2.3 |
-| Sécurité HTTP | Helmet | 8.0.0 |
+| Validation | Joi | 18.x |
+| Sécurité HTTP | Helmet | 8.x |
 | Rate limiting | express-rate-limit | 8.x |
-| CORS | cors | 2.8.5 |
-| Logging | Morgan | 1.10.0 |
-| Variables d'environnement | dotenv | 17.2.3 |
-| Tests | Jest, Supertest, mongodb-memory-server | 30.4.2 |
+| CORS | cors | 2.8 |
+| Logging | Morgan | 1.x |
+| Remontée des erreurs | @sentry/node (facultatif) | 11.x |
+| Variables d'environnement | dotenv | 17.x |
+| Tests | Jest, Supertest, mongodb-memory-server | 30.x, 7.x, 11.x |
 | Dev | Nodemon | 3.1.11 |
 
 ---
@@ -177,7 +178,7 @@ back/
     db.js                      Connexion Mongoose (connectDB)
     env.js                     Lecture et validation des variables d'environnement
 
-  models/                      8 schémas Mongoose
+  models/                      9 schémas Mongoose
     User.js
     Workout.js
     ExerciseRecord.js
@@ -186,8 +187,9 @@ back/
     WorkoutLobby.js
     ActivityEvent.js
     WeightHistory.js
+    CloudItem.js
 
-  controllers/                 14 fichiers, handlers HTTP
+  controllers/                 15 fichiers, handlers HTTP
     auth.controller.js
     user.controller.js
     workout.controller.js
@@ -201,9 +203,10 @@ back/
     workoutLobby.controller.js
     weight.controller.js
     activity.controller.js
+    cloud.controller.js
     debug.controller.js
 
-  services/                    9 fichiers, logique métier pure et testable
+  services/                    10 fichiers, logique métier pure et testable
     auth.service.js
     user.service.js
     workout.service.js
@@ -213,9 +216,10 @@ back/
     chest.service.js
     inventory.service.js
     activity.service.js
+    referral.service.js
 
-  routes/                      14 fichiers, déclaration des endpoints
-  validators/                  7 fichiers, schémas Joi
+  routes/                      15 fichiers, déclaration des endpoints
+  validators/                  8 fichiers, schémas Joi
   middleware/
     auth.middleware.js         Vérification JWT (protect)
     devOnly.middleware.js      Bloque une route en production (404)
@@ -233,10 +237,13 @@ back/
   utils/
     levelHelpers.js            Source de vérité XP et niveau (xpForLevel, levelFromXP, getRankForLevel)
     profanityFilter.js         Filtre de pseudos
+    debugLogs.js               Reconnaît les entrées des outils de test
+    errorReporting.js, errorScrub.js   Remontée des erreurs sans donnée personnelle
 
-  tests/                       26 fichiers de tests, voir la section Tests
+  tests/                       Suites Jest, voir la section Tests
   scripts/
-    populateWorkouts.js        Seed de données de test
+    mongo/                     Sauvegarde, restauration, migrations
+    erreur-test.js             Essai de la remontée des erreurs
     jest-staged.js             Utilisé par lint-staged
 ```
 
@@ -555,9 +562,11 @@ GET /health   (public)
 
 ## Modèles de données
 
+Les champs, les relations, les index et les choix de modélisation sont dans [docs/MODELE-MONGODB.md](../docs/MODELE-MONGODB.md). Résumé :
+
 ### User
 
-Le modèle central. Identité, vérification email, Google OAuth, profil physique, gamification (XP, niveau, rang calculé), inventaire, coffres, titres débloqués et équipé, cosmétiques Uniques, onboarding, push token, parrainage, trophées, vitrine, cadre de profil équipé. Deux index composés notables : email unique, et le combo pseudo plus discriminant unique (insensible à la casse), qui permet à deux comptes de partager le même pseudo affiché tout en restant identifiables sans ambiguïté pour l'ajout d'ami.
+Le modèle central. Identité, vérification email, Google OAuth, profil physique, gamification (XP, niveau, rang calculé), inventaire, coffres, titres débloqués et équipé, cosmétiques Uniques, onboarding, push token, parrainage, trophées, vitrine, cadre de profil équipé. Deux index uniques à connaître : l'email, et le combo pseudo plus discriminant unique (insensible à la casse), qui permet à deux comptes de partager le même pseudo affiché tout en restant identifiables sans ambiguïté pour l'ajout d'ami.
 
 ### Workout
 
@@ -586,6 +595,10 @@ Lobby multijoueur : créateur, membres avec leur statut individuel (`waiting`, `
 ### WeightHistory
 
 Historique de pesées : poids et date, un enregistrement par entrée.
+
+### CloudItem
+
+Sauvegarde du compte : un document par séance, séance enregistrée, exercice personnalisé ou préférence, avec l'identifiant créé par l'appareil.
 
 ---
 
@@ -686,13 +699,13 @@ npm test -- --watch         # mode watch
 npm test -- --coverage      # couverture de code
 ```
 
-26 fichiers de tests, exécutés contre une instance MongoDB en mémoire (mongodb-memory-server), démarrée et arrêtée automatiquement par `tests/globalSetup.js` et `tests/globalTeardown.js`. Aucune connexion réseau requise, y compris en intégration continue.
+Tests exécutés contre une instance MongoDB en mémoire (mongodb-memory-server), démarrée et arrêtée automatiquement par `tests/globalSetup.js` et `tests/globalTeardown.js`. Aucune connexion réseau requise, y compris en intégration continue. Principales suites :
 
 | Fichier | Périmètre |
 |---------|-----------|
 | `levelHelpers.test.js` | Formule XP et niveau : bornes, plafond, bijectivité |
 | `workoutAnticheat.test.js` | Anti-triche serveur sur la finalisation de séance |
-| `modelsIntegrity.test.js` | Intégrité des 8 schémas Mongoose |
+| `modelsIntegrity.test.js` | Intégrité des schémas Mongoose |
 | `health.test.js` | Point de santé |
 | `auth.test.js` | Inscription, connexion, vérification, mot de passe oublié |
 | `googleAuth.test.js` | Connexion et création de compte via Google OAuth |
@@ -714,6 +727,10 @@ npm test -- --coverage      # couverture de code
 | `workoutLobby.test.js` | Cycle de vie complet du lobby multijoueur |
 | `debug.test.js` | Endpoints God Mode, blocage en production |
 | `profanityFilter.test.js` | Filtre de pseudos |
+| `cloud.test.js` | Sauvegarde du compte et XP calculée à partir de l'historique |
+| `droitsXpRecompenses.test.js`, `refusParRoute.test.js` | Refus entre comptes, un cas par route protégée |
+| `authCodesLimites.test.js` | Expiration et nombre d'essais des codes |
+| `debugRoutesFermees.test.js` | Fermeture des outils de test |
 | `deepIntegration.test.js` | Scénarios croisés de bout en bout |
 
 ---
@@ -723,7 +740,7 @@ npm test -- --coverage      # couverture de code
 Le workflow GitHub Actions (`.github/workflows/ci.yml`) exécute deux jobs indépendants, chacun déclenché uniquement si son dossier a changé :
 
 - **Backend** : installation, lint ESLint, vérification syntaxique de `server.js`, audit de sécurité npm sur les dépendances de production (bloquant à partir du niveau élevé), puis suite de tests complète. Aucune base de données externe n'est requise, la suite Jest démarre sa propre instance en mémoire.
-- **Frontend** : installation avec `--legacy-peer-deps`, audit de sécurité npm, puis build de la PWA via `expo export --platform web`, qui détecte immédiatement tout composant natif non compatible avec le web.
+- **Frontend** : installation avec `--legacy-peer-deps`, audit de sécurité npm, tests, puis build de la PWA via `expo export --platform web`, qui détecte immédiatement tout composant natif non compatible avec le web.
 
 Un push qui ne touche que `front/` ne déclenche pas le job backend, et inversement.
 
@@ -743,7 +760,7 @@ Un push qui ne touche que `front/` ne déclenche pas le job backend, et inversem
 | Rate limiting authentification | 20 requêtes par 15 minutes, clé IP plus email ciblé |
 | Injection NoSQL | Assainissement récursif des clés suspectes avant toute route |
 | Validation des entrées | Schémas Joi sur toutes les routes à corps de requête |
-| Limite de payload | 1 Mo maximum par requête |
+| Limite de payload | 512 ko maximum par requête |
 | Vérification de propriété | Chaque séance ou record est vérifié contre `req.user.id` |
 | Cache | `Cache-Control: no-store` sur toutes les réponses `/api` |
 | Logs HTTP | Morgan, désactivé pendant les tests |

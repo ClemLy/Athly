@@ -74,6 +74,8 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | MAJ-04 | Mise à jour | Réglages, « Rechercher une mise à jour », avec et sans nouvelle version, puis hors ligne | « Tu as la dernière version. », « Une nouvelle version est disponible. » avec bouton, « Impossible de vérifier pour l'instant. » | | | | |
 | MAJ-05 | Mise à jour | Après deux déploiements de suite, sans vider le cache : relire register-sw.js, le manifeste et sw.js | chaque fichier est la version déployée, jamais une copie ancienne | | | | |
 | MAJ-06 | Mise à jour | Séance en cours avec une série saisie, déployer, fermer l'application puis la rouvrir | nouvelle version active au lancement, reprise de séance proposée avec la série | | | | |
+| RET-01 | Retour arrière | Sur la recette, revenir au déploiement précédent de l'API, puis remettre le dernier | `/health/ready` répond 200 à chaque étape, connexion et enregistrement d'une séance possibles, données intactes | | non joué | | #65 |
+| RET-02 | Retour arrière | Sur la recette, revenir au déploiement précédent de la PWA, application déjà ouverte, puis remettre le dernier | le numéro du build des réglages suit chaque changement, sans vider le cache | | non joué | | #65 |
 | AFF-01 | Affichage | Ouvrir l'accueil avec un compte existant | l'accueil s'affiche avec les données du compte | Après la correction de #114, l'accueil s'affiche et l'entrée de test a disparu de Récents, de Séances et de l'historique des Stats. | OK | 2026-12-15 | #114 |
 | AFF-02 | Affichage | Ouvrir les séances | la liste des séances du compte s'affiche | J'ouvre les séances, la liste s'affiche. | OK | 2026-12-15 | |
 | AFF-03 | Affichage | Ouvrir les stats | l'écran des stats s'affiche sans erreur | J'ouvre les stats, l'écran s'affiche. | OK | 2026-12-15 | |
@@ -497,6 +499,18 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Préconditions : séance en cours avec au moins une série saisie.
 - Étapes : déployer une nouvelle version. Sans toucher au bandeau, fermer complètement l'application, la rouvrir.
 - Attendu : la nouvelle version est en place au lancement et la reprise de séance est proposée avec la série saisie et le bon chronomètre.
+
+### RET-01
+
+- Préconditions : deux déploiements réussis de l'API sur la recette, le plus ancien encore disponible chez l'hébergeur. Compte de test avec une séance.
+- Étapes : suivre « Retour arrière de l'API » de [deploiement-correctifs.md](../exploitation/deploiement-correctifs.md). Relever l'heure de début et l'heure où `/health/ready` répond. Se connecter, enregistrer une séance. Remettre le dernier déploiement, réactiver les déploiements automatiques, relire la séance.
+- Attendu : l'API répond après chaque étape, la séance enregistrée pendant le retour arrière est toujours là à la fin.
+
+### RET-02
+
+- Préconditions : deux déploiements réussis de la PWA sur la recette, qui contiennent tous les deux la détection des nouvelles versions (#198). Application ouverte sur le dernier.
+- Étapes : suivre « Retour arrière de la PWA » de [deploiement-correctifs.md](../exploitation/deploiement-correctifs.md). Revenir dans l'application sans vider le cache, toucher « Mettre à jour », lire le numéro du build. Remettre le dernier déploiement et recommencer.
+- Attendu : le bandeau s'affiche à chaque changement et le numéro du build est celui du déploiement en ligne.
 
 ## Suivi
 

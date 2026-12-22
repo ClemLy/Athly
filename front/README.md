@@ -4,8 +4,8 @@
 
 **React Native, Expo, PWA. Stockage local AsyncStorage, gamification complète, social et multijoueur**
 
-![React Native](https://img.shields.io/badge/React_Native-0.81.5-61DAFB?style=flat-square&logo=react)
-![Expo](https://img.shields.io/badge/Expo-54-000020?style=flat-square&logo=expo)
+![React Native](https://img.shields.io/badge/React_Native-0.86.3-61DAFB?style=flat-square&logo=react)
+![Expo](https://img.shields.io/badge/Expo-57-000020?style=flat-square&logo=expo)
 ![React Navigation](https://img.shields.io/badge/React_Navigation-7-6b52ae?style=flat-square)
 ![AsyncStorage](https://img.shields.io/badge/Stockage-AsyncStorage-34D399?style=flat-square)
 ![Axios](https://img.shields.io/badge/Axios-1.18-5A29E4?style=flat-square)
@@ -103,23 +103,23 @@ Système de spotlight en huit chapitres qui met en surbrillance les éléments r
 
 | Couche | Technologie | Version |
 |--------|-------------|---------|
-| Framework | React Native | 0.81.5 |
-| Runtime React | React | 19.1.0 |
-| Environnement | Expo | 54.x |
+| Framework | React Native | 0.86.3 |
+| Runtime React | React | 19.2.3 |
+| Environnement | Expo | 57.x |
 | Navigation | React Navigation (native, bottom-tabs, stack, native-stack) | 7.x |
 | Stockage local | AsyncStorage | 2.2.0 |
-| Token sécurisé | Expo SecureStore | 15.x |
-| HTTP client | Axios | 1.18 |
-| Animations | Lottie React Native | 7.3.1 |
+| Token sécurisé | Expo SecureStore | 57.x |
+| HTTP client | Axios | 1.22 |
+| Animations | Lottie React Native | 7.3 |
 | Graphiques | React Native Chart Kit | 6.12 |
-| SVG | React Native SVG | 15.12 |
+| SVG | React Native SVG | 15.15 |
 | Icônes | Expo Vector Icons (Ionicons) | 15.x |
-| Haptique | Expo Haptics | 15.x |
-| Dégradés | Expo Linear Gradient | 15.x |
-| Gestes | React Native Gesture Handler | 2.28 |
-| Notifications | Expo Notifications | 0.32 |
-| Authentification Google | Expo Auth Session | 7.x |
-| Support web | React Native Web | 0.19 |
+| Haptique | Expo Haptics | 57.x |
+| Dégradés | Expo Linear Gradient | 57.x |
+| Gestes | React Native Gesture Handler | 2.32 |
+| Notifications | Expo Notifications | 57.x |
+| Authentification Google | Expo Auth Session | 57.x |
+| Support web | React Native Web | 0.21 |
 | Variables d'environnement | react-native-dotenv | 3.x |
 | Tests | Jest, Babel Jest | 29.x |
 
@@ -142,6 +142,7 @@ Stocké localement (AsyncStorage)
   - Quêtes quotidiennes et état du bonus
   - Rituels de récupération
   - Exercices personnalisés, séances sauvegardées
+    (historique, exercices, séances et thème sont aussi copiés dans le compte)
   - Progression et complétion du tutoriel interactif
   - Paramètres développeur (God Mode, bypass anti-triche)
 ```
@@ -269,7 +270,7 @@ front/
       TutorialContext.js
       ToastContext.js
 
-    screens/                21 écrans
+    screens/                Écrans, par domaine
       Auth/                 Login, Register, EmailVerification, ForgotPassword
       Home/                 HomeScreen
       Workouts/             WorkoutList, Workout, Builder, ManualCreator,
@@ -293,7 +294,9 @@ front/
       common/                  Modales partagées, barrel d'export
       inputs/, ui/, web/       Composants transverses
 
-    services/                Barrel d'export unique, 17 fichiers
+    services/                Barrel d'export unique
+      cloudCollection.js      Sauvegarde du compte : file d'attente et fusion
+      historyRecovery.service.js Reconstruction d'un historique perdu
       stats.service.js        XP, streak, logs AsyncStorage, source de vérité locale
       quest.service.js        Modèles de quêtes, sélection déterministe du jour
       auth.service.js, workouts.service.js, savedWorkouts.service.js,
@@ -529,7 +532,7 @@ Persistés dans AsyncStorage, rechargés à chaque focus de l'écran concerné.
 npm test
 ```
 
-3 suites Jest sur les modules JS purs (données et services sans dépendance React Native), exécutées via Babel en environnement Node : intégrité structurelle du catalogue de chapitres du tutoriel, non-régression des rituels de récupération, comportement du service de synchronisation d'XP.
+Suites Jest sur les modules JavaScript sans dépendance à React Native, exécutées via Babel en environnement Node : catalogues, calcul de l'XP et des statistiques, sauvegarde du compte, durée de séance, installation et mise à jour de la PWA.
 
 ---
 
