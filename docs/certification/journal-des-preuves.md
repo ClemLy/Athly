@@ -748,3 +748,20 @@ Résultats : back, 41 suites et 904 tests passés (`npx jest --runInBand --force
 Prévu, non fait : le passage de ces tests dans la CI, après l'envoi de la branche.
 
 Preuve : [#61](https://github.com/ClemLy/Athly/issues/61).
+
+## 2026-12-22 : documentation de la V2 (#59, #65, #72, #153)
+
+- `CHANGELOG.md` et `docs/releases/v1.0.0.md` : contenu des versions 1.0.0 et 2.0.0-rc.1 et des changements non publiés, relevé dans l'historique Git et les tags.
+- `docs/exploitation/deploiement-correctifs.md` : chemin d'un correctif, critères de décision, retour arrière de l'API et de la PWA. Le correctif #114 y est suivi de l'issue à la fusion dans `main`. Les cas RET-01 et RET-02 sont ajoutés au cahier, non joués.
+- `docs/ARCHITECTURE.md` et `docs/MODELE-MONGODB.md` : schémas avec légende, neuf collections, relations, index, choix de modélisation, écrits d'après le code. `ARCHITECTURE-SECURITE.md` et les trois README sont corrigés là où ils ne correspondaient plus (versions, dossiers, limite de taille des requêtes, seuil de l'audit).
+- `docs/certification/synthese-entretiens.md` : synthèse de cinq entretiens, retours classés et rattachés à #150 et #151.
+
+La relecture des index a montré que `exerciserecords` n'en a pas : #209.
+
+Vérifié : les quatre schémas Mermaid passent l'analyseur de `mermaid`, les liens relatifs des fichiers modifiés existent. Back, 41 suites et 904 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 31 suites et 334 tests passés (`npm test`), `npm run build:web` sans erreur. `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+La CI de #61, notée comme prévue dans l'entrée précédente, est passée sur la PR #208 : [exécution](https://github.com/ClemLy/Athly/actions/runs/51030675430).
+
+Prévu, non fait : publier les notes dans la release v1.0.0, essayer le retour arrière sur la recette (RET-01, RET-02).
+
+Preuves : [#59](https://github.com/ClemLy/Athly/issues/59), [#65](https://github.com/ClemLy/Athly/issues/65), [#72](https://github.com/ClemLy/Athly/issues/72), [#153](https://github.com/ClemLy/Athly/issues/153).
