@@ -717,3 +717,14 @@ Cahier : MAJ-01 à MAJ-06 ajoutés, non joués.
 Prévu, non fait : jouer MAJ-01 à MAJ-06 sur la recette avec deux déploiements de suite.
 
 Preuve : [#198](https://github.com/ClemLy/Athly/issues/198).
+## 2026-12-22 : audit des dépendances du front (#206)
+
+L'étape d'audit du front bloquait la CI. La dépendance en cause, `plist`, est indirecte (`expo`, `@expo/config-plugins`, `xcode`, `simple-plist`). Elle sert à la configuration des builds iOS. Le build web charge le module, le code de l'app ne l'utilise pas.
+
+Aucune mise à jour normale ne suffisait : `simple-plist` demande `plist` 3. J'ai ajouté un `overrides` de `plist` en `^5.0.1` dans `front/package.json`, la version installée est 5.2.2. La version d'Expo, le seuil de l'audit et la liste des exceptions ne changent pas.
+
+Vérifié : `simple-plist` écrit puis relit un plist en XML et en binaire, `npx expo config --type introspect` lit la configuration iOS. Aucun build iOS n'a été lancé.
+
+Dans `front` : `npm ci --legacy-peer-deps` passe, `npm audit --omit=dev --audit-level=high` passe, 29 suites et 317 tests passés (`npm test`), build web sans erreur (`npm run build:web`). Dans `back` : le même audit passe.
+
+Preuve : [#206](https://github.com/ClemLy/Athly/issues/206).
