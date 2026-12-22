@@ -67,7 +67,7 @@ export function PrimaryButton({ label, onPress, loading = false, disabled = fals
         accessibilityState={{ busy: loading, disabled: inactive }}
         style={[s.primary, disabled && !loading && s.primaryDisabled]}
       >
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryTxt}>{label}</Text>}
+        {loading ? <ActivityIndicator color={Colors.backgroundDeep} /> : <Text style={s.primaryTxt}>{label}</Text>}
       </Pressable>
     </Animated.View>
   );
@@ -132,7 +132,7 @@ const s = StyleSheet.create({
     shadowOpacity: 0.35, shadowRadius: 18, elevation: 8,
   },
   primaryDisabled: { opacity: 0.5 },
-  primaryTxt: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 0.2 },
+  primaryTxt: { color: Colors.backgroundDeep, fontSize: 16, fontWeight: '800', letterSpacing: 0.2 },
 
   showcase: { alignItems: 'center' },
   showcaseMeta: { alignItems: 'center', marginTop: 2 },

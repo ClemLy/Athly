@@ -135,7 +135,7 @@ MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/<dbname>?retryWr
 
 # JWT (obligatoire au démarrage)
 JWT_SECRET=secret_long_et_aleatoire
-JWT_EXPIRES_IN=1d
+JWT_EXPIRES_IN=7d
 
 # Refresh token (optionnel, non utilisé par l'implémentation actuelle)
 REFRESH_TOKEN_SECRET=
@@ -359,7 +359,7 @@ POST /api/auth/reset-password
 Authorization: Bearer <token>
 ```
 
-Expiration selon `JWT_EXPIRES_IN` (défaut 1 jour). Algorithme épinglé HS256, jamais de log du token ou des headers d'authentification.
+Expiration selon `JWT_EXPIRES_IN` (7 jours retenus par la [décision 0002](../docs/decisions/0002-duree-session-jwt.md), 1 jour si la variable est absente). Algorithme épinglé HS256, jamais de log du token ou des headers d'authentification.
 
 ---
 

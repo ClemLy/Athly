@@ -790,3 +790,19 @@ Relevé pendant l'inventaire : effacement d'une séance dans toutes les collecti
 Prévu, non fait : lancer la purge sur la recette, dans l'ordre sauvegarde, simulation, purge.
 
 Preuves : [#69](https://github.com/ClemLy/Athly/issues/69), [#70](https://github.com/ClemLy/Athly/issues/70).
+
+## 2026-12-22 : session, page de connexion et couverture du front (#81, #68, #66)
+
+- Session : `sessionDuree.test.js` vérifie que la durée du jeton suit `JWT_EXPIRES_IN`, qu'un jeton de 7 jours est accepté le sixième jour et refusé après le septième. L'exemple de configuration et le README du back passent à 7 jours. La valeur par défaut du code reste d'un jour, comme l'écrit la décision 0002.
+- Séance en cours : sur un build local, avec un jeton de 40 secondes, l'application revient à la connexion. Après reconnexion, « Reprendre » rend la série faite, l'heure de début et la charge saisie au moment du refus. Script Playwright local, non versionné.
+- Page de connexion : cinq écarts Lighthouse corrigés, trois gardés avec leur raison. Accessibilité mobile de 85 à 100. La performance mobile ne change pas : #217.
+- Couverture du front sans interface : lignes de 51,44 % à 92,19 %, avec un objectif vérifié par `npm run test:coverage`. Les écrans et les composants ne sont pas mesurés.
+- Trois défauts de calcul trouvés par ces tests et corrigés : semaines de suite d'un trophée, carte d'activité annuelle, agrégat par mois.
+
+Résultats : back, 44 suites et 942 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 45 suites et 609 tests passés (`npm run test:coverage`), `npm run build:web` sans erreur. `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+Cahier : CON-04 partiel, à jouer sur la recette.
+
+Prévu, non fait : le passage de la couverture dans la CI, après l'envoi de la branche. L'état des cases et le contraste des autres écrans sont notés dans #67.
+
+Preuves : [Lighthouse](preuves/2026-12-22-lighthouse-connexion.md), [couverture](preuves/2026-12-22-couverture-front.md), [#81](https://github.com/ClemLy/Athly/issues/81), [#68](https://github.com/ClemLy/Athly/issues/68), [#66](https://github.com/ClemLy/Athly/issues/66).

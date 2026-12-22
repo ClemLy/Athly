@@ -201,7 +201,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
                 accessibilityState={{ busy: step1Loading, disabled: step1Loading }}
               >
                 {step1Loading
-                  ? <ActivityIndicator color="#fff" />
+                  ? <ActivityIndicator color={Colors.backgroundDeep} />
                   : <Text style={s.btnText}>Recevoir un code</Text>
                 }
               </TouchableOpacity>
@@ -296,7 +296,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
                 accessibilityState={{ busy: step2Loading, disabled: step2Loading }}
               >
                 {step2Loading
-                  ? <ActivityIndicator color="#fff" />
+                  ? <ActivityIndicator color={Colors.backgroundDeep} />
                   : <Text style={s.btnText}>Changer mon mot de passe</Text>
                 }
               </TouchableOpacity>
@@ -371,7 +371,7 @@ const s = StyleSheet.create({
     shadowColor: Colors.primary, shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4, shadowRadius: 16, elevation: 8,
   },
-  btnText:      { color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
+  btnText:      { color: Colors.backgroundDeep, fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
 
   resendRow:      { alignItems: 'center', marginTop: 16, paddingVertical: 12, minHeight: 44, justifyContent: 'center' },
   resendText:     { color: Colors.primary, fontSize: 14, fontWeight: '600' },

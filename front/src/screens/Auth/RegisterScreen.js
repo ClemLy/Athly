@@ -363,11 +363,11 @@ export default function RegisterScreen({ navigation }) {
               onPress={() => { haptics.selection(); setAccepted((v) => !v); if (consentErr) setConsentErr(''); }}
               activeOpacity={0.8}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: accepted }}
+              aria-checked={accepted}
               accessibilityLabel="J'ai 15 ans ou plus et j'accepte les conditions d'utilisation et la politique de confidentialité"
             >
               <View style={[s.checkbox, accepted && s.checkboxActive, consentErr && !accepted && s.checkboxError]}>
-                {accepted && <Ionicons name="checkmark" size={13} color="#fff" />}
+                {accepted && <Ionicons name="checkmark" size={13} color={Colors.backgroundDeep} />}
               </View>
               <Text style={s.consentTxt}>
                 J'ai 15 ans ou plus et j'accepte les{' '}

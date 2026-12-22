@@ -19,6 +19,7 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 
 ### Modifié
 
+- Écrans de connexion et d'inscription : texte sombre sur les boutons orange, bouton d'affichage du mot de passe agrandi, état des cases annoncé aux lecteurs d'écran (#68).
 - 15 ans minimum pour les nouveaux comptes, déclarés à l'inscription (#70).
 - Page de confidentialité mise à jour (#70).
 - Le rappel de pesée ne s'affiche que pour un compte qui a déjà une pesée (#70).
@@ -30,6 +31,8 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 
 ### Corrigé
 
+- Le trophée « Discipline de Fer » se débloque quelle que soit la période de l'année (#66).
+- La carte d'activité annuelle n'est plus décalée après un passage à l'heure d'hiver (#66).
 - L'écran de fin de séance n'annonce plus un gain absorbé par le plancher d'XP (#124).
 - La durée d'une séance est relue à la validation, même après un passage en arrière-plan (#135).
 - Les écrans de connexion et d'inscription défilent sur téléphone (#174).

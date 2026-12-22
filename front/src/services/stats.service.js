@@ -512,8 +512,9 @@ export function aggregateGlobal(logs, period) {
     bucketFn = monthKey;
     bucketCount = 12;
     for (let i = 11; i >= 0; i -= 1) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - i);
+      // Le 1er du mois : un 31 reculé d'un mois retomberait dans le mois suivant.
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const k = monthKey(d);
       const lbl = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'][d.getMonth()];
       buckets.set(k, { label: lbl, value: 0, key: k });
@@ -800,7 +801,7 @@ export function aggregateActivityHeatmap(logs) {
 
   // Construit les 53 colonnes
   const cols = [];
-  let cursor = new Date(gridStart);
+  const cursor = new Date(gridStart);
   const todayMs = today.getTime();
   const rangeStartMs = rangeStart.getTime();
 
@@ -817,7 +818,8 @@ export function aggregateActivityHeatmap(logs) {
         intensity: inRange ? intensityFor(vol) : 0,
         inRange,
       });
-      cursor = new Date(cMs + 86400000);
+      // Pas + 24 h : le jour du passage à l'heure d'hiver en compte 25.
+      cursor.setDate(cursor.getDate() + 1);
     }
     cols.push(week);
   }

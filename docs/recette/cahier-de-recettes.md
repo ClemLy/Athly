@@ -28,7 +28,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | CON-01 | Connexion | Connexion avec des identifiants valides | accès à l'accueil | Je me connecte avec un compte existant de la base restaurée et j'arrive sur l'accueil. | OK | 2026-12-15 | |
 | CON-02 | Connexion | Mot de passe erroné | message d'erreur identique à celui d'un email inconnu | Vérifié par un test automatique : authCodesLimites.test.js, « renvoie la même réponse que pour une adresse inconnue » ; même statut 401, même code INVALID_CREDENTIALS, même message. | OK | 2026-12-21 | |
 | CON-03 | Connexion | Plus de 20 tentatives en 15 minutes | limitation de débit avec un message | | | | |
-| CON-04 | Connexion | Session expirée | retour à la connexion, données locales conservées | | | | |
+| CON-04 | Connexion | Session expirée pendant une séance, puis reconnexion | retour à la connexion, données locales conservées, séance reprise avec ses séries et son chronomètre | Conforme sur un build local avec une base en mémoire et un jeton de 40 secondes, navigateur sans interface. La série faite, l'heure de début et la charge saisie au moment du refus sont retrouvées. Expiration à 7 jours vérifiée par sessionDuree.test.js. À jouer sur la recette. | Partiel | 2026-12-22 | #81 |
 | CON-05 | Connexion | Connexion avec un email qui n'a pas de compte | réponse 401, même message que pour un mot de passe erroné | Un email sans compte renvoie 401 INVALID_CREDENTIALS. | OK | 2026-12-15 |  |
 | CON-06 | Connexion | Appeler une route protégée sans jeton | réponse 401, accès refusé | Une route protégée sans jeton renvoie 401. | OK | 2026-12-15 |  |
 | CON-07 | Connexion | Appeler une route protégée avec un jeton invalide ou modifié | réponse 401, retour à la connexion | Une route protégée avec un jeton invalide renvoie 401. Code d'erreur exact non relevé. | OK | 2026-12-15 |  |
@@ -547,3 +547,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-21 | PWA de recette, Android (Samsung), Chrome | 1 (AND-01) ; DUR-02 précisé, non compté | 1 | 0 | 0 | |
 | 2026-12-22 | tests automatiques du back | 2 rejoués (DRO-02, GAI-05) | 2 | 0 | 0 | |
 | 2026-12-22 | tests automatiques du back et build local | 6 dont 5 partiels (DON-02 à DON-06) | 1 | 0 | 0 | |
+| 2026-12-22 | build local et test automatique du back | 1 dont 1 partiel (CON-04) | 0 | 0 | 0 | |

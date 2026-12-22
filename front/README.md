@@ -529,10 +529,13 @@ Persistés dans AsyncStorage, rechargés à chaque focus de l'écran concerné.
 ## Tests
 
 ```bash
-npm test
+npm test                 # tests seuls
+npm run test:coverage    # tests et couverture
 ```
 
-Suites Jest sur les modules JavaScript sans dépendance à React Native, exécutées via Babel en environnement Node : catalogues, calcul de l'XP et des statistiques, sauvegarde du compte, durée de séance, installation et mise à jour de la PWA.
+Suites Jest sur les modules JavaScript sans dépendance à React Native, exécutées via Babel en environnement Node : catalogues, calcul de l'XP et des statistiques, sauvegarde du compte, durée de séance, installation et mise à jour de la PWA. Les tests ne lisent pas `.env`.
+
+La couverture porte sur `src/api`, `src/constants`, `src/data`, `src/services` et `src/utils`. Les écrans, les composants, les contextes et les hooks ne sont pas mesurés. Objectif : 85 % des instructions, des fonctions et des lignes, 70 % des branches. En dessous, la commande échoue, en local comme en CI. Le détail par fichier est dans `coverage/index.html`.
 
 ---
 
