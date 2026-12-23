@@ -946,3 +946,23 @@ Résultats, relancés le 2026-12-23 pour les tests du back et du front : back, 4
 Prévu, non fait : rejouer HOR-01 et HOR-02 sur le Samsung.
 
 Preuves : [écran de séance hors ligne](preuves/2026-12-22-seance-hors-ligne-bandeau.png), [#232](https://github.com/ClemLy/Athly/issues/232).
+
+## 2026-12-23 : recette sur Samsung après #232 et #234 (#71, #75, #190)
+
+PWA de recette installée, après les PR #235 et #233. Résultats relevés à la main sur le téléphone.
+
+- HOR-01 : séance terminée en mode avion, présente dans l'historique après le retour du réseau. Le bandeau ne bloque plus la séance. Noté partiel : la lecture depuis un autre navigateur n'est pas relevée.
+- HOR-02 : application fermée puis rouverte en mode avion, elle s'ouvre avec mes données. OK.
+- FIN-04 : même XP sur l'écran de fin, dans « Récents » et dans l'historique. OK.
+- MAJ-01 : aucune fenêtre pendant la séance. OK.
+- MAJ-02 : la fenêtre affichée était celle de rechargement, puis l'application était à jour. Noté partiel : le bouton « Mettre à jour » reste à jouer.
+- Trois quêtes et leur bonus validés, niveau et rang gagnés.
+- Icônes, courbe de poids et coffres affichés après le changement de dépendance (#234).
+
+Photos d'exercices (#229) : affichées sur le téléphone. Sur un build local servi avec la politique de sécurité de `front/vercel.json`, les photos du développé couché sont refusées et l'application affiche « La démonstration n'a pas pu se charger ». Sans cette politique, elles s'affichent. L'écart n'est pas expliqué, #229 reste ouverte.
+
+Une séance oubliée depuis la veille a été enregistrée avec 1080 minutes. Ajouté à #146.
+
+Prévu, non fait : MAJ-02 avec le bouton « Mettre à jour », MAJ-07, FIN-02 et FIN-03.
+
+Preuves : [cahier de recettes](../recette/cahier-de-recettes.md), [#75](https://github.com/ClemLy/Athly/issues/75), [#190](https://github.com/ClemLy/Athly/issues/190), [#232](https://github.com/ClemLy/Athly/issues/232), [#234](https://github.com/ClemLy/Athly/issues/234). CI de `develop` verte après les deux fusions : [exécution 51303435896](https://github.com/ClemLy/Athly/actions/runs/51303435896).
