@@ -884,6 +884,23 @@ Résultats : back, 46 suites et 975 tests passés (`npx jest --runInBand --force
 
 Prévu, non fait : jouer HOR-01 et HOR-02 sur le téléphone. Refaire un déploiement sur un environnement neuf avec le manuel seul.
 
+## 2026-12-23 : dépendance indirecte de react-native-svg (#234)
+
+L'étape d'audit du front bloquait la CI. La dépendance en cause, `domutils`, est indirecte (`react-native-svg`, `css-select`). Elle ne sert qu'au module `react-native-svg/css`, que l'application n'importe pas.
+
+Aucune mise à jour normale ne suffisait : la dernière version de `react-native-svg` demande `css-select` 5. J'ai ajouté un `overrides` de `css-select` en `^7.0.0` dans `front/package.json`. Versions installées : `css-select` 7.0.0 et `domutils` 4.1.2. La version d'Expo, le seuil de l'audit et la liste des exceptions ne changent pas.
+
+Vérifié dans un navigateur sans interface :
+
+- Une page d'essai non versionnée appelle `SvgCss` et `inlineStyles`, puis affiche un dégradé et deux graphiques. Le résultat du module CSS, le HTML et l'image sont identiques avant et après, sans erreur.
+- Dans l'application construite, avec un compte et des pesées fictifs : les icônes, la courbe de poids et les coffres s'affichent, sans erreur.
+
+Résultats : back, 47 suites et 981 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 50 suites et 652 tests passés (`npm run test:coverage`), `npm run build:web` sans erreur. Test de fumée, 3 tests passés (`npm run build && npm test` dans `e2e/`). `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+Non testé : l'affichage sur un téléphone.
+
+Preuve : [#234](https://github.com/ClemLy/Athly/issues/234).
+
 ## 2026-12-22 : test de fumée, bonus Multi, coffres et documentation (#76, #77, #116, #226, #227)
 
 **Test de fumée (#76).** Playwright, en dépendance de développement, dans un dossier `e2e/` à part. Il lance la PWA construite, l'API et une base en mémoire, avec des comptes fictifs. Tout appel vers l'extérieur est bloqué.
