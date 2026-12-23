@@ -5,6 +5,7 @@ const Friendship = require('../models/Friendship');
 const User       = require('../models/User');
 const Workout    = require('../models/Workout');
 const ExerciseRecord = require('../models/ExerciseRecord');
+const { isBlockedBetween, noContactIds } = require('../services/block.service');
 const { ACHIEVEMENT_CATALOG } = require('./reward.controller');
 const { LOCAL_TROPHY_CATALOG } = require('../data/localTrophyCatalog');
 
@@ -123,8 +124,9 @@ exports.sendFriendRequest = async (req, res, next) => {
     }
 
     // ── L'utilisateur cible existe-t-il ? ────────────────────────────────
+    // Un blocage donne la même réponse qu'un compte inexistant : il n'est pas révélé.
     const targetUser = await User.findById(friendId).select('_id');
-    if (!targetUser) {
+    if (!targetUser || await isBlockedBetween(myId, friendId)) {
       return next(createError('Ce compte est introuvable.', 404));
     }
 
@@ -150,6 +152,11 @@ exports.sendFriendRequest = async (req, res, next) => {
       requester: myId,
       recipient: friendId,
     });
+    // Blocage posé pendant l'envoi, après le contrôle ci-dessus.
+    if (await isBlockedBetween(myId, friendId)) {
+      await friendship.deleteOne();
+      return next(createError('Ce compte est introuvable.', 404));
+    }
 
     return res.status(201).json({
       success: true,
@@ -432,7 +439,8 @@ exports.searchUsers = async (req, res, next) => {
     }
     const [, pseudo, discriminator] = match;
 
-    const users = await User.find({ _id: { $ne: myId }, pseudo, discriminator })
+    const hidden = await noContactIds(myId);
+    const users = await User.find({ _id: { $nin: [myId, ...hidden] }, pseudo, discriminator })
       .collation({ locale: 'en', strength: 2 })
       .select(FRIEND_PUBLIC_FIELDS)
       .limit(1);

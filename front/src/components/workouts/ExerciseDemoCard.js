@@ -7,9 +7,9 @@ import { getExerciseDemo } from '../../data/exerciseMedia';
 import ExerciseFigure from '../figure/ExerciseFigure';
 
 // ─── ExerciseDemoCard ─────────────────────────────────────────────────────────
-// Carte « Voir le mouvement » de l'écran d'exercice : la photo de départ de la
-// démonstration en vignette (on voit tout de suite de quel mouvement il s'agit),
-// et un geste pour ouvrir la démo en boucle. Sans démo, on propose YouTube.
+// Carte « Voir le mouvement » de l'écran d'exercice : la première position
+// du mouvement en vignette (on voit tout de suite de quel mouvement il s'agit),
+// et un geste pour ouvrir la démo en boucle. Sans démo, on propose une vidéo.
 //
 // Props : exercise (nom, muscles, videoUrl)
 
@@ -36,7 +36,7 @@ export default function ExerciseDemoCard({ exercise }) {
           {demo?.figure ? (
             <ExerciseFigure spec={demo.figure} t={0.75} style={styles.thumbFig} />
           ) : demo ? (
-            <Image source={{ uri: demo.frames[0] }} style={styles.thumbImg} resizeMode="cover" />
+            <Image source={{ uri: demo.frames[0] }} style={styles.thumbImg} resizeMode="contain" />
           ) : (
             <Ionicons name="logo-youtube" size={26} color={Colors.textPrimary} />
           )}
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  thumbImg: { width: '100%', height: '100%' },
+  thumbImg: { width: '100%', height: '100%', backgroundColor: '#fff' },
   thumbFig: { width: '100%', height: '100%', aspectRatio: undefined },
   playBadge: {
     position: 'absolute',

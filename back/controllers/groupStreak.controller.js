@@ -9,6 +9,7 @@ const { addUniqueItemOnce } = require('../services/inventory.service');
 const { checkAndUnlockAchievements } = require('./reward.controller');
 const { checkAndUnlockTitles } = require('./title.controller');
 const { levelFromXP, getRankForLevel } = require('../utils/levelHelpers');
+const { isBlockedBetween, noContactIds } = require('../services/block.service');
 const { sendPushToUser } = require('../services/push.service');
 const { SHAKE_TROLL_MESSAGES } = require('../data/shakeMessages');
 
@@ -528,6 +529,10 @@ exports.shakeMember = async (req, res, next) => {
       return next(createError("Ce membre ne fait pas partie du groupe.", 404));
     }
 
+    if (await isBlockedBetween(myId, memberId)) {
+      return next(createError("Tu ne peux pas secouer ce membre.", 422));
+    }
+
     // Vérifier que la cible n'a pas encore validé sa séance aujourd'hui
     const todayStart = startOfToday();
     const tomorrow   = new Date(todayStart);
@@ -644,7 +649,8 @@ exports.checkAndUpdateGroupStreaks = async (req, res, next) => {
     const allValidated  = workoutChecks.every((w) => w !== null);
 
     if (!allValidated) {
-      const pendingMembers = memberIds.filter((_, i) => workoutChecks[i] === null);
+      const hidden = await noContactIds(myId);
+      const pendingMembers = memberIds.filter((id, i) => workoutChecks[i] === null && !hidden.has(id));
       return res.status(200).json({
         success:        true,
         allValidated:   false,
@@ -788,7 +794,10 @@ exports.getMyGroup = async (req, res, next) => {
     // attendre la prochaine validation — group est un document Mongoose,
     // on construit la réponse à part pour ne pas le muter.
     const xpBonus = computeGroupXpBonus(group.members.length, group.currentStreak);
-    const membersWithWeather = await attachWeatherStatuses(group.members);
+    // Après un blocage, chacun garde sa place mais ne voit plus l'activité de l'autre.
+    const hidden = await noContactIds(myId);
+    const membersWithWeather = (await attachWeatherStatuses(group.members))
+      .map((m) => (hidden.has(String(m._id)) ? { ...m, weatherStatus: null } : m));
 
     // Membres déjà secoués aujourd'hui par MOI — permet au front de griser
     // leur bouton "Secouer" plutôt que de laisser échouer un second clic.
@@ -800,10 +809,11 @@ exports.getMyGroup = async (req, res, next) => {
       .map((s) => s.to.toString());
 
     const { shakes: _shakes, ...groupPlain } = group.toObject();
+    const shameBreakers = groupPlain.shameBreakers.filter((b) => !hidden.has(String(b._id)));
 
     return res.status(200).json({
       success: true,
-      group:   { ...groupPlain, members: membersWithWeather, xpBonus, shakenTodayByMe },
+      group:   { ...groupPlain, shameBreakers, members: membersWithWeather, xpBonus, shakenTodayByMe },
       invites,
     });
   } catch (err) {

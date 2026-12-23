@@ -2,8 +2,8 @@
 
 const User              = require('../models/User');
 const { drawChestItem } = require('../services/chest.service');
-const { consumeItemAtomic, exchangeChest, addUniqueItemOnce, purgeEmptyEntries } = require('../services/inventory.service');
-const { levelFromXP, getRankForLevel } = require('../utils/levelHelpers');
+const { consumeWithEffect, exchangeChest, addUniqueItemOnce, purgeEmptyEntries } = require('../services/inventory.service');
+const { levelFromXPExpr, rankForLevelExpr } = require('../utils/levelHelpers');
 const { checkAndUnlockAchievements }   = require('./reward.controller');
 const { checkAndUnlockTitles }         = require('./title.controller');
 const { recordActivityEvent }          = require('../services/activity.service');
@@ -40,65 +40,24 @@ const CLAIMABLE_COSMETICS = {
   },
 };
 
-/**
- * Crédite atomiquement `amount` XP et recalcule level/rank si un palier est
- * franchi. Deux écritures ($inc puis $set conditionnel) mais aucune lecture
- * intermédiaire mutable : pas de fenêtre de perte d'XP entre deux consommations
- * simultanées (contrairement à un read → mutate en mémoire → save()).
- */
-async function applyXpGain(userId, amount) {
-  const updated = await User.findOneAndUpdate(
-    { _id: userId },
-    { $inc: { xp: amount } },
-    { returnDocument: 'after' },
-  );
-  if (!updated) return null;
+// Effets des consommables : étapes ajoutées à l'écriture qui retire l'objet
+// (consumeWithEffect). Le rang se calcule sur le niveau de l'étape précédente.
+const orZero = (field) => ({ $ifNull: [field, 0] });
+const updateRank = { $set: { rank: rankForLevelExpr('$level') } };
+const gainXp = (amount) => [
+  { $set: { xp: { $add: [orZero('$xp'), amount] } } },
+  { $set: { level: levelFromXPExpr('$xp') } },
+  updateRank,
+];
 
-  const newLevel = levelFromXP(updated.xp);
-  if (newLevel === updated.level) return updated;
-
-  return User.findOneAndUpdate(
-    { _id: userId },
-    { $set: { level: newLevel, rank: getRankForLevel(newLevel) } },
-    { returnDocument: 'after' },
-  );
-}
-
-// Effets des consommables — chaque effet est une opération atomique côté DB,
-// jamais un mutate-en-mémoire + save() (qui perdrait des écritures concurrentes
-// sur xp/streakGels si deux items sont utilisés au même instant).
 const ITEM_EFFECTS = {
-  ENERGY_DRINK:        (userId) => applyXpGain(userId, 150),
-  DOUBLE_XP:           (userId) => applyXpGain(userId, 200),
-  TRIPLE_XP:           (userId) => applyXpGain(userId, 300),
-  QUINTUPLE_XP:        (userId) => applyXpGain(userId, 500),
-
-  // Pipeline d'agrégation dans l'update : le plafond à 3 est calculé côté
-  // MongoDB en une seule écriture atomique (pas de read-then-clamp en JS).
-  STREAK_FREEZE: (userId) => User.findOneAndUpdate(
-    { _id: userId },
-    [{ $set: { streakGels: { $min: [{ $add: ['$streakGels', 1] }, 3] } } }],
-    { returnDocument: 'after', updatePipeline: true },
-  ),
-  SUPER_STREAK_FREEZE: (userId) => User.findOneAndUpdate(
-    { _id: userId },
-    { $set: { streakGels: 3 } },
-    { returnDocument: 'after' },
-  ),
-
-  LEVEL_COUPON: async (userId) => {
-    const updated = await User.findOneAndUpdate(
-      { _id: userId },
-      { $inc: { level: 1 } },
-      { returnDocument: 'after' },
-    );
-    if (!updated) return null;
-    return User.findOneAndUpdate(
-      { _id: userId },
-      { $set: { rank: getRankForLevel(updated.level) } },
-      { returnDocument: 'after' },
-    );
-  },
+  ENERGY_DRINK:        gainXp(150),
+  DOUBLE_XP:           gainXp(200),
+  TRIPLE_XP:           gainXp(300),
+  QUINTUPLE_XP:        gainXp(500),
+  STREAK_FREEZE:       [{ $set: { streakGels: { $min: [{ $add: [orZero('$streakGels'), 1] }, 3] } } }],
+  SUPER_STREAK_FREEZE: [{ $set: { streakGels: 3 } }],
+  LEVEL_COUPON:        [{ $set: { level: { $add: [orZero('$level'), 1] } } }, updateRank],
 };
 
 const VALID_USE_ITEMS = Object.keys(ITEM_EFFECTS);
@@ -184,11 +143,8 @@ exports.openChest = async (req, res, next) => {
  *
  * Body : { itemType: string } — doit être une clé de CLAIMABLE_COSMETICS.
  *
- * Flux atomique :
- *  1. Consomme 1 unité de l'item (garde anti double-spend habituelle).
- *  2. Débloque définitivement le cosmétique ($addToSet unlockedCosmetics)
- *     et, pour les cadres, l'équipe automatiquement — en une seule écriture
- *     avec l'étape précédente pour éviter toute fenêtre incohérente.
+ * En une seule écriture : retire l'objet, débloque le cosmétique et, pour les
+ * cadres, l'équipe.
  *
  * Idempotent au sens sécurité : sans l'item en inventaire, rien ne se passe.
  */
@@ -206,23 +162,18 @@ exports.claimUniqueItem = async (req, res, next) => {
       ));
     }
 
-    const consumed = await consumeItemAtomic(req.user.id, itemType);
-    if (!consumed) {
+    const updated = await consumeWithEffect(req.user.id, itemType, [{
+      $set: {
+        unlockedCosmetics: { $setUnion: [{ $ifNull: ['$unlockedCosmetics', []] }, [spec.cosmetic]] },
+        ...(spec.equip && { [spec.equip.field]: spec.equip.value }),
+      },
+    }]);
+    if (!updated) {
       const exists = await User.exists({ _id: req.user.id });
       if (!exists) return next(createError('Ce compte est introuvable.', 404));
       return next(createError("Tu ne possèdes pas cet objet.", 400));
     }
 
-    const update = { $addToSet: { unlockedCosmetics: spec.cosmetic } };
-    if (spec.equip) update.$set = { [spec.equip.field]: spec.equip.value };
-
-    const updated = await User.findOneAndUpdate(
-      { _id: req.user.id },
-      update,
-      { returnDocument: 'after' },
-    ).select('unlockedCosmetics equippedFrame inventory');
-
-    const finalUser = await purgeEmptyEntries(req.user.id);
     const newlyUnlockedTitles = await checkAndUnlockTitles(req.user.id).catch(() => []);
 
     return res.status(200).json({
@@ -231,7 +182,7 @@ exports.claimUniqueItem = async (req, res, next) => {
       unlockedCosmetic:  spec.cosmetic,
       equippedFrame:     updated.equippedFrame,
       unlockedCosmetics: updated.unlockedCosmetics,
-      inventory:         finalUser.inventory,
+      inventory:         updated.inventory,
       newlyUnlockedTitles,
     });
   } catch (err) {
@@ -250,8 +201,8 @@ exports.claimUniqueItem = async (req, res, next) => {
  *
  * Flux :
  *  1. Valide l'itemType.
- *  2. Vérifie la possession et consomme 1 unité.
- *  3. Applique l'effet (XP, streakGels, level, rang…).
+ *  2. En une seule écriture : retire 1 unité si l'objet est possédé et applique
+ *     l'effet (XP, streakGels, level, rang).
  */
 exports.useItem = async (req, res, next) => {
   try {
@@ -264,20 +215,12 @@ exports.useItem = async (req, res, next) => {
       ));
     }
 
-    // Consommation atomique : même garde anti double-spend que openChest.
-    const consumed = await consumeItemAtomic(req.user.id, itemType);
-
-    if (!consumed) {
+    const user = await consumeWithEffect(req.user.id, itemType, ITEM_EFFECTS[itemType]);
+    if (!user) {
       const exists = await User.exists({ _id: req.user.id });
       if (!exists) return next(createError('Ce compte est introuvable.', 404));
       return next(createError("Tu ne possèdes pas cet objet.", 400));
     }
-
-    // Effet 100% atomique côté DB (xp/level/rank/streakGels) — voir ITEM_EFFECTS.
-    const user = await ITEM_EFFECTS[itemType](req.user.id);
-    if (!user) return next(createError('Ce compte est introuvable.', 404));
-
-    const finalUser = await purgeEmptyEntries(req.user.id);
 
     return res.status(200).json({
       success: true,
@@ -287,7 +230,7 @@ exports.useItem = async (req, res, next) => {
         level:      user.level,
         rank:       user.rank,
         streakGels: user.streakGels,
-        inventory:  finalUser.inventory,
+        inventory:  user.inventory,
       },
     });
   } catch (err) {

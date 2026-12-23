@@ -10,6 +10,7 @@ import * as auth from '../auth.service';
 import * as debug from '../debug.service';
 import * as inventory from '../inventory.service';
 import * as lobby from '../lobby.service';
+import * as moderation from '../moderation.service';
 import * as onboarding from '../onboarding.service';
 import * as profile from '../profile.service';
 import * as reward from '../reward.service';
@@ -33,6 +34,7 @@ const CALLS = [
 
   [() => profile.updateMyProfile({ taille: 168 }), 'put', '/users/me', { taille: 168 }],
   [() => profile.deleteHealthData(), 'delete', '/users/me/health'],
+  [() => profile.exportMyData(), 'get', '/users/me/export'],
   [() => profile.updateEquippedFrame('hex', 'iron'), 'put', '/users/me/frame', { shapeId: 'hex', colorId: 'iron' }],
   [() => profile.updateShowcase(['ignition']), 'put', '/users/me/showcase', { achievementIds: ['ignition'] }],
   [() => profile.updateRecordsShowcase(['Squat']), 'put', '/users/me/records-showcase', { exerciseNames: ['Squat'] }],
@@ -53,6 +55,11 @@ const CALLS = [
   [() => reward.checkBirthday(), 'post', '/rewards/birthday/check'],
   [() => reward.getAchievements(), 'get', '/rewards/achievements'],
   [() => reward.syncLocalAchievements(['a']), 'put', '/rewards/achievements/sync', { ids: ['a'] }],
+
+  [() => moderation.getBlockedUsers(), 'get', '/moderation/blocks'],
+  [() => moderation.blockUser('U1'), 'post', '/moderation/blocks', { userId: 'U1' }],
+  [() => moderation.unblockUser('U1'), 'delete', '/moderation/blocks/U1'],
+  [() => moderation.reportUser('U1', 'triche', ' texte '), 'post', '/moderation/reports', { userId: 'U1', reason: 'triche', text: 'texte' }],
 
   [() => lobby.createLobby(), 'post', '/lobby/create'],
   [() => lobby.getLobby('L1'), 'get', '/lobby/L1'],

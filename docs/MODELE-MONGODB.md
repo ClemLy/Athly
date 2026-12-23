@@ -1,6 +1,6 @@
 # Modèle de données MongoDB
 
-Issue : #72. Établi à partir de `back/models` le 2026-12-22. Neuf collections, déclarées avec Mongoose.
+Issue : #72. Établi à partir de `back/models` le 2026-12-22, mis à jour le 2026-12-23. Onze collections, déclarées avec Mongoose.
 
 ## Relations
 
@@ -17,6 +17,8 @@ erDiagram
   users ||--o{ activityevents : "actor"
   users }o--o{ workoutlobbies : "members, invitedUsers"
   users |o--o{ users : "referredBy"
+  users ||--o{ userblocks : "blocker, blocked"
+  users ||--o{ reports : "reporter, reported"
 ```
 
 **Légende**
@@ -40,7 +42,7 @@ Je suis parti des lectures de l'application, écran par écran, puis j'ai choisi
 | La donnée est-elle toujours lue avec son parent ? | imbriquer | exercices et séries d'une séance, inventaire d'un compte |
 | La liste a-t-elle une limite connue ? | imbriquer | 5 membres par groupe, 11 types d'objets |
 | La liste grandit-elle sans limite ? | collection séparée | séances, pesées, entrées sauvegardées |
-| La donnée appartient-elle à deux comptes ? | collection séparée | amitiés |
+| La donnée appartient-elle à deux comptes ? | collection séparée | amitiés, blocages, signalements |
 | Est-elle lue ou triée seule ? | collection séparée | performances, pour les records et les classements |
 
 Pourquoi des documents plutôt que des tables :
@@ -54,7 +56,7 @@ Une redondance est voulue : une performance est présente dans la séance (`work
 
 ## Collections
 
-Toutes ont `createdAt` et `updatedAt`, gérés par Mongoose. L'index sur `_id` n'est pas répété.
+Toutes ont `createdAt` et `updatedAt`, gérés par Mongoose, sauf `userblocks` qui n'a que `createdAt`. L'index sur `_id` n'est pas répété.
 
 ### users
 
@@ -144,6 +146,21 @@ Un salon de séance Multi, 5 membres au plus.
 - Champs : `creatorId`, `members` (`user`, `status`), `memberCount`, `status` (`waiting`, `active`, `completed`), `creationDate`, `invitedUsers` (`user`, `by`, `at`), `xpBonusPercent`.
 - Index : `members.user` et `status` ; `invitedUsers.user` et `status`. Invitations reçues, trophées Multi.
 - Une invitation n'est plus proposée après 2 heures. Le document reste en base.
+
+### userblocks
+
+Un blocage posé par un compte sur un autre.
+
+- Champs : `blocker`, `blocked`.
+- Index : `blocker` et `blocked`, unique ; `blocked`. Le second sert à la recherche dans l'autre sens.
+- Un document suffit à couper le contact dans les deux sens. Seul `blocker` peut le retirer.
+
+### reports
+
+Un signalement.
+
+- Champs : `reporter`, `reported`, `reason` (`pseudo`, `harcelement`, `triche`, `autre`), `text` (300 caractères au plus), `status` (`open`, `handled`), `handledAt`.
+- Index : `reporter` et `reported`, unique tant que `status` vaut `open` ; `reported` ; `status` et `handledAt`. Un seul signalement en cours par personne visée, purge.
 
 ## Limites
 

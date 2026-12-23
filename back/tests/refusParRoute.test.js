@@ -14,6 +14,8 @@ const Friendship     = require('../models/Friendship');
 const StreakGroup    = require('../models/StreakGroup');
 const ActivityEvent  = require('../models/ActivityEvent');
 const WorkoutLobby   = require('../models/WorkoutLobby');
+const UserBlock      = require('../models/UserBlock');
+const Report         = require('../models/Report');
 const { protectedRoutes } = require('./helpers/protectedRoutes');
 
 // #61 : un cas de refus par route protégée. Bob appelle chaque route en visant
@@ -24,7 +26,7 @@ const { protectedRoutes } = require('./helpers/protectedRoutes');
 //  - l'XP, les objets, les trophées et les titres de Bob n'ont pas changé.
 // Une route ajoutée sans cas fait échouer le premier test.
 
-const MODELS = [User, Workout, ExerciseRecord, CloudItem, WeightHistory, Friendship, StreakGroup, ActivityEvent, WorkoutLobby];
+const MODELS = [User, Workout, ExerciseRecord, CloudItem, WeightHistory, Friendship, StreakGroup, ActivityEvent, WorkoutLobby, UserBlock, Report];
 const EXERCISE = 'Tractions lestées';
 const SERIES = [{ poids: 10, repetitions: 5 }];
 const PROGRESSION = 'xp level rank inventory streakGels unlockedCosmetics unlockedTitles equippedTitle achievements '
@@ -41,6 +43,10 @@ const CASES = {
   'put /api/users/me/push-token': { body: (c) => ({ pushToken: 'jeton-de-bob', user: c.alice }), status: 400 },
   'post /api/users/me/complete-onboarding': { body: (c) => ({ user: c.alice }), status: 200 },
   'post /api/users/me/sync-xp': { body: (c) => ({ xp: 50000, user: c.alice }), status: 400 },
+  'get /api/users/me/export': {
+    query: { user: 'alice', userId: 'alice' }, status: 200, expected: { seances: [], records: [], poids: [], social: { amities: [], groupe: null } },
+    after: (c, res) => expect(res.body.profil.email).toBe('bob-refus@test.fr'),
+  },
   'delete /api/users/me/health': {
     body: (c) => ({ user: c.alice }), status: 200,
     after: async (c) => {
@@ -135,6 +141,15 @@ const CASES = {
   },
   'post /api/profile/equip-title': { body: { titleId: 'SHAME_BURNING' }, status: 403 },
 
+  'get /api/moderation/blocks': { status: 200, expected: { count: 0, blocks: [] } },
+  // Aucun lien entre les deux comptes : même réponse que pour un compte inexistant.
+  'post /api/moderation/blocks': { body: (c) => ({ userId: c.alice }), status: 404 },
+  'delete /api/moderation/blocks/:userId': {
+    params: (c) => ({ userId: c.dave }), status: 200,
+    after: async (c) => expect(await UserBlock.countDocuments({ blocker: c.alice, blocked: c.dave })).toBe(1),
+  },
+  'post /api/moderation/reports': { body: (c) => ({ userId: c.alice, reason: 'autre' }), status: 404 },
+
   'get /api/cloud/recovery': { status: 200, expected: { workouts: [] } },
   'get /api/cloud/:kind': { params: () => ({ kind: 'logs' }), status: 200, expected: { items: [] } },
   'post /api/cloud/:kind/sync': { params: () => ({ kind: 'savedWorkouts' }), body: { dels: ['sw-alice'] }, status: 200 },
@@ -187,6 +202,8 @@ async function seed() {
     creatorId: alice._id, status: 'active', memberCount: 2,
     members: [{ user: alice._id, status: 'finished' }, { user: carol._id, status: 'ready' }],
   });
+  await UserBlock.create({ blocker: alice._id, blocked: dave._id });
+  await Report.create({ reporter: alice._id, reported: dave._id, reason: 'autre', text: 'Texte Alice' });
   const docs = { alice, bob, carol, dave, finished, draft, friendship, pending, group, event, lobby, activeLobby };
   return Object.fromEntries(Object.entries(docs).map(([name, doc]) => [name, doc._id.toString()]));
 }

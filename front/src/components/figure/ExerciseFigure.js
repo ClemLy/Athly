@@ -31,23 +31,26 @@ const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 /**
  * Horloge de l'animation : renvoie t entre 0 et 1.
  * Mouvements circulaires (cercles de bras…) : t tourne en continu.
+ * `paused` fige t là où il est, la reprise continue du même point.
  */
-export function useFigureClock(active, spec) {
+export function useFigureClock(active, spec, paused = false) {
   const [t, setT] = useState(0);
   const looping = LOOPING.has(spec?.p?.move);
-  const start = useRef(0);
+  const elapsed = useRef(0);
   useEffect(() => {
-    if (!active) { setT(0); return undefined; }
+    if (!active) { elapsed.current = 0; setT(0); return undefined; }
+    if (paused) return undefined;
     let raf = null;
     let last = 0;
-    start.current = Date.now();
+    const start = Date.now() - elapsed.current;
     const cycle = 2 * (HOLD + MOVE);
     const tick = () => {
       const now = Date.now();
       // ~40 images par seconde : fluide, sans surcharger les petits téléphones
       if (now - last > 24) {
         last = now;
-        const e = now - start.current;
+        const e = now - start;
+        elapsed.current = e;
         let v;
         if (looping) v = (e % 2400) / 2400;
         else {
@@ -63,7 +66,7 @@ export function useFigureClock(active, spec) {
     };
     raf = requestAnimationFrame(tick);
     return () => { if (raf) cancelAnimationFrame(raf); };
-  }, [active, looping]);
+  }, [active, looping, paused]);
   return t;
 }
 

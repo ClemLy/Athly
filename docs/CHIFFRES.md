@@ -1,6 +1,6 @@
 # Chiffres du projet
 
-Issue : #77. Relevés le 2026-12-22. Les autres documents reprennent ces valeurs. Quand le code change, relancer la commande puis corriger ce tableau et les documents qui citent le chiffre.
+Issue : #77. Relevés le 2026-12-22, comptes du code et durées de conservation le 2026-12-23. Les autres documents reprennent ces valeurs. Quand le code change, relancer la commande puis corriger ce tableau et les documents qui citent le chiffre.
 
 Les commandes se lancent depuis la racine du dépôt, dépendances installées.
 
@@ -10,11 +10,11 @@ Commande : `node front/scripts/chiffres.js`
 
 | Chiffre | Valeur |
 |---|---|
-| Modèles Mongoose, donc collections | 9 |
-| Contrôleurs | 15 |
-| Fichiers de routes | 15 |
-| Services du back | 11 |
-| Validateurs Joi | 8 |
+| Modèles Mongoose, donc collections | 11 |
+| Contrôleurs | 16 |
+| Fichiers de routes | 16 |
+| Services du back | 13 |
+| Validateurs Joi | 9 |
 | Contextes React | 9 |
 | Exercices du catalogue | 444 |
 | Trophées locaux, sans Souverain Absolu | 40 |
@@ -42,8 +42,10 @@ Le total de 61 trophées est la somme des 40 locaux, des 20 du serveur et de Sou
 | Chances par rareté d'un coffre | 60, 25, 12, 3 % | `grep -nE "weight\|rarity" back/services/chest.service.js` |
 | Bonus Multi | 15, 25, 35, 50 % | `grep -rnE "15.*25.*35.*50" back/models back/controllers` |
 | Filleuls récompensés par parrain | 10 | `grep -n "MAX_REWARDED_REFERRALS =" back/services/referral.service.js` |
+| Signalements par jour et par compte | 5 | `grep -n "MAX_REPORTS_PER_DAY =" back/controllers/moderation.controller.js` |
+| Fichiers de dessins, deux par mouvement | 176 | `ls front/public/exercices/*.webp \| wc -l` |
 | Limites de requêtes, par 15 minutes | 300, 20 | `grep -nE "windowMs\|limit:" back/middleware/rateLimit.middleware.js` |
-| Durées de conservation, en jours | 30, 90, 30, 7 | `grep -n "const DAYS" back/services/purge.service.js` |
+| Durées de conservation, en jours | 30, 90, 30, 7, 183 | `grep -n "const DAYS" back/services/purge.service.js` |
 
 ## Tests
 

@@ -236,7 +236,7 @@ const ExerciseRow = React.memo(({ ex, selected, accessory, added = 0, onPress })
         {demo?.figure ? (
           <ExerciseFigure spec={demo.figure} t={0.75} style={styles.thumbFig} />
         ) : demo && !imgFailed ? (
-          <Image source={{ uri: demo.frames[0] }} style={styles.thumbImg} resizeMode="cover" onError={() => setImgFailed(true)} />
+          <Image source={{ uri: demo.frames[0] }} style={styles.thumbImg} resizeMode="contain" onError={() => setImgFailed(true)} />
         ) : (
           <Ionicons name={pickExerciseIcon(ex)} size={20} color={Colors.primary} />
         )}
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.cardInner,
   },
   thumbFig: { width: '100%', height: '100%', aspectRatio: undefined },
-  thumbImg: { width: '100%', height: '100%' },
+  thumbImg: { width: '100%', height: '100%', backgroundColor: '#fff' },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flexShrink: 1, color: Colors.textPrimary, fontSize: 15.5, fontWeight: '700' },
   meta: { color: Colors.textSecondary, fontSize: 13, marginTop: 2 },

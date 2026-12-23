@@ -318,6 +318,8 @@ Le détail des protections (headers HTTP, rate limiting, validation, assainissem
 
 Distribué sous licence GNU GPLv3. Voir le fichier [LICENSE](LICENSE).
 
+Les dessins des exercices (`front/public/exercices`) viennent du projet Everkinetic et restent sous licence CC BY-SA 4.0. Voir [leur licence](front/public/exercices/LICENSE.md).
+
 ---
 
 <div align="center">

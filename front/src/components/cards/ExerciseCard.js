@@ -121,7 +121,7 @@ function ExerciseCard({
           {demo?.figure ? (
             <ExerciseFigure spec={demo.figure} t={0.75} style={styles.thumbFig} />
           ) : demo ? (
-            <Image source={{ uri: demo.frames[0] }} style={styles.thumbImg} resizeMode="cover" />
+            <Image source={{ uri: demo.frames[0] }} style={styles.thumbImg} resizeMode="contain" />
           ) : (
             <Ionicons name={icon} size={24} color={Colors.primary} />
           )}
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   thumbFig: { width: '100%', height: '100%', aspectRatio: undefined },
-  thumbImg: { width: '100%', height: '100%' },
+  thumbImg: { width: '100%', height: '100%', backgroundColor: '#fff' },
   playBadge: {
     position: 'absolute',
     right: 4,

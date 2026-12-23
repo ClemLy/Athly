@@ -14,12 +14,13 @@ const ActivityEvent  = require('../models/ActivityEvent');
 const StreakGroup    = require('../models/StreakGroup');
 const WorkoutLobby   = require('../models/WorkoutLobby');
 const Friendship     = require('../models/Friendship');
+const Report         = require('../models/Report');
 const { purge, schedulePurge } = require('../services/purge.service');
 
 const NOW = new Date();
 const ago = (days) => new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000);
 const oid = () => new mongoose.Types.ObjectId();
-const RIEN = { accounts: 0, events: 0, shakes: 0, lobbies: 0 };
+const RIEN = { accounts: 0, events: 0, shakes: 0, lobbies: 0, reports: 0 };
 
 let n = 0;
 // Écrit sans passer par Mongoose, qui fixerait lui-même les dates.
@@ -90,14 +91,17 @@ describe('Purge des données', () => {
     await ActivityEvent.collection.insertMany([evenement(91), evenement(89)]);
     await StreakGroup.create({ members: [a, b], shakes: [{ from: a, to: b, date: ago(31) }, { from: b, to: a, date: ago(29) }] });
     const salon = (status, jours) => ({ creatorId: a, members: [{ user: a, status: 'waiting' }], memberCount: 1, status, updatedAt: ago(jours) });
+    const signalement = (status, jours) => ({ reporter: a, reported: oid(), reason: 'autre', status, handledAt: jours ? ago(jours) : null, createdAt: ago(900) });
+    await Report.collection.insertMany([signalement('handled', 184), signalement('handled', 182), signalement('open')]);
     await WorkoutLobby.collection.insertMany([salon('waiting', 8), salon('active', 8), salon('waiting', 6), salon('completed', 900)]);
   }
 
-  it('purge le flux, les secousses et les séances Multi abandonnées selon leur durée', async () => {
+  it('purge le flux, les secousses, les séances Multi abandonnées et les signalements traités selon leur durée', async () => {
     await donneesSociales();
-    expect(await purge({ apply: true, now: NOW })).toEqual({ accounts: 0, events: 1, shakes: 1, lobbies: 2 });
+    expect(await purge({ apply: true, now: NOW })).toEqual({ accounts: 0, events: 1, shakes: 1, lobbies: 2, reports: 1 });
     expect(await ActivityEvent.countDocuments()).toBe(1);
     expect((await StreakGroup.findOne()).shakes).toHaveLength(1);
+    expect((await Report.find().sort('status')).map((r) => r.status)).toEqual(['handled', 'open']);
     expect((await WorkoutLobby.find().sort('status')).map((l) => l.status)).toEqual(['completed', 'waiting']);
     expect(await purge({ apply: true, now: NOW })).toEqual(RIEN);
   });
@@ -132,12 +136,12 @@ describe('Purge des données', () => {
       const simulation = await lancer([], cible());
       expect(simulation).toEqual({
         code: 0, stderr: '',
-        stdout: '[purge] simulation : comptes non confirmés 1, événements 0, secousses 0, séances Multi abandonnées 0\n',
+        stdout: '[purge] simulation : comptes non confirmés 1, événements 0, secousses 0, séances Multi abandonnées 0, signalements traités 0\n',
       });
       expect(await existe(id)).toBe(true);
 
       const appliquee = await lancer(['--appliquer'], cible());
-      expect(appliquee.stdout).toBe('[purge] appliquée : comptes non confirmés 1, événements 0, secousses 0, séances Multi abandonnées 0\n');
+      expect(appliquee.stdout).toBe('[purge] appliquée : comptes non confirmés 1, événements 0, secousses 0, séances Multi abandonnées 0, signalements traités 0\n');
       expect(await existe(id)).toBe(false);
     });
 

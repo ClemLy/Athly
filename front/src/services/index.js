@@ -11,6 +11,7 @@ export * from './debug.service';
 export * from './haptics.service';
 export * from './inventory.service';
 export * from './lobby.service';
+export * from './moderation.service';
 export * from './notificationService';
 export * from './onboarding.service';
 export * from './profile.service';

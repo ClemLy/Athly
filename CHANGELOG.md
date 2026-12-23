@@ -16,12 +16,16 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 
 - Accord séparé pour les données physiques, et bouton pour les effacer dans les réglages (#70).
 - Purge des données en fin de conservation, avec un mode simulation, inactive par défaut (#70).
+- Export des données du compte dans un fichier JSON, depuis les réglages (#84).
+- Blocage et signalement d'un compte, liste des comptes bloqués dans les réglages (#86).
 - Manuels de déploiement, d'utilisation et de mise à jour (#78), diagrammes de séquence (#73).
 - Test de fumée en CI : connexion, séance, XP, coffre et séance Multi dans un navigateur (#76).
 - Chiffres du projet avec la commande de chacun, README et documents mis en accord (#77).
 
 ### Modifié
 
+- Démonstration des exercices : dessins Everkinetic (CC BY-SA 4.0) servis par l'application à la place des photos, avec un bouton pause (#229).
+- Développé couché : matériel « Barre » dans le catalogue et les séances types, au lieu de « Haltères » (#229).
 - Les quêtes ne suivent plus la limite de deux séances avec XP par jour. Une quête rapporte son XP une fois par jour (#224).
 - Icônes en étoile et étincelles remplacées dans toute l'application, y compris deux rangs et deux trophées (#219).
 - Écrans de connexion et d'inscription : texte sombre sur les boutons orange, bouton d'affichage du mot de passe agrandi, état des cases annoncé aux lecteurs d'écran (#68).
@@ -46,6 +50,7 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 - Séance Multi : les actions simultanées de plusieurs joueurs ne se perdent plus et ne dépassent plus la limite de cinq (#74).
 - Séance Multi : le bonus d'équipe est gardé quand la réponse de fin de séance se perd (#226).
 - Un coffre et son objet changent dans la même écriture (#227).
+- Le retrait d'un objet et son effet changent dans la même écriture (#230).
 - L'écran de fin affiche directement l'XP gagnée, sans passer par « +0 XP » (#116).
 - PWA : une séance faite hors ligne part dès le retour du réseau, sans rouvrir l'application (#75).
 - L'historique des stats défile au doigt sur les séances (#222).

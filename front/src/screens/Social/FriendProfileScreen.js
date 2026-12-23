@@ -22,6 +22,7 @@ import PersonalRecordsList  from '../../components/profile/PersonalRecordsList';
 import ProfileSkeleton      from '../../components/profile/ProfileSkeleton';
 import { resolveExerciseMeta } from '../../data/majorExercises';
 import { getFriendshipTitle } from '../../data/friendshipTitles';
+import BlockReportSheet from '../../components/social/BlockReportSheet';
 import { getErrorMessage } from '../../utils/errorMessages';
 
 // ─── FriendProfileScreen ──────────────────────────────────────────────────────
@@ -43,6 +44,7 @@ function buildBgGradient(isGod, isLegend, isElite) {
 export default function FriendProfileScreen({ route, navigation }) {
   const { friendId, pseudo, friendshipId } = route.params ?? {};
   const [removeVisible, setRemoveVisible] = useState(false);
+  const [moderated, setModerated] = useState(null); // compte visé par le menu Signaler / Bloquer
   const { showToast } = useToast();
   const insets = useSafeAreaInsets();
 
@@ -303,9 +305,20 @@ export default function FriendProfileScreen({ route, navigation }) {
             </TouchableOpacity>
           ) : null}
 
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.removeLink, friendshipId && styles.moderateLink]}
+            onPress={() => setModerated(profile.user)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.moderateLinkTxt}>Signaler ou bloquer</Text>
+          </TouchableOpacity>
+
           <View style={{ height: 40 }} />
         </Animated.View>
       </ScrollView>
+
+      <BlockReportSheet user={moderated} onClose={() => setModerated(null)} onBlocked={() => navigation.goBack()} />
 
       <ConfirmModal
         visible={removeVisible}
@@ -396,6 +409,8 @@ const styles = StyleSheet.create({
 
   section: { marginTop: 26 },
   removeLink: { alignSelf: 'center', marginTop: 28, paddingVertical: 12, paddingHorizontal: 20 },
+  moderateLink: { marginTop: 4 },
+  moderateLinkTxt: { color: Colors.textSecondary, fontSize: 14.5, fontWeight: '700' },
   removeLinkTxt: { color: Colors.error, fontSize: 14.5, fontWeight: '700' },
   sectionTitle: {
     color: Colors.textPrimary, fontSize: 12, fontWeight: '800',

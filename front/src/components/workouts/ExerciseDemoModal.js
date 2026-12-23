@@ -7,15 +7,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
 import { primaryMuscleLabel, secondaryMusclesLabels } from '../../constants/exerciseFilters';
-import { getExerciseDemo } from '../../data/exerciseMedia';
+import { getExerciseDemo, DRAWINGS_CREDIT } from '../../data/exerciseMedia';
 import { catalogEntryFor } from '../../data/exerciseCatalog';
 import ExerciseFigure, { useFigureClock } from '../figure/ExerciseFigure';
 
 // ─── ExerciseDemoModal ────────────────────────────────────────────────────────
-// Démonstration du mouvement DANS l'app : les deux photos de la démo (départ /
-// arrivée) s'enchaînent en boucle avec un fondu — départ, pause, arrivée,
-// pause — ce qui suffit à lire l'amplitude et la trajectoire. YouTube reste
-// accessible en lien secondaire pour ceux qui veulent plus de détail.
+// Démonstration du mouvement DANS l'app : les deux dessins de la démo
+// s'enchaînent en boucle avec un fondu, ce qui suffit à lire l'amplitude et la
+// trajectoire. Un bouton met la boucle en pause. YouTube reste accessible en
+// lien secondaire pour ceux qui veulent plus de détail.
 //
 // Si l'appareil demande de réduire les animations, les deux positions sont
 // affichées côte à côte, sans boucle.
@@ -24,6 +24,7 @@ import ExerciseFigure, { useFigureClock } from '../figure/ExerciseFigure';
 
 const HOLD = 650;   // pause sur chaque position (ms)
 const FADE = 420;   // fondu entre les deux positions (ms)
+const POSITIONS = ['Position 1', 'Position 2'];
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -55,50 +56,65 @@ function StagePlaceholder() {
   );
 }
 
+function PauseButton({ playing, onPress }) {
+  return (
+    <TouchableOpacity
+      style={styles.pauseBtn}
+      onPress={onPress}
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={playing ? "Mettre l'animation en pause" : "Relancer l'animation"}
+    >
+      <Ionicons name={playing ? 'pause' : 'play'} size={18} color="#fff" />
+    </TouchableOpacity>
+  );
+}
+
 function LoopingDemo({ frames, onReady, onError, ready }) {
-  // phase : 0 = départ visible, 1 = arrivée visible.
+  const [playing, setPlaying] = useState(true);
+  const [position, setPosition] = useState(0);
   const phase = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (!ready) return undefined;
-    const loop = Animated.loop(Animated.sequence([
-      Animated.delay(HOLD),
-      Animated.timing(phase, { toValue: 1, duration: FADE, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-      Animated.delay(HOLD),
-      Animated.timing(phase, { toValue: 0, duration: FADE, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [ready, phase]);
+    if (!ready || !playing) return undefined;
+    const timer = setTimeout(() => setPosition((p) => 1 - p), HOLD + FADE);
+    return () => clearTimeout(timer);
+  }, [ready, playing, position]);
+
+  // En pause, le fondu en cours se termine : on s'arrête sur une position nette.
+  useEffect(() => {
+    const fade = Animated.timing(phase, { toValue: position, duration: FADE, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
+    fade.start();
+    return () => fade.stop();
+  }, [position, phase]);
 
   const loaded = useRef(0);
   const handleLoad = () => { loaded.current += 1; if (loaded.current >= 2) onReady(); };
 
   const startLabel = phase.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.35, 0.35] });
   const endLabel = phase.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.35, 0.35, 1] });
-  const fill = phase.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
 
   return (
     <>
-      <View style={styles.stage}>
-        <Image source={{ uri: frames[0] }} style={styles.frame} resizeMode="contain" onLoad={handleLoad} onError={onError} />
+      <View style={[styles.stage, styles.drawingStage]}>
+        <Image source={{ uri: frames[0] }} style={styles.drawing} resizeMode="contain" onLoad={handleLoad} onError={onError} />
         <Animated.Image
           source={{ uri: frames[1] }}
-          style={[styles.frame, StyleSheet.absoluteFill, { opacity: phase }]}
+          style={[styles.drawing, styles.drawingOver, { opacity: phase }]}
           resizeMode="contain"
           onLoad={handleLoad}
           onError={onError}
         />
-        {!ready && <StagePlaceholder />}
+        {ready ? <PauseButton playing={playing} onPress={() => setPlaying((p) => !p)} /> : <StagePlaceholder />}
       </View>
 
       {/* Indicateur de phase synchronisé avec le fondu. */}
       <View style={styles.phaseRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Animated.Text style={[styles.phaseLabel, { opacity: startLabel }]}>Départ</Animated.Text>
+        <Animated.Text style={[styles.phaseLabel, { opacity: startLabel }]}>{POSITIONS[0]}</Animated.Text>
         <View style={styles.phaseTrack}>
-          <Animated.View style={[styles.phaseFill, { transform: [{ scaleX: fill }] }]} />
+          <Animated.View style={[styles.phaseFill, { transform: [{ scaleX: phase }] }]} />
         </View>
-        <Animated.Text style={[styles.phaseLabel, { opacity: endLabel }]}>Arrivée</Animated.Text>
+        <Animated.Text style={[styles.phaseLabel, { opacity: endLabel }]}>{POSITIONS[1]}</Animated.Text>
       </View>
     </>
   );
@@ -111,20 +127,21 @@ function SideBySideDemo({ frames, onReady, onError, ready }) {
     <View style={styles.sideRow}>
       {frames.map((uri, i) => (
         <View key={uri} style={styles.sideCell}>
-          <View style={[styles.stage, styles.sideStage]}>
-            <Image source={{ uri }} style={styles.frame} resizeMode="contain" onLoad={handleLoad} onError={onError} />
+          <View style={[styles.stage, styles.sideStage, styles.drawingStage]}>
+            <Image source={{ uri }} style={styles.drawing} resizeMode="contain" onLoad={handleLoad} onError={onError} />
             {!ready && <StagePlaceholder />}
           </View>
-          <Text style={styles.sideLabel}>{i === 0 ? 'Départ' : 'Arrivée'}</Text>
+          <Text style={styles.sideLabel}>{POSITIONS[i]}</Text>
         </View>
       ))}
     </View>
   );
 }
 
-// Mannequin animé : même phrasé que les photos (départ, pause, arrivée).
+// Mannequin animé : départ, pause, arrivée, pause.
 function FigureDemo({ spec, reduced, labels }) {
-  const t = useFigureClock(!reduced, spec);
+  const [playing, setPlaying] = useState(true);
+  const t = useFigureClock(!reduced, spec, !playing);
   const [a, b] = labels || ['Départ', 'Arrivée'];
   if (reduced) {
     return (
@@ -140,7 +157,10 @@ function FigureDemo({ spec, reduced, labels }) {
   }
   return (
     <>
-      <ExerciseFigure spec={spec} t={t} style={styles.figureStage} />
+      <View>
+        <ExerciseFigure spec={spec} t={t} style={styles.figureStage} />
+        <PauseButton playing={playing} onPress={() => setPlaying((p) => !p)} />
+      </View>
       <View style={styles.phaseRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text style={[styles.phaseLabel, { opacity: 1 - 0.65 * t }]}>{a}</Text>
         <View style={styles.phaseTrack}>
@@ -178,10 +198,7 @@ export default function ExerciseDemoModal({ visible, exercise, onClose }) {
   const secondary = secondaryMusclesLabels(exercise);
   const videoUrl = exercise.videoUrl || null;
 
-  const openYoutube = async () => {
-    if (!videoUrl) return;
-    try { await Linking.openURL(videoUrl); } catch (_) {}
-  };
+  const openLink = (url) => { Linking.openURL(url).catch(() => {}); };
 
   const Demo = reduced ? SideBySideDemo : LoopingDemo;
 
@@ -234,6 +251,16 @@ export default function ExerciseDemoModal({ visible, exercise, onClose }) {
           </View>
         )}
 
+        {demo?.frames && !failed ? (
+          <Text style={styles.credit}>
+            {DRAWINGS_CREDIT.text}
+            {'  '}
+            <Text style={styles.creditLink} accessibilityRole="link" onPress={() => openLink(DRAWINGS_CREDIT.sourceUrl)}>Source</Text>
+            {'  '}
+            <Text style={styles.creditLink} accessibilityRole="link" onPress={() => openLink(DRAWINGS_CREDIT.licenseUrl)}>Licence</Text>
+          </Text>
+        ) : null}
+
         {cues.length > 0 ? (
           <View style={styles.cues}>
             <Text style={styles.cuesTitle}>Points clés</Text>
@@ -249,7 +276,7 @@ export default function ExerciseDemoModal({ visible, exercise, onClose }) {
         {videoUrl ? (
           <TouchableOpacity
             style={styles.youtubeBtn}
-            onPress={openYoutube}
+            onPress={() => openLink(videoUrl)}
             activeOpacity={0.8}
             accessibilityRole="link"
           >
@@ -290,7 +317,16 @@ const styles = StyleSheet.create({
     width: '100%', aspectRatio: 4 / 3, borderRadius: 18, overflow: 'hidden',
     backgroundColor: '#000',
   },
-  frame: { width: '100%', height: '100%' },
+  // Dessins au trait noir sur fond blanc : le cadre est blanc aussi.
+  drawingStage: { backgroundColor: '#fff' },
+  drawing: { position: 'absolute', top: 12, left: 12, right: 12, bottom: 12 },
+  drawingOver: { backgroundColor: '#fff' },
+  pauseBtn: {
+    position: 'absolute', right: 8, bottom: 8, width: 44, height: 44, borderRadius: 22,
+    backgroundColor: 'rgba(13,16,24,0.78)', alignItems: 'center', justifyContent: 'center',
+  },
+  credit: { color: Colors.textMuted, fontSize: 12, lineHeight: 17, marginTop: 10 },
+  creditLink: { textDecorationLine: 'underline' },
   figureStage: { borderRadius: 18 },
   cues: { marginTop: 18, gap: 8 },
   cuesTitle: { color: Colors.textSecondary, fontSize: 12.5, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },

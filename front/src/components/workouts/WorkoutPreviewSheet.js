@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  View, Text, Image, Modal, Pressable, ScrollView, TouchableOpacity, StyleSheet,
+  View, Text, Image, Modal, Pressable, ScrollView, TouchableOpacity, StyleSheet, Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,20 +39,23 @@ function Meta({ icon, label }) {
 
 function ExerciseRow({ index, exercise, info, onOpen }) {
   const { demo } = info;
+  const videoUrl = demo ? null : exercise.videoUrl;
+  const openable = !!demo || !!videoUrl;
+  const onPress = demo ? onOpen : () => { Linking.openURL(videoUrl).catch(() => {}); };
   const levelColor = LEVEL_COLOR[info.level];
   return (
     <Pressable
-      onPress={demo ? onOpen : undefined}
-      disabled={!demo}
+      onPress={openable ? onPress : undefined}
+      disabled={!openable}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-      accessibilityRole={demo ? 'button' : undefined}
-      accessibilityLabel={`${index + 1}. ${exercise.name}, ${info.plan}${demo ? '. Voir le mouvement' : ''}`}
+      accessibilityRole={openable ? 'button' : undefined}
+      accessibilityLabel={`${index + 1}. ${exercise.name}, ${info.plan}${demo ? '. Voir le mouvement' : ''}${videoUrl ? '. Voir une vidéo' : ''}`}
     >
       <View style={styles.thumb}>
         {demo?.figure ? (
           <ExerciseFigure spec={demo.figure} t={0.75} style={styles.thumbFill} />
         ) : demo?.frames ? (
-          <Image source={{ uri: demo.frames[0] }} style={styles.thumbFill} resizeMode="cover" />
+          <Image source={{ uri: demo.frames[0] }} style={[styles.thumbFill, styles.thumbDrawing]} resizeMode="contain" />
         ) : (
           <Ionicons name="barbell-outline" size={22} color={Colors.textMuted} />
         )}
@@ -70,7 +73,7 @@ function ExerciseRow({ index, exercise, info, onOpen }) {
           ) : null}
         </View>
       </View>
-      {demo ? <Ionicons name="play-circle-outline" size={22} color={Colors.textMuted} /> : null}
+      {openable ? <Ionicons name={demo ? 'play-circle-outline' : 'logo-youtube'} size={22} color={Colors.textMuted} /> : null}
     </Pressable>
   );
 }
@@ -209,6 +212,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', backgroundColor: '#12141C',
   },
   thumbFill: { width: '100%', height: '100%', aspectRatio: undefined },
+  thumbDrawing: { backgroundColor: '#fff' },
   index: {
     position: 'absolute', top: 4, left: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
     alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)',

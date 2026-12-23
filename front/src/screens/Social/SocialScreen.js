@@ -15,6 +15,7 @@ import { ConfirmModal } from '../../components/common';
 import { SkeletonRows } from '../../components/common/Skeleton';
 import FriendshipLevelUpModal from '../../components/social/FriendshipLevelUpModal';
 import FriendPreviewModal from '../../components/social/FriendPreviewModal';
+import BlockReportSheet from '../../components/social/BlockReportSheet';
 import AddFriendModal from '../../components/social/AddFriendModal';
 import ExercisePickerModal from '../../components/social/ExercisePickerModal';
 import UserAvatar from '../../components/social/UserAvatar';
@@ -31,6 +32,7 @@ import TutorialOverlay from '../../components/tutorial/TutorialOverlay';
 import { useTutorial, useTutorialTarget } from '../../context/TutorialContext';
 import { getErrorMessage } from '../../utils/errorMessages';
 import { formatNumber } from '../../utils/format';
+import { groupToday } from '../../utils/groupToday';
 
 const SEGMENTS = [
   { key: 'friends',     label: 'Amis' },
@@ -75,6 +77,7 @@ export default function SocialScreen({ navigation }) {
   const [searching,    setSearching]    = useState(false);
   const [searchError,  setSearchError]  = useState('');
   const [previewResult, setPreviewResult] = useState(null);
+  const [moderated, setModerated] = useState(null); // compte visé par le menu Signaler / Bloquer
 
   const [leaveConfirmVisible, setLeaveConfirmVisible] = useState(false);
 
@@ -286,6 +289,7 @@ export default function SocialScreen({ navigation }) {
               onIgnoreMulti={ignoreMulti}
               onAccept={(id)  => doAction(() => acceptFriendRequest(id), 'Vous êtes maintenant amis !')}
               onDecline={(id) => doAction(() => declineFriendRequest(id))}
+              onModerate={setModerated}
               onCancelSent={(id) => doAction(() => cancelFriendRequest(id), 'Demande annulée.')}
               onOpenProfile={(f) => navigation.navigate('FriendProfile', {
                 friendId: f.user._id, pseudo: f.user.pseudo, friendshipLevel: f.friendshipLevel, friendshipId: f.friendshipId,
@@ -382,6 +386,8 @@ export default function SocialScreen({ navigation }) {
         onClose={() => { setAddFriendVisible(false); setSearchError(''); }}
       />
 
+      <BlockReportSheet user={moderated} onClose={() => setModerated(null)} onBlocked={loadAll} />
+
       <FriendPreviewModal
         visible={!!previewResult}
         result={previewResult}
@@ -403,7 +409,7 @@ export default function SocialScreen({ navigation }) {
 
 function FriendsSegment({
   friends, pending, sentRequests, multiInvites, myTag, onShareTag, onOpenAddFriend,
-  onStartMulti, onJoinMulti, onIgnoreMulti, onAccept, onDecline, onCancelSent, onOpenProfile,
+  onStartMulti, onJoinMulti, onIgnoreMulti, onAccept, onDecline, onModerate, onCancelSent, onOpenProfile,
 }) {
   return (
     <>
@@ -476,6 +482,17 @@ function FriendsSegment({
                   <Text style={styles.primaryBtnTxt}>Accepter</Text>
                 </TouchableOpacity>
               </View>
+              {req.requester ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Signaler ou bloquer ${req.requester.pseudo}`}
+                  style={styles.moderateBtn}
+                  onPress={() => onModerate(req.requester)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.moderateTxt}>Signaler ou bloquer</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ))}
         </>
@@ -895,9 +912,7 @@ function GroupCard({ group, myId, onShake, onCheckStreak, onLeaveGroup }) {
   const [showDetail, setShowDetail] = useState(false);
   const members = group.members ?? [];
   const memberCount = members.length;
-  const doneCount = members.filter((m) => m.weatherStatus === 'done').length;
-  const allDone = memberCount > 0 && doneCount === memberCount;
-  const missing = members.filter((m) => m.weatherStatus !== 'done').map((m) => (myId && m._id === myId ? 'toi' : m.pseudo));
+  const { visible, hasHidden, doneCount, allDone, missing } = groupToday(members, myId);
   const xpBonus = group.xpBonus ?? { sizeMultiplier: 1, regularityMultiplier: 1, multiplier: 1 };
   const streak = group.currentStreak ?? 0;
 
@@ -921,10 +936,10 @@ function GroupCard({ group, myId, onShake, onCheckStreak, onLeaveGroup }) {
         <View style={styles.todayBlock}>
           <View style={styles.todayHead}>
             <Text style={styles.todayTitle}>Aujourd'hui</Text>
-            <Text style={styles.todayCount}>{doneCount}/{memberCount} séances faites</Text>
+            <Text style={styles.todayCount}>{doneCount}/{visible.length} séances faites</Text>
           </View>
           <View style={styles.todayTrack}>
-            {members.map((m) => (
+            {visible.map((m) => (
               <View key={m._id} style={[styles.todaySeg, m.weatherStatus === 'done' && styles.todaySegDone]} />
             ))}
           </View>
@@ -953,7 +968,7 @@ function GroupCard({ group, myId, onShake, onCheckStreak, onLeaveGroup }) {
           <Text style={[styles.primaryBtnTxt, !allDone && { color: Colors.textMuted }]}>Valider la streak du jour</Text>
         </TouchableOpacity>
         <Text style={styles.validateHint}>
-          {allDone
+          {allDone && hasHidden ? 'Valide quand tous les membres ont fait leur séance.' : allDone
             ? 'Tout le monde a fait sa séance : valide pour faire grimper la streak.'
             : `En attente de : ${missing.join(', ')}.`}
         </Text>
@@ -964,7 +979,7 @@ function GroupCard({ group, myId, onShake, onCheckStreak, onLeaveGroup }) {
       <View style={styles.listCard}>
         {members.map((m, i) => {
           const isMe = !!myId && m._id === myId;
-          const w = WEATHER[m.weatherStatus] ?? WEATHER.sleeping;
+          const w = m.weatherStatus === null ? null : (WEATHER[m.weatherStatus] ?? WEATHER.sleeping);
           const canShake = !isMe && (m.weatherStatus === 'ready' || m.weatherStatus === 'sleeping');
           const shaken = (group.shakenTodayByMe ?? []).includes(m._id);
           return (
@@ -972,10 +987,12 @@ function GroupCard({ group, myId, onShake, onCheckStreak, onLeaveGroup }) {
               <UserAvatar user={m} size={42} />
               <View style={{ flex: 1, marginLeft: 11 }}>
                 <Text style={styles.playerName} numberOfLines={1}>{isMe ? `${m.pseudo} (toi)` : m.pseudo}</Text>
-                <View style={styles.weatherLine}>
-                  <Ionicons name={w.icon} size={13} color={w.color} />
-                  <Text style={[styles.weatherTxt, { color: w.color }]} numberOfLines={1}>{w.label}</Text>
-                </View>
+                {w ? (
+                  <View style={styles.weatherLine}>
+                    <Ionicons name={w.icon} size={13} color={w.color} />
+                    <Text style={[styles.weatherTxt, { color: w.color }]} numberOfLines={1}>{w.label}</Text>
+                  </View>
+                ) : null}
               </View>
               {canShake ? (
                 <TouchableOpacity
@@ -1208,6 +1225,8 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary,
   },
   blockBtnOff: { backgroundColor: 'rgba(255,255,255,0.06)' },
+  moderateBtn: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, marginTop: 4, marginBottom: -8 },
+  moderateTxt: { color: Colors.textSecondary, fontSize: 13.5, fontWeight: '600' },
   requestBtns: { flexDirection: 'row', gap: 10, marginTop: 14 },
 
   // ── Invitation en direct (Multi, groupe) ──

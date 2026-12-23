@@ -284,7 +284,7 @@ front/
       Social/                SocialScreen, FriendProfileScreen
       Stats/                 StatsScreen
       Profile/               Profile, EditProfile, Settings, RankRoadmap,
-                              TrophyRoom, Inventory, InstallApp
+                              TrophyRoom, Inventory, InstallApp, BlockedUsers
 
     components/             Organisés par domaine
       home/                  Cartes du tableau de bord, rituels de récupération
@@ -292,7 +292,7 @@ front/
                               modale de sauvegarde, avertissement anti-triche
       cards/                 Cartes d'exercices réutilisables
       profile/               Cadre d'avatar, vitrine de trophées, célébrations
-      social/                Modales d'amis, de groupe, flux d'activité
+      social/                Modales d'amis, de groupe, de signalement, flux d'activité
       inventory/              Modale d'ouverture de coffre
       stats/                  Graphiques, calendrier, historique
       tutorial/                Overlay du tutoriel interactif
@@ -308,7 +308,7 @@ front/
       customExercises.service.js, social.service.js, inventory.service.js,
       reward.service.js, title.service.js, weight.service.js,
       xpSync.service.js, onboarding.service.js, profile.service.js,
-      lobby.service.js, debug.service.js, haptics.service.js,
+      lobby.service.js, moderation.service.js, debug.service.js, haptics.service.js,
       notificationService.js, periodStats.js, levelCelebration.js,
       xpFloor.service.js, accountScope.service.js, cloudPrefs.service.js,
       appUpdate.js, errorReporting.js
@@ -327,6 +327,7 @@ front/
 
     data/                    Catalogues statiques
       exerciseCatalog.js        Exercices avec muscles ciblés
+      exerciseMedia.js          Dessins et liens vidéo des exercices
       trophyCatalog.js          Catalogue local de trophées et filtres
       backendTrophyCategories.js Correspondance des catégories serveur
       tutorialChapters.js       8 chapitres du tutoriel interactif
@@ -444,6 +445,10 @@ Instance Axios : URL de base depuis `.env`, timeout, injection automatique du Be
 ### exerciseCatalog.js
 
 444 exercices, chacun avec son groupe musculaire, son muscle cible principal, ses muscles secondaires, son équipement requis, son niveau de difficulté, et un indicateur de mouvement composé ou d'isolation.
+
+### exerciseMedia.js
+
+Relie un exercice à deux dessins de `public/exercices`, projet Everkinetic, [CC BY-SA 4.0](public/exercices/LICENSE.md). Un exercice sans dessin sûr garde un lien vidéo.
 
 ### trophyCatalog.js
 

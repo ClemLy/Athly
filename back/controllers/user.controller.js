@@ -1,4 +1,5 @@
 const userService = require("../services/user.service");
+const { exportAccount } = require("../services/export.service");
 
 /**
  * RÉCUPÉRER LE PROFIL (MOI)
@@ -28,6 +29,22 @@ exports.deleteAccount = async (req, res, next) => {
   try {
     await userService.deleteAccount(req.user.id);
     res.status(200).json({ success: true, message: "Compte supprimé définitivement." });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.exportData = async (req, res, next) => {
+  try {
+    const data = await exportAccount(req.user.id);
+    if (!data) {
+      const err = new Error("Ce compte est introuvable.");
+      err.statusCode = 404;
+      return next(err);
+    }
+    const day = data.exporteLe.toISOString().slice(0, 10);
+    res.setHeader("Content-Disposition", `attachment; filename="athly-donnees-${day}.json"`);
+    res.status(200).json(data);
   } catch (error) {
     next(error);
   }

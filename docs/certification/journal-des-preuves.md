@@ -966,3 +966,30 @@ Une séance oubliée depuis la veille a été enregistrée avec 1080 minutes. Aj
 Prévu, non fait : MAJ-02 avec le bouton « Mettre à jour », MAJ-07, FIN-02 et FIN-03.
 
 Preuves : [cahier de recettes](../recette/cahier-de-recettes.md), [#75](https://github.com/ClemLy/Athly/issues/75), [#190](https://github.com/ClemLy/Athly/issues/190), [#232](https://github.com/ClemLy/Athly/issues/232), [#234](https://github.com/ClemLy/Athly/issues/234). CI de `develop` verte après les deux fusions : [exécution 51303435896](https://github.com/ClemLy/Athly/actions/runs/51303435896).
+
+## 2026-12-23 : dessins des exercices, export, blocage et signalement, objets (#229, #84, #86, #230)
+
+**Démonstrations d'exercices (#229).** Je n'ai pas pu établir les droits des photos, elles sont retirées. Elles sont remplacées par des dessins du projet [Everkinetic](https://github.com/everkinetic/data), licence CC BY-SA 4.0 lue dans le dépôt d'origine.
+
+- 176 fichiers WebP pour 88 mouvements, 1 605 632 octets (`find front/public/exercices -name '*.webp' -exec stat -f %z {} + | awk '{s+=$1} END {print s, NR}'`). Ils sont servis par le domaine de l'application, hors du précache, et téléchargés à l'affichage.
+- Fichier JavaScript du premier chargement, compressé : 1 083 663 octets avant, 1 085 180 après (`gzip -c front/dist/_expo/static/js/web/*.js | wc -c`).
+- Les deux positions alternent, avec une pause. Elles sont côte à côte quand les animations sont réduites.
+- Crédit sous chaque dessin, dans les mentions légales et dans [LICENSE.md](../../front/public/exercices/LICENSE.md).
+- Une première table s'appuyait trop sur les titres d'origine : le développé couché paraissait incliné, avec des haltères. J'ai revu les 117 correspondances en regardant chaque dessin : matériel, inclinaison, position du corps, prise, ordre des positions.
+- Résultat : 15 dessins retirés, celui du développé couché remplacé, ordre inversé pour 10 autres mouvements afin de commencer par la position de départ.
+- Sur 444 exercices, 102 ont un dessin, 132 ont le mannequin animé et 210 ont un lien vidéo. Compté avec `getExerciseDemo` sur le catalogue.
+- Le développé couché est maintenant noté « Barre » dans le catalogue et les séances types.
+- `exerciseMedia.test.js` échoue si une image vient d'une adresse que `img-src` de `front/vercel.json` refuse, ou si un fichier manque.
+- Build local servi avec cette politique : 18 dessins reçus, aucun refusé.
+
+**Export (#84).** `GET /api/users/me/export` et une ligne dans les réglages. Le fichier JSON contient le profil, les séances, les pesées, les records et les sauvegardes. Les liens avec d'autres comptes sont réduits à des dates, des nombres et des statuts. `exportDonnees.test.js` vérifie l'absence de secret et de donnée d'un autre compte, et le refus sans connexion.
+
+**Blocage et signalement (#86).** Règles dans [DONNEES-PERSONNELLES.md](../DONNEES-PERSONNELLES.md), lecture des signalements dans [traiter-signalements.md](../exploitation/traiter-signalements.md). `moderation.test.js` couvre les deux sens du blocage, le groupe commun, les limites d'envoi et le script. Un signalement traité est supprimé après 183 jours par la purge.
+
+**Objets (#230).** Le retrait d'un objet et son effet sont dans la même écriture. `objetAtomique.test.js` simule la panne de la base et cinq utilisations simultanées.
+
+Résultats : back, 50 suites et 1037 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 51 suites et 679 tests passés, 89,87 % des instructions couvertes (`npm run test:coverage`), `npm run build:web` sans erreur. Test de fumée, 4 tests passés (`npm run build && npm test` dans `e2e/`). `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+Prévu, non fait : jouer EXE-01, EXP-01, BLO-01 à BLO-03, SIG-01 et SIG-02 sur la recette. Le script des signalements n'a été lancé que sur une base en mémoire.
+
+Preuves : captures en 360 x 640 des [démonstrations](preuves/2026-12-23-demonstrations-exercices.png), de la [pause et des animations réduites](preuves/2026-12-23-demonstrations-exercices-pause.png), du [signalement et du blocage](preuves/2026-12-23-signaler-bloquer.png), des [comptes bloqués](preuves/2026-12-23-comptes-bloques.png) et de l'[export](preuves/2026-12-23-reglages-export.png). [Exemple d'export](preuves/2026-12-23-export-compte-fictif.json) d'un compte fictif, créé dans une base en mémoire.

@@ -38,6 +38,8 @@ const FIELD_LABELS = {
   exerciceNom: "Le nom de l'exercice",
   series: "La liste de séries",
   friendId: "L'ami",
+  reason: "Le motif",
+  text: "Le détail",
   pushToken: "Le jeton de notification",
 };
 

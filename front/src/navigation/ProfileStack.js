@@ -5,6 +5,7 @@ import EditProfileScreen  from '../screens/Profile/EditProfileScreen';
 import RankRoadmapScreen  from '../screens/Profile/RankRoadmapScreen';
 import TrophyRoomScreen   from '../screens/Profile/TrophyRoomScreen';
 import SettingsScreen     from '../screens/Profile/SettingsScreen';
+import BlockedUsersScreen from '../screens/Profile/BlockedUsersScreen';
 import InventoryScreen    from '../screens/Profile/InventoryScreen';
 import InstallAppScreen   from '../screens/Profile/InstallAppScreen';
 import { View } from 'react-native';
@@ -79,6 +80,11 @@ export default function ProfileStack() {
         name="Settings"
         component={SettingsScreen}
         options={{ title: 'Réglages' }}
+      />
+      <Stack.Screen
+        name="BlockedUsers"
+        component={BlockedUsersScreen}
+        options={{ title: 'Comptes bloqués' }}
       />
       <Stack.Screen
         name="InstallApp"

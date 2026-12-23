@@ -9,7 +9,7 @@ export const LEGAL_INFO = {
   editorName: 'Clémentin Ly',
   contactEmail: SUPPORT_EMAIL || null,
   contactUrl: 'https://github.com/ClemLy/Athly/issues',
-  lastUpdated: '22 décembre 2026',
+  lastUpdated: '23 décembre 2026',
 };
 
 export const LEGAL_DOCS = {
