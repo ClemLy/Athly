@@ -15,6 +15,8 @@ const ExerciseRecord = require('../models/ExerciseRecord');
 const ActivityEvent  = require('../models/ActivityEvent');
 const WorkoutLobby   = require('../models/WorkoutLobby');
 const CloudItem      = require('../models/CloudItem');
+const UserBlock      = require('../models/UserBlock');
+const Report         = require('../models/Report');
 
 const PASSWORD = 'Password123!';
 
@@ -85,6 +87,11 @@ describe('Données personnelles', () => {
         invitedUsers: [{ user: carol.id, by: alice.id }],
       });
       await User.updateOne({ _id: bob.id }, { referredBy: alice.id });
+      await UserBlock.create([{ blocker: alice.id, blocked: bob.id }, { blocker: bob.id, blocked: alice.id }]);
+      await Report.create([
+        { reporter: alice.id, reported: bob.id, reason: 'autre' },
+        { reporter: bob.id, reported: alice.id, reason: 'pseudo', status: 'handled', handledAt: new Date() },
+      ]);
     }
 
     it("ne laisse ni identifiant, ni email, ni pseudo dans aucune collection", async () => {

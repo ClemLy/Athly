@@ -105,11 +105,11 @@ describe('réseau coupé', () => {
     await expect(API.post('/weight', {})).rejects.toMatchObject({ network: true });
   });
 
-  it('ne met jamais en cache la sauvegarde du compte', async () => {
+  it.each(['/cloud/logs', '/users/me/export'])('ne met jamais en cache %s', async (url) => {
     reply(200, { items: [] });
-    await API.get('/cloud/logs');
+    await API.get(url);
     offline();
-    await expect(API.get('/cloud/logs')).rejects.toMatchObject({ network: true });
+    await expect(API.get(url)).rejects.toMatchObject({ network: true });
   });
 
   it('ne ressert rien après la purge de déconnexion', async () => {

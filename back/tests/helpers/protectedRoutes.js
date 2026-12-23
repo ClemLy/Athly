@@ -17,6 +17,7 @@ const PREFIXES = {
   'workoutLobby.routes.js': '/api/lobby',
   'profile.routes.js':    '/api/profile',
   'cloud.routes.js':      '/api/cloud',
+  'moderation.routes.js': '/api/moderation',
 };
 // Routes publiques ou fermées par ailleurs : voir auth.test.js et debugRoutesFermees.test.js.
 const EXCLUDED = new Set(['auth.routes.js', 'debug.routes.js']);

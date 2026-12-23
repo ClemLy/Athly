@@ -15,12 +15,13 @@ import { Colors } from '../../constants/theme';
 //   options      Array<{ label: string, onPress?: () => void, destructive?: bool }>
 //   cancelLabel  string (défaut "Annuler")
 //   onClose      () => void — appelé après tout choix (y compris Annuler)
+//   keepOpenOnChoice bool : un choix n'appelle pas onClose : le parent affiche la suite
 
-export default function ActionSheetModal({ visible, title, options = [], cancelLabel = 'Annuler', onClose }) {
+export default function ActionSheetModal({ visible, title, options = [], cancelLabel = 'Annuler', onClose, keepOpenOnChoice = false }) {
   const insets = useSafeAreaInsets();
 
   const handlePress = (opt) => {
-    onClose?.();
+    if (!keepOpenOnChoice) onClose?.();
     opt.onPress?.();
   };
 

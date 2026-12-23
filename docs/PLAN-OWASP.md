@@ -1,6 +1,6 @@
 # Plan d'action OWASP Top 10
 
-Issue : #69. Revue du code faite le 2026-12-22, avec l'édition [OWASP Top 10:2025](https://top10.owasp.org/2025).
+Issue : #69. Revue du code faite le 2026-12-22, A01 mise à jour le 2026-12-23, avec l'édition [OWASP Top 10:2025](https://top10.owasp.org/2025).
 
 Cette revue est une lecture du code par son auteur, complétée par des tests automatisés. Aucun test d'intrusion n'a été fait. Les changements issus de la revue sont résumés, sans détail.
 
@@ -10,7 +10,7 @@ Cette revue est une lecture du code par son auteur, complétée par des tests au
 
 | Catégorie | État | Actions restantes | Priorité |
 |---|---|---|---|
-| A01 Contrôle d'accès | partiel | blocage et signalement d'un utilisateur (#86) | P1 |
+| A01 Contrôle d'accès | en place | aucune ouverte | |
 | A02 Mauvaise configuration | en place | aucune ouverte | |
 | A03 Chaîne d'approvisionnement logicielle | partiel | contrôle des actions et des fusions (#211) | P2 |
 | A04 Cryptographie | en place | aucune ouverte | |
@@ -32,11 +32,11 @@ Ordre de traitement : P0, puis P1, puis P2, selon les jalons du projet.
 | Jeton exigé sur toutes les routes hors authentification et santé | `back/middleware/auth.middleware.js` |
 | Un cas de refus par route protégée, liste lue dans les routeurs | `back/tests/refusParRoute.test.js` |
 | Profil réservé aux amis acceptés, sans email, poids ni date de naissance | `back/controllers/friend.controller.js`, `refusParRoute.test.js` |
+| Blocage d'un compte, dans les deux sens, et signalement | `back/services/block.service.js`, `moderation.test.js` |
+| Export limité au compte connecté, sans secret | `back/services/export.service.js`, `exportDonnees.test.js` |
 | Outils de test fermés en production | `back/middleware/devOnly.middleware.js`, `debugRoutesFermees.test.js` |
 
 Changé pendant cette revue : moins de données envoyées aux autres membres d'un groupe, et rattachement d'un appareil à un seul compte (`donneesPersonnelles.test.js`).
-
-Reste : #86.
 
 ### A02 Mauvaise configuration
 
@@ -87,7 +87,7 @@ Les données physiques ne sont pas chiffrées champ par champ dans la base. Leur
 | Existe | Fichier ou test |
 |---|---|
 | Limites de requêtes, par adresse et par compte visé | `back/middleware/rateLimit.middleware.js` |
-| Récompenses et objets attribués par écritures atomiques | `back/tests/inventory.test.js`, `coffreAtomique.test.js`, `droitsXpRecompenses.test.js` |
+| Récompenses et objets attribués par écritures atomiques | `back/tests/inventory.test.js`, `coffreAtomique.test.js`, `objetAtomique.test.js`, `droitsXpRecompenses.test.js` |
 | Actions simultanées dans un salon Multi | `back/tests/lobbyConcurrence.test.js`, [CONCURRENCE-MULTI.md](CONCURRENCE-MULTI.md) |
 | Décisions d'architecture écrites | [decisions/](decisions/) |
 

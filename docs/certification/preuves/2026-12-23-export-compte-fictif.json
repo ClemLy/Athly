@@ -1,0 +1,146 @@
+{
+  "application": "Athly",
+  "exporteLe": "2026-12-23T11:21:58.119Z",
+  "profil": {
+    "pseudo": "CompteFictif",
+    "discriminator": "0001",
+    "email": "fictif@example.com",
+    "isVerified": true,
+    "createdAt": "2026-12-23T11:21:57.714Z",
+    "updatedAt": "2026-12-23T11:21:57.714Z",
+    "lastActiveAt": null,
+    "healthConsentAt": "2026-12-01T17:00:00.000Z",
+    "isBirthdateSet": false,
+    "age": 30,
+    "poids": 72,
+    "taille": 175,
+    "niveauSportif": "Débutant",
+    "equipements": [],
+    "xp": 640,
+    "level": 1,
+    "rank": "Novice",
+    "inventory": [],
+    "streakGels": 0,
+    "totalWorkoutMinutes": 0,
+    "totalChestsOpened": 0,
+    "totalMultiSessions": 0,
+    "totalShakesSent": 0,
+    "totalSetsCompleted": 0,
+    "unlockedTitles": [],
+    "equippedTitle": null,
+    "unlockedCosmetics": [],
+    "equippedFrame": {
+      "shapeId": "circle",
+      "colorId": "none"
+    },
+    "achievements": [],
+    "showcasedAchievements": [],
+    "showcasedRecords": [],
+    "referralCode": "ATH-FICTIF",
+    "referralRewardsGiven": 0,
+    "hasCompletedOnboarding": false,
+    "connexionGoogle": false,
+    "notificationsActives": false,
+    "parraine": false
+  },
+  "seances": [
+    {
+      "_id": "6b2baed5bba9b1a6fa5de0cb",
+      "date": "2026-12-20T17:00:00.000Z",
+      "name": "Séance fictive",
+      "exercises": [
+        {
+          "name": "Développé couché",
+          "equipment": [],
+          "sets": [
+            {
+              "weight": 60,
+              "reps": 10,
+              "completed": true
+            },
+            {
+              "weight": 60,
+              "reps": 10,
+              "completed": true
+            }
+          ],
+          "notes": "",
+          "_id": "6b2baed5bba9b1a6fa5de0cc"
+        }
+      ],
+      "durationSeconds": 2700,
+      "totalVolume": 1200,
+      "setsCompleted": 2,
+      "xpEarned": 640,
+      "notes": "",
+      "status": "completed",
+      "completedAt": "2026-12-20T17:00:00.000Z",
+      "shortSession": false,
+      "createdAt": "2026-12-23T11:21:57.800Z",
+      "updatedAt": "2026-12-23T11:21:57.800Z"
+    }
+  ],
+  "records": [
+    {
+      "_id": "6b2baed5bba9b1a6fa5de0cd",
+      "workout": "6b2baed5bba9b1a6fa5de0cb",
+      "exerciceNom": "Développé couché",
+      "series": [
+        {
+          "poids": 60,
+          "repetitions": 10,
+          "_id": "6b2baed5bba9b1a6fa5de0ce"
+        },
+        {
+          "poids": 60,
+          "repetitions": 10,
+          "_id": "6b2baed5bba9b1a6fa5de0cf"
+        }
+      ],
+      "createdAt": "2026-12-23T11:21:57.873Z",
+      "updatedAt": "2026-12-23T11:21:57.873Z"
+    }
+  ],
+  "poids": [
+    {
+      "weight": 73,
+      "date": "2026-12-01T17:00:00.000Z"
+    },
+    {
+      "weight": 72,
+      "date": "2026-12-15T17:00:00.000Z"
+    }
+  ],
+  "sauvegardes": {
+    "historique": [
+      {
+        "id": "log-1",
+        "name": "Séance fictive",
+        "date": "2026-12-20T17:00:00.000Z",
+        "totalVolume": 1200,
+        "durationSeconds": 2700,
+        "xpEarned": 640,
+        "sauvegardeLe": "2026-12-23T11:21:58.015Z"
+      }
+    ],
+    "seancesEnregistrees": [],
+    "exercicesPersonnels": [],
+    "preferences": []
+  },
+  "social": {
+    "amities": [
+      {
+        "statut": "accepted",
+        "depuis": "2026-12-23T11:21:58.063Z",
+        "niveau": 1,
+        "xp": 0,
+        "demandeEnvoyeeParMoi": true
+      }
+    ],
+    "groupe": null,
+    "activite": [],
+    "seancesMulti": [],
+    "blocages": [],
+    "signalementsEnvoyes": []
+  }
+}

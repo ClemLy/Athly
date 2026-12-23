@@ -3,10 +3,15 @@
 // renommé dans le catalogue, faute de frappe…) ferait disparaître sa démo sans
 // la moindre erreur : ces tests la font échouer bruyamment.
 
-const { getExerciseDemo, __DEMOS, __ALIASES } = require('../exerciseMedia');
+const fs = require('fs');
+const path = require('path');
+const {
+  getExerciseDemo, DRAWINGS_PATH, DRAWINGS_CREDIT, __DEMOS, __ALIASES,
+} = require('../exerciseMedia');
 const { BUILTIN_CATALOG } = require('../exerciseCatalog');
 const { TEMPLATES } = require('../workoutTemplates');
 
+const FRONT = path.join(__dirname, '..', '..', '..');
 const catalogKeys = new Set(BUILTIN_CATALOG.map((e) => e.id.replace(/^bx-/, '')));
 
 describe('exerciseMedia', () => {
@@ -20,25 +25,71 @@ describe('exerciseMedia', () => {
     expect(broken).toEqual([]);
   });
 
-  test('les identifiants de démo ont le format attendu', () => {
-    const bad = Object.values(__DEMOS).filter((slug) => !/^[A-Za-z0-9_\-]+$/.test(slug));
-    expect(bad).toEqual([]);
-  });
-
-  test('une démo renvoie deux images (départ, arrivée) servies par jsDelivr', () => {
+  test('une démo renvoie deux dessins servis par le site', () => {
     const demo = getExerciseDemo({ name: 'Développé couché' });
-    expect(demo.frames).toHaveLength(2);
-    demo.frames.forEach((url) => expect(url).toMatch(/^https:\/\/cdn\.jsdelivr\.net\/gh\/yuhonas\/free-exercise-db@[0-9a-f]{40}\/exercises\/.+\/[01]\.jpg$/));
+    expect(demo.frames).toEqual(['/exercices/0082-1.webp', '/exercices/0082-2.webp']);
   });
 
-  test('tous les exercices des séances types ont une démo', () => {
-    const names = new Set();
-    TEMPLATES.forEach((t) => {
-      const list = t.exercises || (typeof t.buildExercises === 'function' ? t.buildExercises() : []);
-      list.forEach((e) => names.add(e.name));
+  // Écartés après comparaison à l'œil : banc qui paraît incliné, exercice debout
+  // dessiné assis, variante, posture ambiguë ou mouvement incomplet.
+  test.each([
+    'Développé couché machine', 'Développé couché Smith', 'Développé décliné', 'Écarté haltères',
+    'Développé militaire', 'Développé militaire haltères', 'Soulevé de terre', 'Tractions australiennes',
+    'Inverted row barres', 'JM press', 'Dips bench', 'Squat zercher', 'Hack squat', 'Step-up', 'Crunch',
+  ])('%s garde son mannequin ou son lien vidéo', (name) => {
+    const exercise = BUILTIN_CATALOG.find((e) => e.name === name);
+    const demo = getExerciseDemo(exercise);
+    expect(demo?.frames).toBeUndefined();
+    expect(demo?.figure || exercise.videoUrl).toBeTruthy();
+  });
+
+  test('le développé couché se fait à la barre, dans le catalogue comme dans les séances types', () => {
+    const all = [...BUILTIN_CATALOG, ...TEMPLATES.flatMap((t) => (t.buildExercises ? t.buildExercises() : t.exercises))];
+    const bench = all.filter((e) => e.name === 'Développé couché');
+    expect(bench.length).toBeGreaterThan(1);
+    bench.forEach((e) => expect(e.equipment).toEqual(['Barre']));
+  });
+
+  // La politique de sécurité du site bloque sans bruit une image d'un autre
+  // domaine, et un fichier absent ne se voit qu'à l'écran.
+  test('chaque image est autorisée par img-src et présente dans le site', () => {
+    const { headers } = JSON.parse(fs.readFileSync(path.join(FRONT, 'vercel.json'), 'utf8'));
+    const csp = headers.flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy').value;
+    const imgSrc = csp.split(';').map((d) => d.trim().split(/\s+/)).find(([name]) => name === 'img-src').slice(1);
+    const site = 'https://site.test';
+    const allowed = (url) => {
+      const { origin } = new URL(url, site);
+      return origin === site ? imgSrc.includes("'self'") : imgSrc.includes(origin);
+    };
+    expect(allowed('https://cdn.jsdelivr.net/photo.jpg')).toBe(false);
+
+    const urls = Object.keys(__DEMOS).flatMap((key) => {
+      const { name } = BUILTIN_CATALOG.find((e) => e.id === `bx-${key}`);
+      return getExerciseDemo({ name }).frames;
     });
-    const missing = [...names].filter((n) => !getExerciseDemo({ name: n }));
-    expect(missing).toEqual([]);
+    expect(urls.filter((url) => !allowed(url))).toEqual([]);
+    expect(urls.filter((url) => !fs.existsSync(path.join(FRONT, 'public', url)))).toEqual([]);
+  });
+
+  test('chaque dessin livré sert à un exercice, avec sa licence à côté', () => {
+    const dir = path.join(FRONT, 'public', DRAWINGS_PATH);
+    const used = new Set(Object.values(__DEMOS).flatMap((id) => [`${id}-1.webp`, `${id}-2.webp`]));
+    expect(fs.readdirSync(dir).filter((f) => f.endsWith('.webp') && !used.has(f))).toEqual([]);
+    expect(fs.readFileSync(path.join(dir, 'LICENSE.md'), 'utf8')).toMatch(/Everkinetic[\s\S]*CC BY-SA 4\.0[\s\S]*Modifications/);
+    expect(DRAWINGS_CREDIT.text).toMatch(/Everkinetic, CC BY-SA 4\.0, modifiés/);
+  });
+
+  test('les dessins ne sont pas dans le précache', () => {
+    const sw = fs.readFileSync(path.join(FRONT, 'public', 'sw.js'), 'utf8');
+    expect(sw.match(/SHELL_ASSETS = \[([\s\S]*?)\]/)[1]).not.toContain(DRAWINGS_PATH);
+  });
+
+  test('chaque exercice du catalogue et des séances types a une démo ou un lien vidéo', () => {
+    const all = [...BUILTIN_CATALOG];
+    TEMPLATES.forEach((t) => {
+      all.push(...(t.exercises || (typeof t.buildExercises === 'function' ? t.buildExercises() : [])));
+    });
+    expect(all.filter((e) => !getExerciseDemo(e) && !e.videoUrl).map((e) => e.name)).toEqual([]);
   });
 
   test('un exercice inconnu ou personnalisé n\'a pas de démo', () => {

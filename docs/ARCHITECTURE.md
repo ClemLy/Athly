@@ -83,17 +83,18 @@ flowchart TD
 
 **Légende** : rectangle, étape du traitement ; losange, condition ; cylindre, base de données ; flèche, ordre de passage. Un refus à une étape renvoie directement une réponse d'erreur, non dessinée ici.
 
-Les contrôleurs des comptes, des séances et des performances passent par un service. Les contrôleurs sociaux (amis, groupes, salons), des récompenses et de la sauvegarde interrogent les modèles directement : leur logique est dans le contrôleur.
+Les contrôleurs des comptes, des séances et des performances passent par un service. Les contrôleurs sociaux (amis, groupes, salons), des récompenses et de la sauvegarde interrogent les modèles directement : leur logique est dans le contrôleur. Les règles de blocage sont dans `block.service.js`, que ces contrôleurs appellent.
 
 Les routes sont montées dans `back/app.js` :
 
 | Préfixe | Rôle |
 |---|---|
 | `/api/auth` | inscription, connexion, codes, mot de passe |
-| `/api/users` | profil, cadre, vitrines, XP, suppression du compte |
+| `/api/users` | profil, cadre, vitrines, XP, export, suppression du compte |
 | `/api/workouts`, `/api/exercises` | séances, brouillons, performances, classement par exercice |
 | `/api/cloud` | sauvegarde du compte et reconstruction de l'historique |
 | `/api/friends`, `/api/groups`, `/api/lobby`, `/api/activity` | amis, groupes de streak, séances Multi, fil d'activité |
+| `/api/moderation` | blocages et signalements |
 | `/api/inventory`, `/api/rewards`, `/api/profile`, `/api/referral` | coffres et objets, trophées et anniversaire, titres, parrainage |
 | `/api/weight` | pesées |
 | `/api/debug` | outils de test, fermés en production |
@@ -130,14 +131,14 @@ Les diagrammes des séances Multi, de l'XP et des coffres sont dans [DIAGRAMMES-
 |---|---|
 | `back/routes`, `back/validators` | adresses, schémas des corps de requête |
 | `back/controllers`, `back/services` | traitement des requêtes et règles métier |
-| `back/models` | 9 schémas Mongoose |
+| `back/models` | 11 schémas Mongoose |
 | `back/data` | catalogues des titres et des trophées |
 | `back/scripts/mongo` | sauvegarde, restauration, migrations |
 | `front/src/screens`, `front/src/components` | écrans et composants |
 | `front/src/context` | 9 contextes React |
 | `front/src/services`, `front/src/utils` | appels à l'API, stockage local, calculs |
 | `front/src/data` | catalogues des exercices, des trophées et du tutoriel |
-| `front/public` | manifeste, service worker, page HTML |
+| `front/public` | manifeste, service worker, page HTML, dessins des exercices |
 
 ## Environnements
 

@@ -31,7 +31,7 @@ const DIST = path.join(__dirname, '.dist');
 const depuisBack = (nom) => require(require.resolve(nom, { paths: [BACK] }));
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.png': 'image/png', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.png': 'image/png', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon',
 };
 
 function servirPwa(req, res) {

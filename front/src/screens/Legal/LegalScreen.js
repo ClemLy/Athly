@@ -20,7 +20,7 @@ const PRIVACY = [
     body: [
       "Athly collecte uniquement ce qui sert à faire fonctionner l'app : ton compte, tes séances, ton profil sportif et tes interactions avec tes amis.",
       "Aucune donnée n'est vendue, louée ni utilisée pour de la publicité. Il n'y a ni pisteur publicitaire ni outil de mesure d'audience.",
-      'Tu peux supprimer ton compte et toutes tes données à tout moment depuis Réglages, en un geste.',
+      'Tu peux télécharger une copie de tes données, ou supprimer ton compte et toutes tes données, à tout moment depuis Réglages.',
     ],
   },
   {
@@ -36,6 +36,7 @@ const PRIVACY = [
       'Profil sportif, si tu le renseignes : âge, sexe, taille, poids, poids cible, date de naissance, niveau, objectif, rythme et équipement.',
       'Activité : séances, séries, records, historique de pesées, progression (XP, niveau, trophées, titres, objets).',
       'Social : liste d\'amis, groupes, séances Multi, réactions et notifications échangées.',
+      'Modération : comptes que tu as bloqués, signalements que tu envoies (motif et texte facultatif) et ceux qui te visent.',
       "Technique : identifiant de notification de ton appareil (si tu les autorises), date de dernière activité et adresse IP dans les journaux du serveur.",
       "Ton historique, tes séances enregistrées, tes exercices personnalisés et tes préférences sont gardés sur ton appareil et copiés dans ton compte. Les quêtes restent uniquement sur ton appareil.",
     ],
@@ -45,6 +46,7 @@ const PRIVACY = [
     body: [
       "Fournir le service : enregistrer tes séances, calculer ta progression, afficher tes statistiques.",
       'Les fonctions sociales : permettre à tes amis de voir ton profil public, ton niveau et tes records mis en avant.',
+      'La modération : couper le contact avec un compte bloqué, lire les signalements.',
       'La sécurité de ton compte : codes de vérification par email, protection contre les tentatives de connexion abusives.',
       'Les notifications que tu as acceptées : rappels, invitations, réactions de tes amis.',
     ],
@@ -61,7 +63,8 @@ const PRIVACY = [
     body: [
       "Tes amis acceptés voient ton profil public : pseudo, niveau, XP, rang, cadre, titre, trophées, records, nombre de séances, régularité et minutes d'entraînement. Ton email, ton poids et ta date de naissance ne leur sont jamais montrés.",
       "Les membres de ton groupe et de tes séances Multi voient ton pseudo, ton niveau et ton rang. Ceux de ton groupe voient aussi si tu es actif ou si tu t'es entraîné dans la journée.",
-      "Une personne qui connaît ton tag complet (Pseudo#1234) peut voir ton pseudo, ton niveau, ton XP et ton rang avant de t'envoyer une demande.",
+      "Une personne qui connaît ton tag complet (Pseudo#1234) peut voir ton pseudo, ton niveau, ton XP et ton rang avant de t'envoyer une demande, sauf si l'un de vous a bloqué l'autre.",
+      "Les signalements sont lus par l'éditeur seulement. La personne signalée ou bloquée n'est pas prévenue.",
       'Prestataires techniques, uniquement pour faire tourner le service : Vercel (hébergement de l\'application web), Render (hébergement du serveur), MongoDB Atlas (base de données), Brevo (envoi des emails de code), Expo (notifications), Google (seulement si tu utilises la connexion Google), Sentry (rapports d\'erreur sans email ni pseudo, quand cette remontée est activée).',
       "Certains de ces prestataires peuvent traiter des données hors de l'Union européenne. Ces transferts sont encadrés par les clauses contractuelles types de la Commission européenne ou le Data Privacy Framework.",
     ],
@@ -71,6 +74,7 @@ const PRIVACY = [
     body: [
       "Tes données sont conservées tant que ton compte existe. À la suppression du compte, elles sont effacées immédiatement de la base. Une copie peut rester dans les sauvegardes jusqu'à 5 semaines.",
       "Un compte jamais confirmé, sans séance ni sauvegarde, est supprimé après 30 jours. Le flux d'activité est gardé 90 jours, les secousses 30 jours et les séances Multi abandonnées 7 jours.",
+      "Un signalement est gardé 6 mois après son traitement. Il est supprimé avant si l'un des deux comptes est supprimé.",
       "Un compte sans activité pendant 3 ans sera supprimé, après un email envoyé un mois avant. Cette règle est décidée, mais la suppression n'est pas encore automatique.",
       'Le code de vérification expire après 30 minutes, celui de réinitialisation après 15 minutes.',
     ],
@@ -79,7 +83,7 @@ const PRIVACY = [
     title: 'Tes droits',
     body: [
       "Tu disposes des droits d'accès, de rectification, d'effacement, de portabilité, de limitation et d'opposition sur tes données.",
-      `Tu peux modifier ton profil, effacer tes données physiques et supprimer ton compte directement dans l'app. Pour toute autre demande, contacte l'éditeur ${contactLine}. Une réponse t'est apportée sous un mois.`,
+      `Tu peux modifier ton profil, exporter tes données dans un fichier JSON, effacer tes données physiques et supprimer ton compte directement dans l'app. Pour toute autre demande, contacte l'éditeur ${contactLine}. Une réponse t'est apportée sous un mois.`,
       'Si tu estimes que tes droits ne sont pas respectés, tu peux adresser une réclamation à la CNIL (cnil.fr).',
     ],
   },
@@ -122,7 +126,7 @@ const TERMS = [
   {
     title: 'Règles de bonne conduite',
     body: [
-      "Pas de harcèlement via les fonctions sociales (notifications, réactions, groupes).",
+      "Pas de harcèlement via les fonctions sociales (notifications, réactions, groupes). Tu peux bloquer ou signaler un compte depuis son profil ou sa demande d'ami.",
       "Pas de tentative de contournement des règles du jeu (manipulation de l'XP, des coffres ou des récompenses) ni d'atteinte au fonctionnement du service.",
       "En cas de manquement, l'éditeur peut suspendre ou supprimer le compte concerné.",
     ],
@@ -168,6 +172,7 @@ const LEGAL_NOTICE = [
     title: 'Propriété intellectuelle',
     body: [
       "Le code source d'Athly est distribué sous licence GNU GPLv3. Le nom Athly, le logo et l'identité visuelle restent la propriété de l'éditeur.",
+      "Les dessins des exercices viennent du projet Everkinetic (github.com/everkinetic/data), créé par Greg Priday, sous licence Creative Commons Attribution - Partage dans les Mêmes Conditions 4.0 (CC BY-SA 4.0). Ils ont été recadrés, alignés et convertis au format WebP. Les dessins modifiés restent sous la même licence.",
     ],
   },
 ];

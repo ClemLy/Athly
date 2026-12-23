@@ -13,7 +13,7 @@ import { useToast } from '../../context/ToastContext';
 import { useSavedWorkouts } from '../../context/SavedWorkoutsContext';
 import { useQuests } from '../../context/QuestContext';
 import { useCustomExercises } from '../../context/CustomExercisesContext';
-import { deleteAccount, deleteHealthData, registerPushToken } from '../../services';
+import { deleteAccount, deleteHealthData, exportMyData, registerPushToken } from '../../services';
 import { purgeApiCache } from '../../api/api';
 import { useWorkoutLogs } from '../../context/WorkoutLogsContext';
 import {
@@ -45,6 +45,7 @@ import {
   simulateGroup, simulateActivityEvent, simulateStreakBreak, simulateShakeSelf,
   simulateSearchableFriend, simulateLobbyInvite, giveAllTitles,
 } from '../../services';
+import { saveJsonFile } from '../../utils/saveJsonFile';
 import { getErrorMessage } from '../../utils/errorMessages';
 import { DEV_TOOLS_ENABLED } from '../../constants/devTools';
 import { triggerTestError } from '../../services/errorReporting';
@@ -178,6 +179,7 @@ export default function SettingsScreen({ navigation }) {
   const [testFriendTag,   setTestFriendTag]   = useState(null);
   const [infoModal, setInfoModal] = useState(null); // { title, body, destructive? }
 
+  const [exporting,     setExporting]     = useState(false);
   const [healthModal,   setHealthModal]   = useState(false);
   const [deleteModal1,  setDeleteModal1]  = useState(false);
   const [deleteModal2,  setDeleteModal2]  = useState(false);
@@ -677,6 +679,20 @@ export default function SettingsScreen({ navigation }) {
     await signOut();
   }, [signOut]);
 
+  const handleExport = useCallback(async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const data = await exportMyData();
+      saveJsonFile(`athly-donnees-${new Date().toISOString().slice(0, 10)}.json`, data);
+      showToast('Le fichier de tes données est prêt.', 'success');
+    } catch (e) {
+      if (!e.isSessionExpired) showToast(getErrorMessage(e, "L'export n'a pas abouti. Réessaie dans un instant."), 'error');
+    } finally {
+      setExporting(false);
+    }
+  }, [exporting, showToast]);
+
   const handleDeleteHealth = useCallback(async () => {
     setHealthModal(false);
     try {
@@ -754,6 +770,16 @@ export default function SettingsScreen({ navigation }) {
           <SettingsRow label="Modifier le profil" last={false} chevron onPress={() => navigation.navigate('EditProfile')}>
             <Ionicons name="create-outline" size={16} color={Colors.textMuted} />
           </SettingsRow>
+          <SettingsRow label="Comptes bloqués" last={false} chevron onPress={() => navigation.navigate('BlockedUsers')}>
+            <Ionicons name="ban-outline" size={16} color={Colors.textMuted} />
+          </SettingsRow>
+          {Platform.OS === 'web' ? (
+            <SettingsRow label="Exporter mes données" last={false} onPress={handleExport}>
+              {exporting
+                ? <ActivityIndicator size="small" color={Colors.textMuted} />
+                : <Ionicons name="download-outline" size={16} color={Colors.textMuted} />}
+            </SettingsRow>
+          ) : null}
           <SettingsRow label="Effacer mes données physiques" last chevron onPress={() => setHealthModal(true)}>
             <Ionicons name="body-outline" size={16} color={Colors.textMuted} />
           </SettingsRow>

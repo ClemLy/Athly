@@ -13,6 +13,12 @@ export async function deleteHealthData() {
   return res.data;
 }
 
+// Copie des données du compte, à enregistrer dans un fichier.
+export async function exportMyData() {
+  const res = await API.get('/users/me/export');
+  return res.data;
+}
+
 // Synchronise le cadre de profil équipé (forme + couleur) vers le backend,
 // pour qu'il soit visible sur le profil public par les amis (useAvatarFrame
 // reste la source de vérité locale pour l'affichage instantané côté soi-même).

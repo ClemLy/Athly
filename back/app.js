@@ -21,6 +21,7 @@ const weightRoutes        = require("./routes/weight.routes");
 const workoutLobbyRoutes  = require("./routes/workoutLobby.routes");
 const profileRoutes       = require("./routes/profile.routes");
 const cloudRoutes         = require("./routes/cloud.routes");
+const moderationRoutes    = require("./routes/moderation.routes");
 
 // --- Importation des middlewares ---
 const errorMiddleware = require("./middleware/error.middleware");
@@ -127,6 +128,7 @@ app.use("/api/inventory",  inventoryRoutes);
 app.use("/api/groups",     groupStreakRoutes);
 app.use("/api/rewards",    rewardRoutes);
 app.use("/api/referral",   referralRoutes);
+app.use("/api/moderation", moderationRoutes);
 app.use("/api/debug",      debugRoutes);
 app.use("/api/activity",   activityRoutes);
 app.use("/api/weight",     weightRoutes);

@@ -4,6 +4,7 @@ const mongoose      = require('mongoose');
 const WorkoutLobby  = require('../models/WorkoutLobby');
 const User          = require('../models/User');
 const Friendship    = require('../models/Friendship');
+const { noContactIds } = require('../services/block.service');
 const { sendPushToUser } = require('../services/push.service');
 const { checkAndUnlockAchievements } = require('./reward.controller');
 const { checkAndUnlockTitles } = require('./title.controller');
@@ -550,10 +551,11 @@ exports.getMyInvites = async (req, res, next) => {
     const myId = req.user.id;
     const since = new Date(Date.now() - INVITE_TTL_MS);
 
+    const hidden = await noContactIds(myId);
     const lobbies = await WorkoutLobby.find({
       status: 'waiting',
       'members.user': { $ne: myId },
-      invitedUsers: { $elemMatch: { user: myId, at: { $gte: since } } },
+      invitedUsers: { $elemMatch: { user: myId, at: { $gte: since }, by: { $nin: [...hidden] } } },
       memberCount: { $lt: MAX_MEMBERS },
     })
       .sort({ updatedAt: -1 })

@@ -51,4 +51,19 @@ function getRankForLevel(level) {
   return match ? match.rank : 'Novice';
 }
 
-module.exports = { xpForLevel, levelFromXP, getRankForLevel, MAX_LEVEL };
+// Mêmes calculs en expressions MongoDB, pour changer XP, niveau et rang dans une
+// seule écriture. Le niveau est le nombre de paliers atteints.
+const LEVEL_THRESHOLDS = Array.from({ length: MAX_LEVEL }, (_, i) => xpForLevel(i + 1));
+
+const levelFromXPExpr = (xp) => ({
+  $size: { $filter: { input: LEVEL_THRESHOLDS, as: 'palier', cond: { $lte: ['$$palier', xp] } } },
+});
+
+const rankForLevelExpr = (level) => ({
+  $switch: {
+    branches: RANK_THRESHOLDS.map((t) => ({ case: { $gte: [level, t.min] }, then: t.rank })),
+    default: 'Novice',
+  },
+});
+
+module.exports = { xpForLevel, levelFromXP, levelFromXPExpr, getRankForLevel, rankForLevelExpr, MAX_LEVEL };

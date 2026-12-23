@@ -1,6 +1,6 @@
 # Données personnelles et de santé
 
-Issue : #70. Inventaire fait d'après le code le 2026-12-22.
+Issue : #70. Inventaire fait d'après le code le 2026-12-22, complété le 2026-12-23 (#84, #86, #229).
 
 Ce document décrit ce que fait l'application. Ce n'est pas une attestation de conformité au RGPD : aucun juriste ne l'a relu et la partie « Ce qui n'est pas fait » reste ouverte.
 
@@ -27,6 +27,8 @@ Le poids, la taille et l'historique des pesées peuvent renseigner sur la santé
 | Groupe, secousses, retards | `streakgroups` | streak de groupe | non | aux membres du groupe |
 | Flux d'activité et réactions | `activityevents` | fonctions sociales | non | aux membres du groupe |
 | Séances Multi et invitations | `workoutlobbies` | séance à plusieurs | non | aux participants |
+| Blocages | `userblocks` | couper le contact entre deux comptes | non | non |
+| Signalements : motif, texte de 300 caractères au plus | `reports` | modération | non | non, lus par le développeur |
 | Jeton de notification | `users` | notifications | non | non |
 | Date de dernière activité | `users` | statut du jour dans le groupe | oui | le statut seulement, au groupe |
 | Adresse IP | journaux de l'hébergeur | sécurité, limite des requêtes | oui | non |
@@ -41,6 +43,20 @@ Sur l'appareil : jeton de session, historique, séances enregistrées, exercices
 - L'API refuse ces données sans accord et garde la date de l'accord (`healthConsentAt`).
 - « Effacer mes données physiques », dans les réglages, efface ces valeurs, la date de naissance et toutes les pesées, puis retire l'accord.
 
+## Blocage et signalement
+
+- Bloquer supprime l'amitié ou la demande, et les invitations entre les deux comptes. Ensuite, aucun des deux ne peut trouver, inviter ni notifier l'autre, ni voir son profil.
+- Dans un groupe commun, chacun garde sa place et la série continue. Les deux comptes ne voient plus l'activité ni le statut du jour l'un de l'autre.
+- Un ami commun peut encore inviter les deux dans une même séance Multi.
+- La personne bloquée ou signalée n'est pas prévenue. Débloquer ne rétablit pas l'amitié.
+- Un signalement ne déclenche aucune sanction automatique. Je les lis avec un script, voir [traiter-signalements.md](exploitation/traiter-signalements.md).
+
+## Images des exercices
+
+Les dessins sont servis par le domaine de l'application. Les afficher n'appelle aucun service tiers. Le lien vidéo ouvre YouTube, seulement quand l'utilisateur le touche.
+
+## Âge minimum
+
 Âge minimum : 15 ans pour les nouveaux comptes, déclaré à l'inscription. L'âge n'est pas vérifié.
 
 ## Qui y accède
@@ -49,8 +65,8 @@ Sur l'appareil : jeton de session, historique, séances enregistrées, exercices
 |---|---|
 | L'utilisateur | ses données, par l'application |
 | Ses amis, son groupe, ses partenaires de séance Multi | colonne « Vue par d'autres utilisateurs » |
-| Une personne qui connaît le tag complet | pseudo, niveau, XP, rang, cadre |
-| Le développeur | la base et les sauvegardes |
+| Une personne qui connaît le tag complet, sans blocage entre les deux | pseudo, niveau, XP, rang, cadre |
+| Le développeur | la base, dont les signalements, et les sauvegardes |
 | Render, MongoDB Atlas, Vercel | hébergement de l'API, de la base et de la PWA |
 | Brevo, Expo, Google | email pour les codes, jeton pour les notifications, connexion Google |
 | Sentry | rapports d'erreur nettoyés, si la remontée est activée |
@@ -70,17 +86,30 @@ Les champs visibles sont vérifiés par `back/tests/refusParRoute.test.js` et `b
 | Secousses | 30 jours | purge |
 | Séance Multi non terminée | 7 jours sans changement | purge |
 | Séance Multi terminée | jusqu'à la suppression du compte de son créateur | des trophées et des titres les comptent |
+| Signalement traité | 6 mois (183 jours) après traitement, ou suppression d'un des deux comptes | purge |
+| Signalement à traiter | jusqu'à son traitement, ou suppression d'un des deux comptes | script de lecture |
+| Blocage | jusqu'au déblocage, ou suppression d'un des deux comptes | bouton dans les réglages |
 | Compte sans activité | 3 ans, avec un email un mois avant | **règle décidée, pas encore automatisée** (#215) |
 | Journaux de l'hébergeur | fixée par l'hébergeur, à relever | #212 |
 
 La purge est écrite et testée (`back/services/purge.service.js`, `back/tests/purge.test.js`). Elle ne se lance pas seule tant que `PURGE_AUTO` ne vaut pas `true`. La mise en service suit [deploiement-correctifs.md](exploitation/deploiement-correctifs.md) : sauvegarde, simulation, purge. Elle ne journalise que des nombres.
+
+## Exporter ses données
+
+Réglages, « Exporter mes données » télécharge un fichier JSON, dans la version web. Il contient le profil, les séances, les records, les pesées, les sauvegardes du compte et la partie sociale. Un [exemple](certification/preuves/2026-12-23-export-compte-fictif.json) vient d'un compte fictif.
+
+- L'export porte sur le compte connecté. L'API ne prend aucun identifiant de compte.
+- Les amitiés, les groupes, les séances Multi et les blocages sont réduits à des dates, des nombres et des statuts. Aucun autre compte n'est nommé.
+- Les secrets (mot de passe, codes, jetons) et les compteurs internes n'y sont pas.
+- L'export ne dit pas si un autre compte m'a bloqué ou signalé.
+- Un champ ajouté au compte sans être exporté ou écarté fait échouer `back/tests/exportDonnees.test.js`.
 
 ## Supprimer ses données
 
 - **Une valeur du profil** : la vider dans « Modifier le profil ». Elle est retirée de la base.
 - **Les données physiques** : Réglages, « Effacer mes données physiques ».
 - **Une séance** : la supprimer dans l'historique. Elle est effacée de l'appareil et de la sauvegarde du compte. L'enregistrement de la séance dans `workouts` et ses performances restent jusqu'à la suppression du compte (#214).
-- **Le compte** : Réglages, « Supprimer le compte ». La suppression porte sur les neuf collections, retire le compte des groupes, invitations, réactions et parrainages des autres, puis efface ses données sur l'appareil utilisé.
+- **Le compte** : Réglages, « Supprimer le compte ». La suppression porte sur les onze collections, retire le compte des groupes, invitations, réactions et parrainages des autres, puis efface ses données sur l'appareil utilisé.
 
 Le test « ne laisse ni identifiant, ni email, ni pseudo dans aucune collection » (`back/tests/donneesPersonnelles.test.js`) place un compte dans chaque champ qui peut le désigner, le supprime, puis cherche son identifiant, son email et son pseudo dans toute la base. Un modèle ajouté sans être couvert fait échouer le test.
 
@@ -104,7 +133,6 @@ Criticité = probabilité × impact, de 1 (faible) à 3 (fort). Les notes sont m
 
 ## Ce qui n'est pas fait
 
-- L'export de ses données par l'utilisateur (#84). La demande passe par l'éditeur.
 - Le changement d'email dans l'application (#83).
 - L'effacement d'une séance dans toutes les collections (#214).
 - La suppression automatique des comptes inactifs (#215).

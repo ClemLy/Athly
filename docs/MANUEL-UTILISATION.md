@@ -1,6 +1,6 @@
 # Manuel d'utilisation
 
-Issue : #78. Pour une personne qui découvre Athly. Décrit l'application au 2026-12-22.
+Issue : #78. Pour une personne qui découvre Athly. Décrit l'application au 2026-12-23.
 
 ## Installer l'application
 
@@ -41,6 +41,8 @@ L'accord pour les données physiques (poids, taille, âge, sexe) est demandé à
 
 Si l'application se ferme pendant la séance, elle propose de la reprendre. Les séries et le chronomètre sont gardés.
 
+La fiche d'un exercice montre le mouvement avec deux dessins qui alternent. Un bouton met en pause. Les exercices sans dessin proposent un lien vidéo.
+
 ## Comprendre l'XP
 
 - Une séance de moins de 5 minutes s'enregistre sans XP.
@@ -60,6 +62,15 @@ Si l'application se ferme pendant la séance, elle propose de la reprendre. Les 
 3. Chacun choisit sa séance et touche « Je suis prêt ». La séance démarre quand tous sont prêts.
 4. À la fin, l'application attend les autres. Le bonus d'XP va de 15 % à deux à 50 % à cinq. « Enregistrer sans attendre » enregistre la séance tout de suite, sans bonus.
 
+## Bloquer ou signaler un compte
+
+« Signaler ou bloquer » se trouve en bas du profil d'un ami et sous une demande reçue.
+
+- **Bloquer** retire l'amitié ou la demande. Vous ne pouvez plus vous trouver, vous inviter ni vous secouer. Si vous êtes dans le même groupe, chacun garde sa place.
+- **Signaler** demande un motif. Un détail de 300 caractères est facultatif. Cinq signalements par jour au plus.
+
+La personne n'est pas prévenue. Pour débloquer : Profil, Réglages, « Comptes bloqués ». L'amitié ne revient pas, il faut une nouvelle demande.
+
 ## Sans réseau
 
 L'application s'ouvre et s'utilise hors ligne après une première ouverture en ligne. Un bandeau l'indique. Les séances restent sur le téléphone et partent au retour du réseau. La connexion, les amis, le classement, les séances Multi et l'ouverture des coffres demandent du réseau.
@@ -74,6 +85,7 @@ Une fenêtre s'ouvre quand une nouvelle version est disponible, jamais pendant u
 
 Dans Profil, Réglages :
 
+- « Exporter mes données » télécharge une copie du compte dans un fichier JSON.
 - « Effacer mes données physiques » retire l'accord et supprime poids, poids cible, taille, âge, sexe, date de naissance et pesées.
 - « Politique de confidentialité » donne les données gardées et leur durée.
 - « Supprimer le compte » efface le compte et ses données. L'action est définitive.

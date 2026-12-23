@@ -175,7 +175,7 @@ back/
     db.js                      Connexion Mongoose (connectDB)
     env.js                     Lecture et validation des variables d'environnement
 
-  models/                      9 schémas Mongoose
+  models/                      11 schémas Mongoose
     User.js
     Workout.js
     ExerciseRecord.js
@@ -185,8 +185,10 @@ back/
     ActivityEvent.js
     WeightHistory.js
     CloudItem.js
+    UserBlock.js
+    Report.js
 
-  controllers/                 15 fichiers, handlers HTTP
+  controllers/                 16 fichiers, handlers HTTP
     auth.controller.js
     user.controller.js
     workout.controller.js
@@ -201,9 +203,10 @@ back/
     weight.controller.js
     activity.controller.js
     cloud.controller.js
+    moderation.controller.js
     debug.controller.js
 
-  services/                    11 fichiers, logique métier
+  services/                    13 fichiers, logique métier
     auth.service.js
     user.service.js
     workout.service.js
@@ -215,9 +218,11 @@ back/
     activity.service.js
     referral.service.js
     purge.service.js
+    export.service.js
+    block.service.js
 
-  routes/                      15 fichiers, déclaration des endpoints
-  validators/                  8 fichiers, schémas Joi
+  routes/                      16 fichiers, déclaration des endpoints
+  validators/                  9 fichiers, schémas Joi
   middleware/
     auth.middleware.js         Vérification JWT (protect)
     devOnly.middleware.js      Bloque une route en production (404)
@@ -245,6 +250,7 @@ back/
     mongo/                     Sauvegarde, restauration, migrations
     erreur-test.js             Essai de la remontée des erreurs
     purger-donnees.js          Purge en fin de conservation, simulation par défaut
+    signalements.js            Lecture et suivi des signalements
     backfillDiscriminators.js  Donne un discriminant aux anciens comptes
     xp-restauration.js         Contrôle de l'XP après restauration, sur des données fictives
     jest-staged.js             Utilisé par lint-staged
@@ -410,12 +416,13 @@ POST /api/auth/login
 | PUT | `/me/push-token` | Enregistrer ou effacer le token de notification push Expo |
 | POST | `/me/complete-onboarding` | Marquer le tutoriel interactif comme terminé (idempotent) |
 | POST | `/me/sync-xp` | Mettre à jour l'XP, le niveau et le rang du compte |
+| GET | `/me/export` | Copie JSON des données du compte connecté |
 | DELETE | `/me/health` | Effacer les données physiques, la date de naissance et les pesées, puis retirer l'accord |
 | DELETE | `/delete-account` | Supprimer définitivement le compte et toutes ses données (RGPD) |
 
 `POST /me/sync-xp` renvoie l'XP, le niveau, le rang et les titres débloqués. L'XP vient de l'historique sauvegardé ([décision 0004](../docs/decisions/0004-xp-nouveaux-gains-et-plancher.md)). Le niveau obtenu sert aux coffres (niveau 11) et aux conditions de titres.
 
-La suppression de compte porte sur les neuf collections : elle supprime les documents du compte et le retire de ceux des autres. Détail dans [DONNEES-PERSONNELLES.md](../docs/DONNEES-PERSONNELLES.md).
+La suppression de compte porte sur les onze collections : elle supprime les documents du compte et le retire de ceux des autres. Détail dans [DONNEES-PERSONNELLES.md](../docs/DONNEES-PERSONNELLES.md).
 
 ### 3. Séances : `/api/workouts`
 
@@ -554,7 +561,18 @@ Bonus d'XP de groupe selon le nombre de participants : 2 membres 15 pour cent, 3
 | GET | `/:kind` | Éléments sauvegardés d'un type (`logs`, `savedWorkouts`, `customExercises`, `prefs`) |
 | POST | `/:kind/sync` | Envoyer les ajouts, les modifications et les suppressions |
 
-### 15. Outillage de développement : `/api/debug` (bloqué en production)
+### 15. Blocage et signalement : `/api/moderation`
+
+| Méthode | Route | Description |
+|---------|-------|--------------|
+| GET | `/blocks` | Comptes que j'ai bloqués |
+| POST | `/blocks` | Bloquer un compte |
+| DELETE | `/blocks/:userId` | Retirer un blocage |
+| POST | `/reports` | Signaler un compte, avec un motif et un texte facultatif |
+
+Bloquer ou signaler demande un lien avec le compte visé : amitié, demande, groupe, séance Multi ou blocage déjà posé. Lecture des signalements : [traiter-signalements.md](../docs/exploitation/traiter-signalements.md).
+
+### 16. Outillage de développement : `/api/debug` (bloqué en production)
 
 Bloc d'endpoints God Mode utilisés pour simuler des états de jeu pendant le développement et les tests manuels (synchronisation de niveau, attribution de coffres et d'objets, simulation de parrainage, d'anniversaire, de groupe, d'événements sociaux, d'invitation de lobby, attribution de tous les titres). Chaque route est protégée par `devOnly.middleware.js`, qui répond 404 si `NODE_ENV=production`, et aussi sur Render sauf avec `ENABLE_DEBUG_ROUTES=true`.
 
@@ -610,6 +628,14 @@ Historique de pesées : poids et date, un enregistrement par entrée.
 
 Sauvegarde du compte : un document par séance, séance enregistrée, exercice personnalisé ou préférence, avec l'identifiant créé par l'appareil.
 
+### UserBlock
+
+Blocage d'un compte par un autre (`blocker`, `blocked`). Il coupe le contact dans les deux sens.
+
+### Report
+
+Signalement : auteur, compte visé, motif, texte facultatif, statut (`open`, `handled`) et date de traitement.
+
 ---
 
 ## Services et logique métier
@@ -644,7 +670,7 @@ Table de drop pondérée et tirage aléatoire d'un objet à l'ouverture d'un cof
 
 ### inventory.service.js
 
-Consommation atomique des objets d'inventaire. L'ouverture d'un coffre retire le coffre et ajoute l'objet dans la même écriture.
+Consommation atomique des objets d'inventaire. L'ouverture d'un coffre retire le coffre et ajoute l'objet dans la même écriture. Le retrait d'un objet et son effet sont aussi dans la même écriture.
 
 ### activity.service.js
 
@@ -657,6 +683,14 @@ Coupon du parrain, donné une seule fois par filleul vérifié.
 ### purge.service.js
 
 Suppression des données en fin de conservation. Lancée par `scripts/purger-donnees.js`.
+
+### export.service.js
+
+Copie des données du compte connecté, sans secret ni autre compte. Chaque champ de `User` est rangé dans une des deux listes, exporté ou écarté.
+
+### block.service.js
+
+Blocage et déblocage, retrait de ce qui relie les deux comptes, contrôle avant chaque contact (demande, invitation, secousse, réaction).
 
 ---
 
@@ -735,6 +769,7 @@ Tests exécutés contre une instance MongoDB en mémoire (mongodb-memory-server)
 | `socialEngine.test.js` | Classement, profil public, niveaux d'amitié |
 | `groupStreak.test.js` | Groupes, invitations, streak collective, Secouer |
 | `coffreAtomique.test.js` | Ouverture d'un coffre en une seule écriture, panne simulée |
+| `objetAtomique.test.js` | Utilisation d'un objet en une seule écriture, panne simulée |
 | `inventory.test.js` | Ouverture de coffres, consommation atomique, réclamation de cosmétiques |
 | `reward.test.js` | Trophées serveur, synchronisation, anniversaire |
 | `trophyUnification.test.js` | Cohérence du catalogue combiné local plus serveur |
@@ -746,6 +781,8 @@ Tests exécutés contre une instance MongoDB en mémoire (mongodb-memory-server)
 | `workoutLobby.test.js` | Cycle de vie du lobby multijoueur |
 | `lobbyConcurrence.test.js` | Actions simultanées de plusieurs joueurs |
 | `donneesPersonnelles.test.js`, `purge.test.js` | Accord, effacement, suppression du compte, purge |
+| `exportDonnees.test.js` | Export du compte connecté, sans secret ni autre compte |
+| `moderation.test.js` | Blocage, signalement, script de lecture |
 | `debug.test.js` | Endpoints God Mode, blocage en production |
 | `profanityFilter.test.js` | Filtre de pseudos |
 | `cloud.test.js` | Sauvegarde du compte et XP calculée à partir de l'historique |

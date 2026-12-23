@@ -39,8 +39,8 @@ export const TEMPLATES = [
         name: 'Développé couché',
         targetMuscle: 'Pectoraux',
         secondaryMuscles: ['Triceps', 'Épaules'],
-        equipment: ['Haltères'],
-        videoQuery: 'développé couché haltères technique',
+        equipment: ['Barre'],
+        videoQuery: 'développé couché barre technique',
       }),
       buildExercise({
         name: 'Développé incliné',
@@ -223,8 +223,8 @@ export const TEMPLATES = [
         name: 'Développé couché',
         targetMuscle: 'Pectoraux',
         secondaryMuscles: ['Triceps', 'Épaules'],
-        equipment: ['Haltères'],
-        videoQuery: 'développé couché haltères',
+        equipment: ['Barre'],
+        videoQuery: 'développé couché barre',
       }),
       buildExercise({
         name: 'Tractions',

@@ -71,7 +71,7 @@ function exo(name, group, primarySub, secondarySubs, equipment, level, opts) {
 
 export const BUILTIN_CATALOG = [
   // ─── PECTORAUX ───────────────────────────────────────────────────────── (20)
-  exo('Développé couché', 'pectoraux', 'Pectoraux milieu', ['Triceps', 'Deltoïde antérieur'], ['Haltères'], 'intermediaire'),
+  exo('Développé couché', 'pectoraux', 'Pectoraux milieu', ['Triceps', 'Deltoïde antérieur'], ['Barre'], 'intermediaire'),
   exo('Développé couché barre', 'pectoraux', 'Pectoraux milieu', ['Triceps', 'Deltoïde antérieur'], ['Barre'], 'intermediaire'),
   exo('Développé couché machine', 'pectoraux', 'Pectoraux milieu', ['Triceps'], ['Machine'], 'debutant'),
   exo('Développé couché Smith', 'pectoraux', 'Pectoraux milieu', ['Triceps'], ['Machine'], 'debutant', { videoQuery: 'développé couché Smith machine' }),

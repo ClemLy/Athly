@@ -39,7 +39,7 @@ Notes de déploiement :
 - **Séances** : un brouillon ne peut fixer que nom, exercices, notes et durée (jamais propriétaire, statut ou XP). La clôture (`/finalize`, `/complete`) est réservée atomiquement : une séance ne rapporte son XP et ses coffres qu'une fois, même en cas de double envoi. Durée prise en compte plafonnée à 6 h.
 - **Parrainage, streak de groupe, lobby Multi** : écritures conditionnelles atomiques, aucune double récompense en cas de requêtes simultanées.
 - **Accès** : réactions du flux d'activité réservées aux membres du groupe, lobby Multi réservé aux amis de ses participants.
-- **RGPD** : la suppression de compte porte sur les neuf collections, voir [DONNEES-PERSONNELLES.md](DONNEES-PERSONNELLES.md).
+- **RGPD** : la suppression de compte porte sur les onze collections, voir [DONNEES-PERSONNELLES.md](DONNEES-PERSONNELLES.md).
 
 ## 1 bis. Sécurité de la PWA (Vercel)
 

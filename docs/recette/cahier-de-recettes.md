@@ -126,6 +126,14 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | QUE-02 | Quêtes | Valider une quête à la troisième séance du jour, puis la refaire dans une autre séance | la quête rapporte son XP une fois, l'écran de fin et l'XP du compte donnent la même valeur | Build local : +500 XP à l'écran de fin, compte de 120 à 620. Quête remise à faire dans une quatrième séance : +0 XP, compte à 620. | OK | 2026-12-22 | #224 |
 | LOB-04 | Lobby | Terminer une séance Multi alors que la réponse du serveur se perd | le bonus d'équipe est gardé, la séance est enregistrée une fois | Test de fumée, à deux joueurs : séance enregistrée une fois, bonus de 15 % dans l'XP du compte. Avec l'ancien écran, le même test échoue. | OK | 2026-12-22 | #226 |
 | GAI-07 | Gains | Ouvrir un coffre alors que la base tombe en panne | le coffre et l'objet changent ensemble, ou pas du tout | Vérifié par coffreAtomique.test.js, panne simulée. | OK | 2026-12-22 | #227 |
+| EXE-01 | Exercices | Ouvrir la démonstration de trois exercices, mettre en pause, puis activer la réduction des animations | deux dessins alternent, la pause fige l'image, les deux positions sont côte à côte quand les animations sont réduites, le crédit est affiché | Conforme sur un build local en 360 x 640, avec une base en mémoire, navigateur sans interface. Développé couché, tirage poitrine et squat. Servi avec la politique de sécurité de `front/vercel.json` : 18 dessins reçus, aucun refusé. À jouer sur la recette. | Partiel | 2026-12-23 | [captures](../certification/preuves/2026-12-23-demonstrations-exercices.png), #229 |
+| EXP-01 | Données personnelles | Toucher « Exporter mes données » dans les réglages, ouvrir le fichier | un fichier JSON lisible, avec les seules données du compte | Conforme sur un build local en 360 x 640, avec une base en mémoire, navigateur sans interface. Fichier téléchargé, sans l'identifiant de l'autre compte. API vérifiée par exportDonnees.test.js. À jouer sur la recette. | Partiel | 2026-12-23 | [exemple](../certification/preuves/2026-12-23-export-compte-fictif.json), #84 |
+| BLO-01 | Blocage | Bloquer un compte depuis sa demande d'ami, puis depuis le profil d'un ami | la demande ou l'amitié disparaît, l'autre compte ne peut plus envoyer de demande, d'invitation ni de notification | Build local en 360 x 640, base en mémoire, navigateur sans interface : blocage depuis une demande conforme. Depuis le profil d'un ami, l'entrée est affichée, le blocage n'y est pas joué. API vérifiée par moderation.test.js. À jouer sur la recette avec deux comptes de test. | Partiel | 2026-12-23 | [captures](../certification/preuves/2026-12-23-signaler-bloquer.png), #86 |
+| BLO-02 | Blocage | Bloquer un membre de son groupe | chacun garde sa place, la série ne change pas, l'activité et le statut du jour de l'autre ne s'affichent plus | Build local en 360 x 640, base en mémoire, navigateur sans interface : l'écran du groupe ne montre plus le statut de l'autre, blocage posé par l'API. Le reste est vérifié par moderation.test.js, « dans un groupe commun ». À jouer sur la recette. | Partiel | 2026-12-23 | [captures](../certification/preuves/2026-12-23-comptes-bloques.png), #86 |
+| BLO-03 | Blocage | Débloquer un compte depuis les réglages | le compte quitte la liste, l'amitié n'est pas rétablie | Conforme sur un build local en 360 x 640, avec une base en mémoire, navigateur sans interface. API vérifiée par moderation.test.js. À jouer sur la recette. | Partiel | 2026-12-23 | [captures](../certification/preuves/2026-12-23-comptes-bloques.png), #86 |
+| SIG-01 | Signalement | Signaler un compte avec un motif et un détail, puis recommencer | le premier est enregistré, le second est refusé tant que le premier n'est pas traité | Conforme sur un build local en 360 x 640, avec une base en mémoire, navigateur sans interface. Premier envoi seulement. Le refus du second et la limite de cinq par jour sont vérifiés par moderation.test.js. À jouer sur la recette. | Partiel | 2026-12-23 | [captures](../certification/preuves/2026-12-23-signaler-bloquer.png), #86 |
+| SIG-02 | Signalement | Lire les signalements avec le script, en marquer un comme traité | la liste s'affiche, le signalement traité n'y est plus | Vérifié par moderation.test.js, « script de lecture », sur une base en mémoire. À jouer sur la recette. | Partiel | 2026-12-23 | #86 |
+| GAI-08 | Gains | Utiliser un objet pendant une panne de la base | l'objet et son effet changent ensemble, ou rien ne change | Vérifié par des tests automatiques : objetAtomique.test.js. | OK | 2026-12-23 | #230 |
 
 ## Fonctionnalités de l'application
 
@@ -180,6 +188,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Lancer une séance en équipe depuis un salon et voir les membres présents. | LOB-01, LOB-02, LOB-03 |
 | Afficher le bonus d'XP et le butin d'une séance en équipe. | LOB-04, bonus seulement |
 | Consulter la progression d'un exercice : record, courbe, historique des séances. | GRA-01, GRA-02 |
+| Voir la démonstration d'un exercice, dessins ou lien vidéo. | EXE-01 |
 | Consulter les progressions de calisthénie par famille de mouvement. | non couvert |
 
 ### Stats
@@ -203,6 +212,9 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 |---|---|
 | Ajouter un ami par son tag, accepter, refuser ou annuler une demande. | AMI-01 |
 | Retirer un ami. | AMI-02 |
+| Bloquer un compte, retirer le blocage. | BLO-01, BLO-02, BLO-03 |
+| Signaler un compte avec un motif. | SIG-01 |
+| Lire et traiter les signalements, par un script. | SIG-02 |
 | Afficher le profil d'un ami en lecture seule, accessible aux seuls amis acceptés. | non couvert |
 | Afficher le classement entre amis, de la semaine ou au total. | CLA-01, CLA-02 |
 | Inviter un ami à une séance en équipe, accepter ou ignorer l'invitation. | LOB-01 |
@@ -220,7 +232,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Choisir un titre et un cadre ordinaire. | non couvert |
 | Consulter la progression des rangs. | non couvert |
 | Consulter la salle des trophées, trophées secrets masqués tant que non obtenus. | non couvert |
-| Ouvrir un coffre et utiliser un objet de l'inventaire. | GAI-01, GAI-07 |
+| Ouvrir un coffre et utiliser un objet de l'inventaire. | GAI-01, GAI-07, GAI-08 |
 | Équiper un cadre unique, réservé tant qu'il n'est pas débloqué. | GAI-02 |
 
 ### Réglages
@@ -237,6 +249,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Se déconnecter. | CON-09 |
 | Supprimer son compte. | DON-01 |
 | Donner, refuser et retirer son accord pour les données physiques. | DON-02, DON-03, DON-04, DON-06 |
+| Exporter ses données. | EXP-01 |
 | Purger les données en fin de conservation. | DON-05 |
 | Ne pas afficher les outils de test hors du mode développeur. | AFF-07, ROU-01, ROU-02 |
 
@@ -560,6 +573,30 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Étapes : suivre la colonne « Étape ». Pour DON-05, suivre « Mettre la purge en service » de [deploiement-correctifs.md](../exploitation/deploiement-correctifs.md).
 - Attendu : colonne « Attendu ». Après DON-04, le poids et les pesées restent absents après un rechargement et hors ligne.
 
+### EXE-01
+
+- Préconditions : compte connecté, réseau disponible.
+- Étapes : onglet Séances, ouvrir un modèle, toucher Développé couché, Tirage poitrine puis Squat. Toucher pause, puis lecture. Activer la réduction des animations du téléphone et recommencer. Ouvrir un exercice sans dessin, par exemple Rowing barre.
+- Attendu : le dessin correspond à l'exercice : matériel, inclinaison, position du corps et prise. Le développé couché est à plat, à la barre. La pause fige l'image. Les deux positions sont côte à côte quand les animations sont réduites. Rowing barre propose un lien vidéo.
+
+### EXP-01
+
+- Préconditions : un compte de test avec une séance, une pesée et un ami.
+- Étapes : Réglages, « Exporter mes données ». Ouvrir le fichier dans un éditeur de texte. Chercher le pseudo de l'ami.
+- Attendu : le profil, la séance et la pesée sont dans le fichier. Le pseudo de l'ami n'y est pas.
+
+### BLO-01 à BLO-03
+
+- Préconditions : deux comptes de test A et B, puis un groupe de streak commun pour BLO-02.
+- Étapes : B envoie une demande à A, A la bloque avec « Signaler ou bloquer ». B cherche le tag de A et envoie une demande. A débloque B dans Réglages, « Comptes bloqués ». Recommencer avec une amitié acceptée, puis dans un groupe commun.
+- Attendu : B ne trouve plus A et ne reçoit aucun message sur le blocage. Le groupe garde ses membres et sa série. Après le déblocage, une nouvelle demande est possible.
+
+### SIG-01 et SIG-02
+
+- Préconditions : deux comptes de test liés, un accès à la base de recette.
+- Étapes : A signale B avec un motif et un détail, puis recommence. Suivre [traiter-signalements.md](../exploitation/traiter-signalements.md) pour le lire et le marquer comme traité. A signale B de nouveau.
+- Attendu : le deuxième envoi est refusé, le troisième passe. B n'est pas prévenu.
+
 ### RET-01
 
 - Préconditions : deux déploiements réussis de l'API sur la recette, le plus ancien encore disponible chez l'hébergeur. Compte de test avec une séance.
@@ -601,3 +638,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-22 | build local, test de fumée et tests automatiques du back | 4 dont 1 rejoué (AFF-06) et 1 partiel (SEA-01) | 3 | 0 | 0 | #76 |
 | 2026-12-22 | PWA, Android (Samsung), mode avion | 1 rejoué (HOR-01) | 0 | 0 | 1 | #232 |
 | 2026-12-23 | PWA de recette installée, Android (Samsung), après les PR #235 et #233 | 5 rejoués dont 2 partiels (HOR-01, MAJ-02) | 3 (HOR-02, MAJ-01, FIN-04) | 0 | 0 | #75, #190, #223, #232 |
+| 2026-12-23 | build local et tests automatiques du back | 8 dont 7 partiels (EXE-01, EXP-01, BLO-01, BLO-02, BLO-03, SIG-01, SIG-02) | 1 | 0 | 0 | #84, #86, #229, #230 |

@@ -8,6 +8,8 @@ const ActivityEvent  = require("../models/ActivityEvent");
 const WeightHistory  = require("../models/WeightHistory");
 const WorkoutLobby   = require("../models/WorkoutLobby");
 const CloudItem      = require("../models/CloudItem");
+const UserBlock      = require("../models/UserBlock");
+const Report         = require("../models/Report");
 const { accountXp } = require("../utils/accountXp");
 const { HEALTH_FIELDS, consentRequired, changesHealthData } = require("../utils/healthConsent");
 
@@ -195,6 +197,8 @@ class UserService {
         { $pull: { invitedUsers: { $or: [{ user: id }, { by: id }] } } },
       ),
       User.updateMany({ referredBy: id }, { $set: { referredBy: null } }),
+      UserBlock.deleteMany({ $or: [{ blocker: id }, { blocked: id }] }),
+      Report.deleteMany({ $or: [{ reporter: id }, { reported: id }] }),
     ]);
 
     // Nettoyage des conteneurs devenus vides ou incohérents

@@ -6,27 +6,39 @@ const User = require('../models/User');
 // Toutes les écritures passent par findOneAndUpdate conditionnel : aucune
 // fenêtre de race condition (double-spend, double-octroi) possible.
 
+// Expression d'agrégation : `input` avec la quantité de `type` changée de `delta`.
+const changeQuantity = (type, delta, input) => ({
+  $map: {
+    input,
+    as: 'item',
+    in: {
+      $cond: [
+        { $eq: ['$$item.itemType', type] },
+        { $mergeObjects: ['$$item', { quantity: { $add: ['$$item.quantity', delta] } }] },
+        '$$item',
+      ],
+    },
+  },
+});
+
+// Inventaire sans une unité de `type`, entrées épuisées retirées.
+const withoutOne = (type) => ({
+  $filter: { input: changeQuantity(type, -1, '$inventory'), as: 'item', cond: { $gt: ['$$item.quantity', 0] } },
+});
+
+const owns = (type) => ({ inventory: { $elemMatch: { itemType: type, quantity: { $gte: 1 } } } });
+
 /**
- * Consomme atomiquement 1 unité d'un item.
- * Le filtre garantit que le décrément n'a lieu que si la quantité est encore
- * >= 1 au moment de l'écriture. Deux requêtes simultanées sur la dernière
- * unité : une seule matche, l'autre reçoit null.
- *
- * @returns Le document User APRÈS décrément, ou null si non possédé
- *          (ou si extraFilter ne matche pas).
+ * Retire une unité de l'objet et applique son effet en une seule écriture : une
+ * panne ne peut pas retirer l'objet sans donner l'effet (#230).
+ * @param effect étapes `$set` d'un pipeline de mise à jour
+ * @returns Le document User APRÈS l'effet, null si l'objet n'est pas possédé.
  */
-async function consumeItemAtomic(userId, itemType, extraFilter = {}) {
+async function consumeWithEffect(userId, itemType, effect) {
   return User.findOneAndUpdate(
-    {
-      _id: userId,
-      inventory: { $elemMatch: { itemType, quantity: { $gte: 1 } } },
-      ...extraFilter,
-    },
-    { $inc: { 'inventory.$[elem].quantity': -1 } },
-    {
-      returnDocument: 'after',
-      arrayFilters: [{ 'elem.itemType': itemType }],
-    },
+    { _id: userId, ...owns(itemType) },
+    [{ $set: { inventory: withoutOne(itemType) } }, ...effect],
+    { returnDocument: 'after', updatePipeline: true },
   );
 }
 
@@ -78,37 +90,22 @@ async function addUniqueItemOnce(userId, itemType, rarity) {
  * @returns Le document User APRÈS échange, null sans coffre ou sous le niveau requis.
  */
 async function exchangeChest(userId, { itemType, rarity }, minLevel) {
-  const add = (type, delta, input) => ({
-    $map: {
-      input,
-      as: 'item',
-      in: {
-        $cond: [
-          { $eq: ['$$item.itemType', type] },
-          { $mergeObjects: ['$$item', { quantity: { $add: ['$$item.quantity', delta] } }] },
-          '$$item',
-        ],
-      },
-    },
-  });
   return User.findOneAndUpdate(
     {
       _id: userId,
       level: { $gte: minLevel },
-      inventory: { $elemMatch: { itemType: 'CHEST_KEY', quantity: { $gte: 1 } } },
+      ...owns('CHEST_KEY'),
     },
     [{
       $set: {
         totalChestsOpened: { $add: [{ $ifNull: ['$totalChestsOpened', 0] }, 1] },
         inventory: {
           $let: {
-            vars: {
-              rest: { $filter: { input: add('CHEST_KEY', -1, '$inventory'), as: 'item', cond: { $gt: ['$$item.quantity', 0] } } },
-            },
+            vars: { rest: withoutOne('CHEST_KEY') },
             in: {
               $cond: [
                 { $in: [itemType, '$$rest.itemType'] },
-                add(itemType, 1, '$$rest'),
+                changeQuantity(itemType, 1, '$$rest'),
                 { $concatArrays: ['$$rest', [{ itemType, rarity, quantity: 1 }]] },
               ],
             },
@@ -132,4 +129,4 @@ async function purgeEmptyEntries(userId) {
   );
 }
 
-module.exports = { consumeItemAtomic, exchangeChest, addItemAtomic, addUniqueItemOnce, purgeEmptyEntries };
+module.exports = { consumeWithEffect, exchangeChest, addItemAtomic, addUniqueItemOnce, purgeEmptyEntries };
