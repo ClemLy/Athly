@@ -906,3 +906,26 @@ Issues ouvertes pendant le lot : #229 et #230.
 Résultats : back, 47 suites et 981 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 50 suites et 652 tests passés (`npm run test:coverage`), `npm run build:web` sans erreur. `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
 
 Prévu, non fait : première exécution du test de fumée en CI.
+
+## 2026-12-22 : bandeau hors ligne sur les boutons de la séance (#232)
+
+HOR-01 joué sur Samsung, en mode avion : le bandeau recouvre les boutons principaux de la séance, je ne peux pas continuer. HOR-01 est noté en anomalie.
+
+- Reproduit sur un build local en 360 x 640 : bandeau de 516 à 574 px, « Terminer la séance » de 512 à 568 px, « Exercice suivant » de 514 à 572 px.
+- Cause : le bandeau était posé par-dessus la page, au-dessus de la barre d'onglets.
+- Correction : il occupe 30 px en haut, sous la barre d'état, et la page prend le reste. Texte seul, sur une ligne.
+- Les messages temporaires (confirmation de mise à jour, erreurs) passent encore devant l'en-tête quelques secondes. Ils ne bloquent plus les appuis et leur bouton de fermeture est retiré. La notification de quête laissait déjà passer les appuis. L'invitation à installer fait partie de la page.
+
+Vérifié hors ligne en 360 x 640, dans un navigateur sans interface :
+
+- 21 écrans, plus la séance, l'échauffement, le repos et la reprise : chaque bouton est atteignable, aucun n'est sous le bandeau.
+- Les modales, dont l'écran de fin et le Multi, passent devant le bandeau et leurs boutons répondent.
+- Barre d'état simulée de 40 px : le texte du bandeau est dessous, le contenu descend de 30 px.
+
+Le test de fumée joue une séance hors ligne : échauffement, série, repos, exercice suivant, fin, puis envoi au retour du réseau. Avec l'ancien bandeau il échoue sur « Exercice suivant ».
+
+Résultats, relancés le 2026-12-23 pour les tests du back et du front : back, 47 suites et 981 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 50 suites et 652 tests passés (`npm run test:coverage`), `npm run build:web` sans erreur. Test de fumée, 4 tests passés (`npm run build && npm test` dans `e2e/`). `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+Prévu, non fait : rejouer HOR-01 et HOR-02 sur le Samsung.
+
+Preuves : [écran de séance hors ligne](preuves/2026-12-22-seance-hors-ligne-bandeau.png), [#232](https://github.com/ClemLy/Athly/issues/232).

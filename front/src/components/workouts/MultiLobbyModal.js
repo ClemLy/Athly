@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, Modal, TouchableOpacity, Pressable, ActivityIndicator, ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWindowInsets } from '../../hooks/useWindowInsets';
 import { Colors } from '../../constants/theme';
 import {
   createLobby, getLobby, joinLobby, inviteToLobby, readyLobby, unreadyLobby, leaveLobby,
@@ -45,7 +45,7 @@ export function computeBonusPercent(memberCount) {
 export default function MultiLobbyModal({
   visible, existingLobbyId, workoutOptions = [], initialWorkoutKey = null, onClose, onReady,
 }) {
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
   const myId = useMyId();
 
   const [lobby, setLobby] = useState(null);

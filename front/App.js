@@ -44,12 +44,13 @@ export default function App() {
         <View style={[styles.app, framed && styles.appFramed]}>
           <SafeAreaProvider>
             <AuthProvider>
-              <ToastProvider>
-                <StatusBar barStyle="light-content" backgroundColor={Colors.backgroundDeep} />
-                <AppNavigator />
-                <ConnectionBanner />
-                <UpdateDialog />
-              </ToastProvider>
+              <StatusBar barStyle="light-content" backgroundColor={Colors.backgroundDeep} />
+              <ConnectionBanner>
+                <ToastProvider>
+                  <AppNavigator />
+                  <UpdateDialog />
+                </ToastProvider>
+              </ConnectionBanner>
             </AuthProvider>
           </SafeAreaProvider>
         </View>

@@ -86,7 +86,7 @@ Pipeline sur chaque push/PR vers `main`/`develop` (jobs conditionnés aux chemin
    Atlas du `.env` est ignorée pendant les tests).
 2. **Frontend** : install → `npm audit --omit=dev --audit-level=high` (bloquant) → tests unitaires et couverture → build de la PWA (`npm run build:web`).
 3. **Test de fumée** (`e2e/`) : construit la PWA, démarre l'API avec une base en mémoire, puis joue
-   connexion, séance, XP, coffre et fin d'une séance Multi dans Chromium. Comptes fictifs, aucun appel
+   connexion, séance, XP, coffre, fin d'une séance Multi et séance hors ligne dans Chromium. Comptes fictifs, aucun appel
    vers l'extérieur. Lancé si `front/`, `back/` ou `e2e/` change.
 
 **Blocage du merge** : à activer une fois dans GitHub (Settings → Branches → Branch

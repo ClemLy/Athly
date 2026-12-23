@@ -254,7 +254,7 @@ npm run build                                # PWA construite avec l'adresse de 
 npm test
 ```
 
-Connexion, séance, XP, coffre et fin d'une séance Multi, dans un navigateur sans interface en 360 x 640. L'API tourne sur la machine avec une base en mémoire et des comptes fictifs. Tout appel vers l'extérieur est bloqué.
+Connexion, séance, XP, coffre, fin d'une séance Multi et séance hors ligne, dans un navigateur sans interface en 360 x 640. L'API tourne sur la machine avec une base en mémoire et des comptes fictifs. Tout appel vers l'extérieur est bloqué.
 
 ---
 
