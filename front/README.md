@@ -327,7 +327,7 @@ front/
 
     data/                    Catalogues statiques
       exerciseCatalog.js        Exercices avec muscles ciblés
-      exerciseMedia.js          Dessins et liens vidéo des exercices
+      exerciseMedia.js          Dessins, mannequins et liens vidéo des exercices
       trophyCatalog.js          Catalogue local de trophées et filtres
       backendTrophyCategories.js Correspondance des catégories serveur
       tutorialChapters.js       8 chapitres du tutoriel interactif
@@ -448,7 +448,7 @@ Instance Axios : URL de base depuis `.env`, timeout, injection automatique du Be
 
 ### exerciseMedia.js
 
-Relie un exercice à deux dessins de `public/exercices`, projet Everkinetic, [CC BY-SA 4.0](public/exercices/LICENSE.md). Un exercice sans dessin sûr garde un lien vidéo.
+Relie un exercice à deux dessins de `public/exercices`, projet Everkinetic, [CC BY-SA 4.0](public/exercices/LICENSE.md). Sans dessin sûr, un exercice garde son mannequin animé si celui-ci montre le bon mouvement (`demo` dans `calisthenics.js`), sinon un lien vidéo.
 
 ### trophyCatalog.js
 

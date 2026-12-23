@@ -40,6 +40,7 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 
 ### Corrigé
 
+- Démonstrations : les mannequins qui montraient mal le mouvement sont remplacés par un dessin ou un lien vidéo, dans les exercices et l'échauffement (#238).
 - Le bandeau hors ligne a sa place en haut de la page et ne recouvre plus les boutons de la séance (#232).
 - Les messages temporaires laissent passer les appuis vers les boutons placés dessous (#232).
 - PWA : l'écran de fin de séance et la célébration de niveau tiennent dans la zone visible, leurs boutons restent atteignables (#219).

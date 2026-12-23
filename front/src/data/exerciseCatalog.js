@@ -18,7 +18,7 @@ import {
 } from '../constants/exerciseFilters';
 import { CALI_EXERCISES } from './calisthenics';
 
-const yt = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+export const yt = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
 
 function defaultSets(n = 4) {
   const arr = [];

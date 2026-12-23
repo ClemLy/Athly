@@ -126,8 +126,9 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | QUE-02 | Quêtes | Valider une quête à la troisième séance du jour, puis la refaire dans une autre séance | la quête rapporte son XP une fois, l'écran de fin et l'XP du compte donnent la même valeur | Build local : +500 XP à l'écran de fin, compte de 120 à 620. Quête remise à faire dans une quatrième séance : +0 XP, compte à 620. | OK | 2026-12-22 | #224 |
 | LOB-04 | Lobby | Terminer une séance Multi alors que la réponse du serveur se perd | le bonus d'équipe est gardé, la séance est enregistrée une fois | Test de fumée, à deux joueurs : séance enregistrée une fois, bonus de 15 % dans l'XP du compte. Avec l'ancien écran, le même test échoue. | OK | 2026-12-22 | #226 |
 | GAI-07 | Gains | Ouvrir un coffre alors que la base tombe en panne | le coffre et l'objet changent ensemble, ou pas du tout | Vérifié par coffreAtomique.test.js, panne simulée. | OK | 2026-12-22 | #227 |
-| EXE-01 | Exercices | Ouvrir la démonstration de trois exercices, mettre en pause, puis activer la réduction des animations | deux dessins alternent, la pause fige l'image, les deux positions sont côte à côte quand les animations sont réduites, le crédit est affiché | Conforme sur un build local en 360 x 640, avec une base en mémoire, navigateur sans interface. Développé couché, tirage poitrine et squat. Servi avec la politique de sécurité de `front/vercel.json` : 18 dessins reçus, aucun refusé. À jouer sur la recette. | Partiel | 2026-12-23 | [captures](../certification/preuves/2026-12-23-demonstrations-exercices.png), #229 |
-| EXP-01 | Données personnelles | Toucher « Exporter mes données » dans les réglages, ouvrir le fichier | un fichier JSON lisible, avec les seules données du compte | Conforme sur un build local en 360 x 640, avec une base en mémoire, navigateur sans interface. Fichier téléchargé, sans l'identifiant de l'autre compte. API vérifiée par exportDonnees.test.js. À jouer sur la recette. | Partiel | 2026-12-23 | [exemple](../certification/preuves/2026-12-23-export-compte-fictif.json), #84 |
+| EXE-01 | Exercices | Ouvrir la démonstration de trois exercices, mettre en pause, puis activer la réduction des animations | deux dessins alternent, la pause fige l'image, les deux positions sont côte à côte quand les animations sont réduites, le crédit est affiché | Conforme sur un build local en 360 x 640, avec une base en mémoire, navigateur sans interface. Développé couché, tirage poitrine et squat. Servi avec la politique de sécurité de `front/vercel.json` : 18 dessins reçus, aucun refusé. Dessins validés ensuite sur la PWA hébergée. | OK | 2026-12-23 | [captures](../certification/preuves/2026-12-23-demonstrations-exercices.png), #229 |
+| EXE-02 | Exercices | Ouvrir un exercice et un mouvement d'échauffement sans démonstration, puis toucher le lien vidéo | aucun mannequin faux n'est affiché, le lien ouvre une recherche vidéo, le chrono de l'échauffement se met en pause | Conforme sur un build local en 360 x 640, avec une base en mémoire, navigateur sans interface. Pompes au mur, puis corde à sauter dans l'échauffement salle. À jouer sur la recette. | Partiel | 2026-12-23 | [captures](../certification/preuves/2026-12-23-exercices-sans-demonstration.png), [liste](../certification/preuves/2026-12-23-mannequins.md), #238 |
+| EXP-01 | Données personnelles | Toucher « Exporter mes données » dans les réglages, ouvrir le fichier | un fichier JSON lisible, avec les seules données du compte | Conforme sur un build local en 360 x 640, avec une base en mémoire, navigateur sans interface. Fichier téléchargé, sans l'identifiant de l'autre compte. API vérifiée par exportDonnees.test.js. Export validé ensuite sur la PWA hébergée. | OK | 2026-12-23 | [exemple](../certification/preuves/2026-12-23-export-compte-fictif.json), #84 |
 | BLO-01 | Blocage | Bloquer un compte depuis sa demande d'ami, puis depuis le profil d'un ami | la demande ou l'amitié disparaît, l'autre compte ne peut plus envoyer de demande, d'invitation ni de notification | Build local en 360 x 640, base en mémoire, navigateur sans interface : blocage depuis une demande conforme. Depuis le profil d'un ami, l'entrée est affichée, le blocage n'y est pas joué. API vérifiée par moderation.test.js. À jouer sur la recette avec deux comptes de test. | Partiel | 2026-12-23 | [captures](../certification/preuves/2026-12-23-signaler-bloquer.png), #86 |
 | BLO-02 | Blocage | Bloquer un membre de son groupe | chacun garde sa place, la série ne change pas, l'activité et le statut du jour de l'autre ne s'affichent plus | Build local en 360 x 640, base en mémoire, navigateur sans interface : l'écran du groupe ne montre plus le statut de l'autre, blocage posé par l'API. Le reste est vérifié par moderation.test.js, « dans un groupe commun ». À jouer sur la recette. | Partiel | 2026-12-23 | [captures](../certification/preuves/2026-12-23-comptes-bloques.png), #86 |
 | BLO-03 | Blocage | Débloquer un compte depuis les réglages | le compte quitte la liste, l'amitié n'est pas rétablie | Conforme sur un build local en 360 x 640, avec une base en mémoire, navigateur sans interface. API vérifiée par moderation.test.js. À jouer sur la recette. | Partiel | 2026-12-23 | [captures](../certification/preuves/2026-12-23-comptes-bloques.png), #86 |
@@ -188,7 +189,7 @@ Liste établie par lecture du code, écran par écran. Chaque ligne donne le cas
 | Lancer une séance en équipe depuis un salon et voir les membres présents. | LOB-01, LOB-02, LOB-03 |
 | Afficher le bonus d'XP et le butin d'une séance en équipe. | LOB-04, bonus seulement |
 | Consulter la progression d'un exercice : record, courbe, historique des séances. | GRA-01, GRA-02 |
-| Voir la démonstration d'un exercice, dessins ou lien vidéo. | EXE-01 |
+| Voir la démonstration d'un exercice, dessins ou lien vidéo. | EXE-01, EXE-02 |
 | Consulter les progressions de calisthénie par famille de mouvement. | non couvert |
 
 ### Stats
@@ -579,6 +580,12 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 - Étapes : onglet Séances, ouvrir un modèle, toucher Développé couché, Tirage poitrine puis Squat. Toucher pause, puis lecture. Activer la réduction des animations du téléphone et recommencer. Ouvrir un exercice sans dessin, par exemple Rowing barre.
 - Attendu : le dessin correspond à l'exercice : matériel, inclinaison, position du corps et prise. Le développé couché est à plat, à la barre. La pause fige l'image. Les deux positions sont côte à côte quand les animations sont réduites. Rowing barre propose un lien vidéo.
 
+### EXE-02
+
+- Préconditions : compte connecté, réseau disponible.
+- Étapes : onglet Séances, « Mes progressions », déplier « Poussée horizontale », toucher Pompes au mur, puis le lien vidéo. Lancer ensuite une séance Push, « Commencer » l'échauffement, toucher « Voir une vidéo ».
+- Attendu : Pompes au mur n'a pas de mannequin et propose YouTube. Dans l'échauffement, la vidéo de corde à sauter s'ouvre et le chrono attend sur « Reprendre ».
+
 ### EXP-01
 
 - Préconditions : un compte de test avec une séance, une pesée et un ami.
@@ -639,3 +646,5 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-22 | PWA, Android (Samsung), mode avion | 1 rejoué (HOR-01) | 0 | 0 | 1 | #232 |
 | 2026-12-23 | PWA de recette installée, Android (Samsung), après les PR #235 et #233 | 5 rejoués dont 2 partiels (HOR-01, MAJ-02) | 3 (HOR-02, MAJ-01, FIN-04) | 0 | 0 | #75, #190, #223, #232 |
 | 2026-12-23 | build local et tests automatiques du back | 8 dont 7 partiels (EXE-01, EXP-01, BLO-01, BLO-02, BLO-03, SIG-01, SIG-02) | 1 | 0 | 0 | #84, #86, #229, #230 |
+| 2026-12-23 | PWA hébergée | 2 rejoués (EXE-01, EXP-01) | 2 | 0 | 0 | #84, #229 |
+| 2026-12-23 | build local | 1 dont 1 partiel (EXE-02) | 0 | 0 | 0 | #238 |

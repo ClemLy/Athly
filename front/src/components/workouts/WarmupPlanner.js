@@ -32,7 +32,8 @@ function durationLabel(drill) {
 function DrillThumb({ drill }) {
   return (
     <View style={styles.thumb}>
-      {drill.demo ? <ExerciseFigure spec={drill.demo} t={0.75} style={styles.thumbFill} /> : null}
+      {drill.demo ? <ExerciseFigure spec={drill.demo} t={0.75} style={styles.thumbFill} />
+        : <Ionicons name="body-outline" size={20} color={Colors.textMuted} />}
     </View>
   );
 }
@@ -207,7 +208,7 @@ const styles = StyleSheet.create({
   about: { color: Colors.textSecondary, fontSize: 13, lineHeight: 18, marginTop: 10 },
   list: { marginTop: 8, gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  thumb: { width: 64, height: 46, borderRadius: 10, overflow: 'hidden', backgroundColor: '#12141C' },
+  thumb: { width: 64, height: 46, borderRadius: 10, overflow: 'hidden', backgroundColor: '#12141C', alignItems: 'center', justifyContent: 'center' },
   thumbFill: { width: '100%', height: '100%', aspectRatio: undefined },
   rowName: { color: Colors.textPrimary, fontSize: 14, fontWeight: '700' },
   rowSub: { color: Colors.textMuted, fontSize: 12.5, marginTop: 1, lineHeight: 17 },

@@ -2,8 +2,8 @@
 // Échauffements debout, élastiques, étirements au sol.
 
 import {
-  G, L, ARM, LEG, LIE, P, add, mul, norm, polar, angleOf, lerp, lerpP, smooth, lerpA, bend,
-  circles, reachAlong, topHip, flatFoot, body, prop,
+  G, L, ARM, LEG, P, add, polar, angleOf, lerp, lerpP, smooth, lerpA, circles, reachAlong,
+  topHip, flatFoot, body, prop,
 } from './figureKit';
 import { frontal } from './figureFrontal';
 
@@ -39,27 +39,10 @@ export function standing(t, p = {}) {
     ankleN = polar(hip, lerp(244, 314, s), LEG - 0.8);
     toeN = angleOf(hip, ankleN) + 90;
   }
-  if (['pallof', 'facepull', 'pulldown', 'bandrow'].includes(move)) {
-    const anchor = { pallof: P(52, G - 70), facepull: P(178, G - 92), pulldown: P(118, 6), bandrow: P(178, G - 64) }[move];
-    props.push(prop.anchor(anchor));
-    if (move === 'pallof') handN = polar(shoulder, lerp(300, 352, s), lerp(16, ARM * 0.97, s));
-    if (move === 'facepull') { handN = polar(shoulder, lerp(20, 48, s), lerp(ARM * 0.97, 16, s)); elbow = P(-1, -0.4); }
-    if (move === 'pulldown') handN = polar(shoulder, lerp(82, 112, s), lerp(ARM * 0.97, 16, s));
-    if (move === 'bandrow') handN = polar(shoulder, lerp(338, 296, s), lerp(ARM * 0.97, 15, s));
-    props.push(prop.band(anchor, handN));
-  }
-  if (move === 'press') {
-    handN = lerpP(add(shoulder, P(9, -14)), polar(shoulder, 92, ARM * 0.97), s);
-    props.push(prop.dumbbell(handN));
-  }
-  if (move === 'carry') {
-    // Marche : un pas, puis l'autre
-    const k = lerp(-1, 1, s);
-    ankleN = polar(hip, 270 + 13 * k, LEG - 1.4);
-    ankleF = polar(hip, 270 - 13 * k, LEG - 1.4);
-    toeN = 4 * k; toeF = -4 * k;
-    handN = polar(shoulder, 268, ARM * 0.97);
-    props.push(prop.dumbbell(handN));
+  if (move === 'bandrow') {
+    const anchor = P(178, G - 64);
+    handN = polar(shoulder, lerp(338, 296, s), lerp(ARM * 0.97, 15, s));
+    props.push(prop.anchor(anchor), prop.band(anchor, handN));
   }
   if (move === 'calfstretch') {
     props.push(prop.wall(150));
@@ -78,23 +61,6 @@ export function standing(t, p = {}) {
     shoulder = polar(hip, lerp(84, 30, s), L.torso);
     handN = reachAlong(shoulder, hip, front.ankle, ARM * 0.96);
     handN = lerpP(add(hip, P(8, -4)), handN, s);
-  }
-  if (move === 'pecstretch') {
-    props.push(prop.wall(127));
-    shoulder = polar(hip, lerp(90, 84, s), L.torso);
-    handN = P(126, shoulder.y - 8);
-  }
-  if (move === 'dislocate') {
-    handN = polar(shoulder, lerp(-12, 192, s), ARM * 0.98);
-    props.push(prop.stick(handN));
-  }
-  if (move === 'jumprope') {
-    const up = 3 * Math.abs(Math.sin(2 * Math.PI * t));
-    hip = P(hip.x, hip.y - up);
-    shoulder = polar(hip, 90, L.torso);
-    ankleN = P(foot.ankle.x, foot.ankle.y - up - 1.5); ankleF = ankleN;
-    toeN = P(foot.ankle.x + 6.5, G - 1 - up); toeF = toeN;
-    handN = polar(shoulder, 290, ARM * 0.82);
   }
   const j = body({
     hip, shoulder, handN, handF, ankleN, ankleF, toeN, toeF, kneeNAt, elbow, elbowF, kneeF, neck, head,
@@ -117,48 +83,4 @@ export function lungeStretch(t, p = {}) {
     toeF: P(backAnkle.x - 7.6, G - 2.5), kneeFAt: backKnee, neck: 88,
   });
   return { j, props: [prop.mat(30, 170)], focus: ['legs'] };
-}
-
-// Allongé sur le côté, vu d'en haut : livre ouvert (le bras du dessus passe
-// de devant à derrière en tournant le haut du dos)
-export function openBook(t) {
-  const s = smooth(t);
-  const hip = P(80, 66);
-  const shoulder = P(hip.x + L.torso, 66);
-  const handF = P(shoulder.x + 4, shoulder.y + ARM * 0.96);
-  // Bras vu en raccourci quand il passe à la verticale
-  const proj = Math.cos(Math.PI * s);
-  const handN = P(shoulder.x + 2, shoulder.y + ARM * 0.96 * proj);
-  const kneeAt = polar(hip, -42, L.thigh);
-  const ankle = polar(kneeAt, 228, L.shin);
-  const j = body({
-    hip, shoulder, handN, handF, ankleN: ankle, kneeNAt: kneeAt, kneeFAt: kneeAt,
-    elbowNAt: lerpP(shoulder, handN, 0.51), elbowFAt: lerpP(shoulder, handF, 0.51), toeN: 228, neck: lerp(-10, 20, s),
-  });
-  return {
-    j, props: [{ k: 'rect', x: 34, y: 40, w: 136, h: 64, r: 8, c: 'mat' }], focus: ['back'], topView: true,
-    loose: ['bras', 'avant-bras', 'bras loin', 'avant-bras loin', 'tibia', 'cuisse', 'cuisse loin', 'tibia loin'],
-  };
-}
-
-// Allongé sur le dos : étirement des fessiers (cheville sur le genou opposé),
-// ou rotations des genoux (vu d'en haut)
-export function supineMobility(t, p = {}) {
-  if (p.move !== 'figure4') return frontal(t, { pose: 'kneeRotation' });
-  const s = smooth(t);
-  const shoulder = P(56, LIE);
-  const hip = polar(shoulder, 0, L.torso);
-  // Jambe d'appui : pied posé, puis cuisse ramenée vers la poitrine
-  const foot0 = flatFoot(hip.x + 36);
-  const knee0 = bend(hip, foot0.ankle, L.thigh, L.shin, P(0, -1));
-  const kneeN = polar(hip, lerpA(angleOf(hip, knee0), 106, s), L.thigh);
-  const ankleN = polar(kneeN, lerpA(angleOf(knee0, foot0.ankle), 18, s), L.shin);
-  // Cheville de l'autre jambe posée sur la cuisse, près du genou
-  const ankleF = add(lerpP(hip, kneeN, 0.8), mul(norm(P(-(kneeN.y - hip.y), kneeN.x - hip.x)), -4));
-  const handN = reachAlong(shoulder, kneeN, hip, ARM * 0.96);
-  const j = body({
-    hip, shoulder, handN, ankleN, ankleF, kneeNAt: kneeN,
-    elbow: P(0, -1), toeN: lerp(angleOf(foot0.ankle, foot0.toe), 40, s), toeF: 60, neck: 180,
-  });
-  return { j, props: [prop.mat(16, 172)], focus: ['legs'], loose: ['cuisse loin', 'tibia loin'] };
 }

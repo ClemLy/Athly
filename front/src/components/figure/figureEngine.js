@@ -17,13 +17,13 @@ import {
   G, L, P, add, sub, mul, norm, clamp, flat,
 } from './figureKit';
 import {
-  pushup, pike, handstand, row, pull, muscleUp, dip, lever, crow, elbowLever,
+  pushup, pike, handstand, row, pull, muscleUp, dip, lever, elbowLever,
 } from './movesUpper';
 import { squat, nordic, bridge, hinge } from './movesLower';
 import {
-  prone, plank, sidePlank, quadruped, supine, lsit, rollout, dragon, hangingRaise,
+  prone, plank, quadruped, supine, lsit, dragon, hangingRaise,
 } from './movesCore';
-import { standing, lungeStretch, openBook, supineMobility } from './movesMobility';
+import { standing, lungeStretch } from './movesMobility';
 import { frontal } from './figureFrontal';
 
 export {
@@ -33,13 +33,13 @@ export {
 // ─── Registre ────────────────────────────────────────────────────────────────
 export const GENERATORS = {
   pushup, pike, handstand, row, pull, muscleUp, dip, squat, nordic, bridge, hinge, prone,
-  plank, sidePlank, quadruped, supine, lsit, lever, crow, elbowLever, rollout, dragon,
-  hangingRaise, standing, lungeStretch, openBook, supineMobility,
+  plank, quadruped, supine, lsit, lever, elbowLever, dragon,
+  hangingRaise, standing, lungeStretch,
   frontal: (t, p) => frontal(t, p),
 };
 
 // Mouvement continu (en boucle) plutôt que départ → arrivée
-export const LOOPING = new Set(['armcircles', 'shouldercircles', 'hipcircles', 'jumprope']);
+export const LOOPING = new Set(['armcircles', 'shouldercircles', 'hipcircles']);
 
 // Ordre : accessoires, membres éloignés, tronc, membres proches, tête.
 // `focus` colore les segments qui travaillent (bras, tronc, jambes, dos).

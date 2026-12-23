@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Image, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/theme';
 import { useWorkoutLogs } from '../../context/WorkoutLogsContext';
 import { familyStatus } from '../../data/caliProgress';
 import { CALI_LEVELS } from '../../data/calisthenics';
+import { getExerciseDemo } from '../../data/exerciseMedia';
 import ExerciseFigure from '../../components/figure/ExerciseFigure';
 import ExerciseDemoModal from '../../components/workouts/ExerciseDemoModal';
 import { haptics } from '../../services';
@@ -18,6 +19,13 @@ import { haptics } from '../../services';
 
 const LEVEL_LABEL = Object.fromEntries(CALI_LEVELS.map((l) => [l.id, l.label]));
 const LEVEL_COLOR = { debutant: '#22C55E', intermediaire: '#3B82F6', avance: '#A855F7', elite: '#F2B84B' };
+
+function RungThumb({ exercise }) {
+  const demo = getExerciseDemo(exercise);
+  if (demo?.figure) return <ExerciseFigure spec={demo.figure} t={0.75} style={styles.rungFig} />;
+  if (demo) return <Image source={{ uri: demo.frames[0] }} style={styles.rungImg} resizeMode="contain" />;
+  return <Ionicons name="logo-youtube" size={20} color={Colors.textMuted} />;
+}
 
 function LevelPill({ level }) {
   const c = LEVEL_COLOR[level] || Colors.textSecondary;
@@ -90,7 +98,7 @@ function FamilyCard({ status, open, onToggle, onOpenExercise }) {
                 accessibilityLabel={`${e.name}, ${LEVEL_LABEL[e.level]}${state === 'current' ? ', ton niveau actuel' : state === 'done' ? ', déjà pratiqué' : ''}. Voir le mouvement`}
               >
                 <View style={styles.rungThumb}>
-                  <ExerciseFigure spec={e.demoFigure} t={0.75} style={styles.rungFig} />
+                  <RungThumb exercise={e} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rungName, state === 'todo' && { color: Colors.textSecondary }]} numberOfLines={2}>{e.name}</Text>
@@ -187,7 +195,8 @@ const styles = StyleSheet.create({
   about: { color: Colors.textSecondary, fontSize: 13.5, lineHeight: 19, marginBottom: 4 },
   rung: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 14 },
   rungCurrent: { backgroundColor: 'rgba(254,116,57,0.08)' },
-  rungThumb: { width: 64, height: 46, borderRadius: 10, overflow: 'hidden' },
+  rungThumb: { width: 64, height: 46, borderRadius: 10, overflow: 'hidden', backgroundColor: '#12141C', alignItems: 'center', justifyContent: 'center' },
+  rungImg: { width: '100%', height: '100%', backgroundColor: '#fff' },
   rungFig: { width: '100%', height: '100%', aspectRatio: undefined },
   rungName: { color: Colors.textPrimary, fontSize: 14.5, fontWeight: '700' },
   rungMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' },

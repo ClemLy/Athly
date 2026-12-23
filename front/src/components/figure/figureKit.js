@@ -179,7 +179,6 @@ export const prop = {
   dumbbell: (q) => ({ k: 'rect', x: q.x - 5, y: q.y - 2.5, w: 10, h: 5, r: 2, c: 'prop' }),
   towel: (x, w = 14) => ({ k: 'rect', x, y: G - 2, w, h: 2.5, r: 1, c: 'band' }),
   mat: (x1, x2) => ({ k: 'rect', x: x1, y: G - 1.5, w: x2 - x1, h: 2.5, r: 1.2, c: 'mat' }),
-  stick: (q) => ({ k: 'circle', cx: q.x, cy: q.y, r: 2.4, c: 'band' }),
 };
 
 // Spline de Catmull-Rom : trajectoire fluide passant par des points clés

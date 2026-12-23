@@ -2,16 +2,15 @@ import { BUILTIN_CATALOG, filterCatalog, generateWorkout, trackingFor, bodyweigh
 import { CALI_EXERCISES, CALI_FAMILIES, WARMUP_DRILLS, ROUTINES } from '../calisthenics';
 import { drawFigure, GROUND } from '../../components/figure/figureEngine';
 import { CALI_TEMPLATES, findTemplateForGroup } from '../workoutTemplates';
-import { suggestRoutine } from '../warmups';
+import { suggestRoutine, drillVideoUrl } from '../warmups';
 import { normalizeId } from '../../constants/exerciseFilters';
 
 describe('bibliothèque de calisthénie', () => {
-  it('chaque exercice a une famille connue, un niveau, une fourchette et une démo', () => {
+  it('chaque exercice a une famille connue, un niveau, une fourchette et des consignes', () => {
     const families = new Set(CALI_FAMILIES.map((f) => f.id));
     for (const c of CALI_EXERCISES) {
       expect(families.has(c.family)).toBe(true);
       expect(['debutant', 'intermediaire', 'avance', 'elite']).toContain(c.level);
-      expect(c.demo).toBeTruthy();
       expect(Array.isArray(c.cues) && c.cues.length).toBeGreaterThan(0);
     }
   });
@@ -45,7 +44,7 @@ describe('bibliothèque de calisthénie', () => {
   });
 
   it('chaque démo se dessine à tous les instants sans valeur invalide', () => {
-    const specs = [...CALI_EXERCISES.map((c) => c.demo), ...Object.values(WARMUP_DRILLS).map((d) => d.demo)];
+    const specs = [...CALI_EXERCISES, ...Object.values(WARMUP_DRILLS)].filter((x) => x.demo).map((x) => x.demo);
     for (const spec of specs) {
       for (const t of [0, 0.25, 0.5, 0.75, 1]) {
         const out = drawFigure(spec, t);
@@ -60,7 +59,7 @@ describe('bibliothèque de calisthénie', () => {
   });
 
   it('chaque démo respecte le corps : membres de longueur fixe, rien dans le sol, pas de saut', () => {
-    const specs = [...CALI_EXERCISES.map((c) => [c.name, c.demo]), ...Object.values(WARMUP_DRILLS).map((d) => [d.name, d.demo])];
+    const specs = [...CALI_EXERCISES, ...Object.values(WARMUP_DRILLS)].filter((x) => x.demo).map((x) => [x.name, x.demo]);
     const BODY = new Set(['near', 'far', 'torso', 'torsoAccent', 'head', 'accent', 'accentFar']);
     const problems = [];
     for (const [name, spec] of specs) {
@@ -88,6 +87,14 @@ describe('bibliothèque de calisthénie', () => {
       }
     }
     expect([...new Set(problems)]).toEqual([]);
+  });
+
+  it('un mouvement d’échauffement a une démo ou un lien vidéo, jamais les deux', () => {
+    const sans = Object.values(WARMUP_DRILLS).filter((d) => !d.demo && !drillVideoUrl(d)).map((d) => d.id);
+    expect(sans).toEqual(['serie-legere', 'series-approche']);
+    expect(Object.values(WARMUP_DRILLS).filter((d) => d.demo && d.video)).toEqual([]);
+    expect(drillVideoUrl(WARMUP_DRILLS['jumping-jacks'])).toBe('https://www.youtube.com/results?search_query=jumping%20jacks');
+    expect(drillVideoUrl(WARMUP_DRILLS['chat-vache'])).toBeNull();
   });
 
   it('les routines ne citent que des mouvements existants', () => {

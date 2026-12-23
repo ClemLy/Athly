@@ -993,3 +993,25 @@ Résultats : back, 50 suites et 1037 tests passés (`npx jest --runInBand --forc
 Prévu, non fait : jouer EXE-01, EXP-01, BLO-01 à BLO-03, SIG-01 et SIG-02 sur la recette. Le script des signalements n'a été lancé que sur une base en mémoire.
 
 Preuves : captures en 360 x 640 des [démonstrations](preuves/2026-12-23-demonstrations-exercices.png), de la [pause et des animations réduites](preuves/2026-12-23-demonstrations-exercices-pause.png), du [signalement et du blocage](preuves/2026-12-23-signaler-bloquer.png), des [comptes bloqués](preuves/2026-12-23-comptes-bloques.png) et de l'[export](preuves/2026-12-23-reglages-export.png). [Exemple d'export](preuves/2026-12-23-export-compte-fictif.json) d'un compte fictif, créé dans une base en mémoire.
+
+## 2026-12-23 : mannequins animés (#238)
+
+Dessins d'exercices et export validés sur la PWA hébergée : EXE-01 et EXP-01 passent à OK dans le cahier.
+
+Certains mannequins animés montraient mal le mouvement. J'ai comparé les 160 qui étaient encore affichés à leur consigne : 132 exercices et 28 mouvements d'échauffement ou d'étirement.
+
+- 92 gardés, dont 15 dans l'échauffement et les étirements. Leur tracé n'a pas changé.
+- 5 remplacés par un dessin Everkinetic : Superman, Side plank, Pompes descente lente, Dips négatifs, Pont fessier pause longue. Quatre fichiers ajoutés, 180 au total, 1 629 722 octets (`find front/public/exercices -name '*.webp' -exec stat -f %z {} + | awk '{s+=$1} END {print s, NR}'`).
+- 63 retirés : matériel invisible, position fausse, membre qui traverse le corps ou variante non montrée. 61 ont un lien vidéo. Les deux autres, série légère et séries d'approche, renvoient au premier exercice de la séance.
+- Sur 444 exercices, 107 ont un dessin, 77 un mannequin et 260 un lien vidéo. Compté avec `getExerciseDemo` sur le catalogue.
+- « Mes progressions » affichait le mannequin même quand un dessin existait. L'écran suit maintenant la même règle que les autres.
+- Dans l'échauffement guidé, ouvrir la vidéo met le chrono en pause.
+- Le code des animations retirées est supprimé quand il ne servait qu'à elles. Fichier JavaScript du premier chargement, compressé : 1 082 543 octets (`gzip -c front/dist/_expo/static/js/web/*.js | wc -c`).
+
+`exerciseMedia.test.js` vérifie que les 50 exercices retirés n'ont plus de mannequin et ont un lien vidéo. `calisthenics.test.js` vérifie la même règle pour l'échauffement.
+
+Résultats : back, 50 suites et 1037 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 51 suites et 731 tests passés, 89,91 % des instructions couvertes (`npm run test:coverage`), `npm run build:web` sans erreur. Test de fumée, 4 tests passés (`npm run build && npm test` dans `e2e/`). `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+Prévu, non fait : jouer EXE-02 sur la recette.
+
+Preuves : [liste des mannequins gardés, remplacés et retirés](preuves/2026-12-23-mannequins.md), [captures en 360 x 640](preuves/2026-12-23-exercices-sans-demonstration.png), [#238](https://github.com/ClemLy/Athly/issues/238).

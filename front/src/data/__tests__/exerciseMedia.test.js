@@ -9,7 +9,8 @@ const {
   getExerciseDemo, DRAWINGS_PATH, DRAWINGS_CREDIT, __DEMOS, __ALIASES,
 } = require('../exerciseMedia');
 const { BUILTIN_CATALOG } = require('../exerciseCatalog');
-const { TEMPLATES } = require('../workoutTemplates');
+const { TEMPLATES, CALI_TEMPLATES } = require('../workoutTemplates');
+const { CALI_EXERCISES } = require('../calisthenics');
 
 const FRONT = path.join(__dirname, '..', '..', '..');
 const catalogKeys = new Set(BUILTIN_CATALOG.map((e) => e.id.replace(/^bx-/, '')));
@@ -41,6 +42,33 @@ describe('exerciseMedia', () => {
     const demo = getExerciseDemo(exercise);
     expect(demo?.frames).toBeUndefined();
     expect(demo?.figure || exercise.videoUrl).toBeTruthy();
+  });
+
+  // Mannequins retirés après comparaison à l'œil avec la consigne : matériel absent,
+  // position fausse, membre qui traverse le corps, variante non montrée.
+  test.each([
+    'Tractions lestées', 'Pompes diamant', 'Squat bulgare', 'Toes to bar', 'Roue abdominale',
+    'Pallof press', 'Plank up-down', 'Pompes archer', 'Cossack squat', 'Single leg calf raise',
+    'Single leg hip thrust', 'Pompes clap', 'Pompes archer une main', 'Side plank lifts', 'Pompes au mur',
+    'Développé haltères légères debout', 'Pike push-up mains sur la table', 'Pompes en équilibre profondes',
+    'Dips lestés', 'Dips aux anneaux', 'Rowing sous la table genoux pliés',
+    'Rowing sous la table jambes tendues', 'Rowing archer', 'Rowing à un bras', 'Face pull à l’élastique',
+    'Tirage vertical à l’élastique', 'Suspension active', 'Tractions de scapula', 'Tractions négatives',
+    'Tractions assistées à l’élastique', 'Tractions explosives', 'Tractions archer',
+    'Tractions à un bras assistées', 'Tractions à un bras', 'Dips sur barre droite',
+    'Transition de muscle-up', 'Muscle-up aux anneaux', 'Squat bulgare haltères', 'Shrimp squat',
+    'Pistol squat lesté', 'Hip thrust poids du corps', 'Planche touche d’épaule',
+    'Planche latérale sur les genoux', 'Marche du valet', 'Appui pieds surélevés', 'Poirier face au mur',
+    'Posture du corbeau', 'Skin the cat', 'Drapeau humain groupé', 'Drapeau humain',
+  ])('%s : pas de mannequin, un lien vidéo', (name) => {
+    const exercise = BUILTIN_CATALOG.find((e) => e.name === name);
+    expect(getExerciseDemo(exercise)).toBeNull();
+    expect(exercise.videoUrl).toMatch(/^https:\/\/www\.youtube\.com\//);
+  });
+
+  test('un exercice de calisthénie a un dessin ou un mannequin, pas les deux', () => {
+    const both = CALI_EXERCISES.filter((c) => c.demo && getExerciseDemo({ name: c.name }).frames);
+    expect(both.map((c) => c.name)).toEqual([]);
   });
 
   test('le développé couché se fait à la barre, dans le catalogue comme dans les séances types', () => {
@@ -86,7 +114,7 @@ describe('exerciseMedia', () => {
 
   test('chaque exercice du catalogue et des séances types a une démo ou un lien vidéo', () => {
     const all = [...BUILTIN_CATALOG];
-    TEMPLATES.forEach((t) => {
+    [...TEMPLATES, ...CALI_TEMPLATES].forEach((t) => {
       all.push(...(t.exercises || (typeof t.buildExercises === 'function' ? t.buildExercises() : [])));
     });
     expect(all.filter((e) => !getExerciseDemo(e) && !e.videoUrl).map((e) => e.name)).toEqual([]);
