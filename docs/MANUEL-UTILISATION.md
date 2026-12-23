@@ -41,7 +41,7 @@ L'accord pour les données physiques (poids, taille, âge, sexe) est demandé à
 
 Si l'application se ferme pendant la séance, elle propose de la reprendre. Les séries et le chronomètre sont gardés.
 
-La fiche d'un exercice montre le mouvement avec deux dessins qui alternent. Un bouton met en pause. Les exercices sans dessin proposent un lien vidéo.
+La fiche d'un exercice montre le mouvement avec deux dessins qui alternent, ou avec un mannequin animé. Un bouton met en pause. Les autres exercices proposent un lien vidéo, comme certains mouvements d'échauffement. Ouvrir la vidéo pendant l'échauffement met le chrono en pause.
 
 ## Comprendre l'XP
 

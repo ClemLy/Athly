@@ -43,7 +43,7 @@ Le total de 61 trophées est la somme des 40 locaux, des 20 du serveur et de Sou
 | Bonus Multi | 15, 25, 35, 50 % | `grep -rnE "15.*25.*35.*50" back/models back/controllers` |
 | Filleuls récompensés par parrain | 10 | `grep -n "MAX_REWARDED_REFERRALS =" back/services/referral.service.js` |
 | Signalements par jour et par compte | 5 | `grep -n "MAX_REPORTS_PER_DAY =" back/controllers/moderation.controller.js` |
-| Fichiers de dessins, deux par mouvement | 176 | `ls front/public/exercices/*.webp \| wc -l` |
+| Fichiers de dessins, deux par mouvement | 180 | `ls front/public/exercices/*.webp \| wc -l` |
 | Limites de requêtes, par 15 minutes | 300, 20 | `grep -nE "windowMs\|limit:" back/middleware/rateLimit.middleware.js` |
 | Durées de conservation, en jours | 30, 90, 30, 7, 183 | `grep -n "const DAYS" back/services/purge.service.js` |
 

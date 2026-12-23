@@ -241,12 +241,12 @@ export default function ExerciseDemoModal({ visible, exercise, onClose }) {
           />
         ) : (
           <View style={[styles.stage, styles.emptyStage]}>
-            <Ionicons name="cloud-offline-outline" size={30} color={Colors.textMuted} />
+            <Ionicons name={failed ? 'cloud-offline-outline' : 'videocam-outline'} size={30} color={Colors.textMuted} />
             <Text style={styles.emptyTitle}>
-              {failed ? 'La démonstration n\'a pas pu se charger' : 'Pas encore de démonstration pour cet exercice'}
+              {failed ? 'La démonstration n\'a pas pu se charger' : 'Pas de démonstration pour cet exercice'}
             </Text>
             <Text style={styles.emptyBody}>
-              {failed ? 'Vérifie ta connexion, ou regarde une vidéo sur YouTube.' : 'Tu peux regarder une vidéo sur YouTube en attendant.'}
+              {failed ? 'Vérifie ta connexion, ou regarde une vidéo sur YouTube.' : 'Tu peux regarder une vidéo sur YouTube.'}
             </Text>
           </View>
         )}

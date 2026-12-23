@@ -4,7 +4,7 @@
 
 import {
   G, L, ARM, LEG, LIE, P, add, dist, deg, polar, angleOf, lerp, lerpP, clamp, smooth, lerpA,
-  bend, circles, onLevel, flatFoot, body, prop,
+  circles, onLevel, flatFoot, body, prop,
 } from './figureKit';
 import { frontal } from './figureFrontal';
 
@@ -51,11 +51,6 @@ export function plank(t, p = {}) {
   const hand = P(130, G - 1.5);
   let shoulder = P(hand.x, hand.y - ARM * 0.985 + breath);
   let handN = hand;
-  if (p.updown) {
-    // Passage bras tendus ↔ avant-bras (les deux bras, vus de profil)
-    shoulder = P(hand.x, lerp(hand.y - ARM * 0.985, G - 4 - L.upperArm, s));
-    handN = lerpP(hand, P(hand.x + L.forearm, G - 3.5), s);
-  }
   const pivot = onLevel(shoulder, LEG + L.torso, G - 6, -1);
   let hip = lerpP(pivot, shoulder, LEG / (LEG + L.torso));
   let ankleN = pivot; let toeN = P(pivot.x + 6, G - 1); let kneeNAt; let pivotF = pivot;
@@ -78,40 +73,7 @@ export function plank(t, p = {}) {
     hip, shoulder, chest, handN, ankleN, ankleF: pivotF, toeN, toeF: P(pivotF.x + 6, G - 1), kneeNAt,
     kneeF: P(0, 1), neck: angleOf(hip, shoulder) - 6,
   });
-  if (p.taps) {
-    const touch = add(shoulder, P(3, 3));
-    j.handN = lerpP(hand, touch, s);
-    j.elbowN = bend(shoulder, j.handN, L.upperArm, L.forearm, 'cw');
-  }
   return { j, props, focus: ['torso'] };
-}
-
-// Gainage latéral, vu de face : corps en diagonale sur un avant-bras
-export function sidePlank(t, p = {}) {
-  const s = smooth(t);
-  const elbow = P(134, G - 4);
-  const shoulder = P(elbow.x, elbow.y - L.upperArm);
-  let hip; let ankle; let toe; let kneeAt;
-  if (p.knees) {
-    kneeAt = onLevel(shoulder, L.thigh + L.torso, G - 5, -1);
-    hip = lerpP(kneeAt, shoulder, L.thigh / (L.thigh + L.torso));
-    ankle = P(kneeAt.x - L.shin * 0.97, G - 6);
-    toe = 180;
-  } else {
-    ankle = onLevel(shoulder, LEG + L.torso, G - 5, -1);
-    toe = P(ankle.x - 3, G - 1);
-    hip = lerpP(ankle, shoulder, LEG / (LEG + L.torso));
-  }
-  const axis = angleOf(hip, shoulder);
-  // Jambe du dessus écartée vers le haut
-  const ankleF = p.legLift ? polar(hip, axis + 180 - lerp(3, 30, s), LEG - 0.6) : ankle;
-  const j = body({
-    hip, shoulder, handN: P(elbow.x + 10, G - 3.5), elbowNAt: elbow,
-    handF: polar(shoulder, 90, ARM * 0.98), elbowF: P(1, 0),
-    ankleN: ankle, ankleF, toeN: toe, toeF: p.legLift ? axis + 180 : undefined, kneeNAt: kneeAt, kneeFAt: kneeAt,
-    knee: P(0, 1), neck: axis,
-  });
-  return { j, props: [prop.mat(24, 176)], focus: ['torso'], loose: ['avant-bras', 'pied', 'pied loin'] };
 }
 
 // À quatre pattes : bird dog, chat-vache, fil de l'aiguille, enfant, poignets
@@ -147,13 +109,6 @@ export function quadruped(t, p = {}) {
     });
     j.kneeF = knee;
     return { j, props, focus: ['torso', 'back'] };
-  }
-  if (move === 'thread') {
-    // Le bras passe sous le corps, puis s'ouvre vers le plafond
-    const a = t < 0.5 ? lerp(268, 205, smooth(t * 2)) : lerp(205, 92, smooth((t - 0.5) * 2));
-    const len = ARM * (t < 0.5 ? lerp(0.98, 0.72, smooth(t * 2)) : lerp(0.72, 0.98, smooth((t - 0.5) * 2)));
-    const j = body({ ...base, handN: polar(shoulder, a, len), handF: hand, elbow: 'cw' });
-    return { j, props, focus: ['back'] };
   }
   if (move === 'child') {
     // Fesses vers les talons, bras allongés devant, front au sol
@@ -259,20 +214,6 @@ export function lsit(t, p = {}) {
   return { j, props, focus: ['torso', 'arms'] };
 }
 
-// Roulette abdominale (à genoux)
-export function rollout(t) {
-  const knee = P(78, G - 5);
-  const ankle = P(knee.x - L.shin * 0.97, G - 6);
-  const wheel = P(lerp(112, 150, smooth(t)), G - 5);
-  const shoulder = circles(knee, L.thigh + L.torso, wheel, ARM * 0.98, 'up');
-  const hip = lerpP(knee, shoulder, L.thigh / (L.thigh + L.torso));
-  const j = body({
-    hip, shoulder, handN: wheel, ankleN: ankle, kneeNAt: knee, kneeFAt: knee, toeN: P(ankle.x - 7.6, G - 2.5),
-    neck: angleOf(hip, shoulder) - 10,
-  });
-  return { j, props: [prop.mat(34, 168), { k: 'circle', cx: wheel.x, cy: wheel.y, r: 4.8, c: 'prop' }], focus: ['torso'] };
-}
-
 // Dragon flag : allongé sur un banc, corps gainé soulevé depuis les épaules
 export function dragon(t) {
   const shoulder = P(64, G - 34);
@@ -293,16 +234,12 @@ export function hangingRaise(t, p = {}) {
   const shoulder = P(bar.x - 2, bar.y + Math.sqrt((ARM * 0.98) ** 2 - 4));
   let hipA = 266;
   let kneeAt; let ankle;
-  if (form === 'toes') {
-    // Le bassin passe devant, les pieds montent jusqu'à la barre
-    hipA = lerpA(266, 322, s);
-  } else if (form === 'legs') hipA = lerpA(266, 276, s);
+  if (form === 'legs') hipA = lerpA(266, 276, s);
   const hip = polar(shoulder, hipA, L.torso);
   if (form === 'knees') {
     kneeAt = polar(hip, lerpA(274, 28, s), L.thigh);
     ankle = polar(kneeAt, lerpA(266, 272, s), L.shin);
-  } else if (form === 'toes') ankle = polar(hip, lerpA(268, 104, s), LEG - 0.6);
-  else ankle = polar(hip, lerpA(268, 4, s), LEG - 0.6);
+  } else ankle = polar(hip, lerpA(268, 4, s), LEG - 0.6);
   const j = body({
     hip, shoulder, handN: bar, ankleN: ankle, kneeNAt: kneeAt, kneeFAt: kneeAt,
     toeN: angleOf(kneeAt || hip, ankle), neck: 94,

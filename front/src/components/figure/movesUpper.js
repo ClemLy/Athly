@@ -1,20 +1,18 @@
 // ─── Mouvements du haut du corps ──────────────────────────────────────────────
 // Pompes, poussée verticale et poirier, tirages, tractions, muscle-up, dips,
-// leviers, planche, corbeau. Chaque générateur : (t, p) → { j, props, focus… }
+// leviers, planche. Chaque générateur : (t, p) → { j, props, focus… }
 // (voir figureEngine.js).
 
 import {
-  G, L, ARM, LEG, P, add, sub, mul, norm, rad, dir, polar, angleOf, lerp, lerpP, smooth, lerpA,
+  G, L, ARM, LEG, P, add, sub, mul, norm, rad, polar, angleOf, lerp, lerpP, smooth, lerpA,
   bend, circles, onLevel, flatFoot, onToes, body, prop, spline, splineN,
 } from './figureKit';
-import { frontal } from './figureFrontal';
 
 // Corps gainé en appui sur les mains, pivot aux pieds ou aux genoux : pompes
 // (mur, table, chaise, genoux, sol, pieds surélevés, pseudo planche…). La
 // mise en place se déduit de l'angle de départ des bras : épaule, puis pieds
 // posés au sol à la bonne distance.
 export function pushup(t, p = {}) {
-  if (p.archer) return frontal(t, { pose: 'archerPushup' });
   const depth = p.depth ?? 0.58;
   const wall = p.support === 'wall';
   const knees = !!p.knees;
@@ -230,12 +228,7 @@ export function pull(t, p = {}) {
     hip, shoulder, handN: bar, ankleN: ankle, kneeNAt: kneeAt, kneeFAt: kneeAt,
     toeN: toe, neck: 96,
   });
-  if (p.oneArm) {
-    j.handF = polar(shoulder, 264, ARM * 0.96);
-    j.elbowF = bend(shoulder, j.handF, L.upperArm, L.forearm, P(1, 0));
-  }
   const props = [...(p.rings ? prop.rings(bar.x, bar.y) : prop.bar(bar.x, bar.y))];
-  if (p.band) props.push(prop.band(bar, kneeAt || ankle));
   return { j, props, focus: ['arms', 'back'], hang: true };
 }
 
@@ -353,28 +346,6 @@ export function lever(t, p = {}) {
     toeN, toeF, neck,
   });
   return { j, props, focus: ['torso', 'arms', 'back'], hang: kind !== 'planche' };
-}
-
-// Corbeau : genoux posés à l'arrière des bras, pieds qui décollent
-export function crow(t) {
-  const s = smooth(t);
-  const hand = P(116, G - 1.5);
-  const elbow = polar(hand, 96, L.forearm);
-  // Genou contre l'arrière du bras, juste au-dessus du coude
-  const kneeOn = (upA) => add(polar(elbow, upA, 7), mul(dir(upA + 90), 8));
-  const upA = lerp(66, 48, s);
-  const shoulder = polar(elbow, upA, L.upperArm);
-  const knee = kneeOn(upA);
-  const hip = circles(shoulder, L.torso, knee, L.thigh, 'up');
-  // Départ pointes de pieds au sol, arrivée talons vers les fesses
-  const knee0 = kneeOn(66);
-  const ankleA0 = angleOf(knee0, onLevel(knee0, L.shin, G - 6, -1));
-  const ankle = polar(knee, lerp(ankleA0, 158, s), L.shin);
-  const j = body({
-    hip, shoulder, handN: hand, elbowNAt: elbow, elbowFAt: elbow, ankleN: ankle, kneeNAt: knee, kneeFAt: knee,
-    toeN: lerp(-32, 170, s), neck: angleOf(hip, shoulder) + 22,
-  });
-  return { j, props: [prop.mat(50, 168)], focus: ['arms', 'torso'] };
 }
 
 // Coude levier : coudes plantés sous le ventre, corps à l'horizontale

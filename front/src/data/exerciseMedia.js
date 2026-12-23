@@ -8,8 +8,8 @@
 //
 // La correspondance est faite à la main, en regardant chaque dessin : matériel,
 // inclinaison, position du corps, prise, et position 1 = départ du mouvement. Un
-// exercice sans dessin exact n'est pas mappé : il garde son mannequin ou le lien
-// de recherche vidéo.
+// exercice sans dessin exact n'est pas mappé : il garde son mannequin quand celui-ci
+// montre le bon mouvement (`demo` dans calisthenics.js), sinon le lien vidéo.
 // Clé = normalizeId(nom de l'exercice), ce qui couvre aussi bien le
 // catalogue (ids `bx-<clé>`) que les séances types (identifiées par leur nom).
 
@@ -44,6 +44,7 @@ const DEMOS = {
   'pec-deck': '0047',
   'pompes': '0077',
   'pompes-declinees': '0075',
+  'pompes-descente-lente': '0077',
 
   // ─── Dos ───────────────────────────────────────────────────────────────────
   'tractions': '0087',
@@ -106,6 +107,7 @@ const DEMOS = {
   'single-arm-cable-triceps': '0166',
   'kickback-haltere': '0204',
   'dips': '0172',
+  'dips-negatifs': '0172',
 
   // ─── Jambes ────────────────────────────────────────────────────────────────
   'squat': '0122',
@@ -125,6 +127,8 @@ const DEMOS = {
   'leg-curl-assis': '0119',
   'leg-curl-debout': '0120',
   'glute-bridge': '0109',
+  'pont-fessier-pause-longue': '0109',
+  'superman': '0105',
   'cable-kickback': '0112',
   'hip-abduction-machine': '0156',
   'adduction-machine': '0157',
@@ -139,6 +143,7 @@ const DEMOS = {
   'decline-sit-up': '0292',
   'bicycle-crunch': '0284',
   'releve-de-jambes': '0021',
+  'side-plank': '0113',
 };
 
 // Noms utilisés par les séances types (workoutTemplates.js) qui diffèrent du

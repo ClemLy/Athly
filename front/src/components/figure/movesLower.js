@@ -5,7 +5,6 @@ import {
   G, L, ARM, LEG, LIE, P, add, mul, dir, polar, angleOf, lerp, lerpP, smooth, lerpA, bend,
   topHip, flatFoot, onToes, body, prop,
 } from './figureKit';
-import { frontal } from './figureFrontal';
 
 // Bassin le plus bas possible avec le genou arrière juste au-dessus du sol
 function lowestHip(x, top, ankleBack, pref) {
@@ -23,18 +22,15 @@ export function squat(t, p = {}) {
   const v = p.variant || 'squat';
   const s = smooth(t);
   const props = [];
-  if (v === 'split' || v === 'lunge' || v === 'bulgarian') {
-    const bulg = v === 'bulgarian';
-    const front = flatFoot(bulg ? 120 : 122);
-    const back = bulg ? { ankle: P(52, G - 34), toe: P(44, G - 31) } : onToes(64);
-    if (bulg) props.push(...prop.chair(28, 30));
-    const x0 = bulg ? 92 : 95;
+  if (v === 'split') {
+    const front = flatFoot(122);
+    const back = onToes(64);
+    const x0 = 95;
     const y0 = topHip(x0, [front.ankle, back.ankle]);
     const y1 = lowestHip(x0 - 3, y0, back.ankle, P(0.2, 1));
     const hip = P(lerp(x0, x0 - 3, s), lerp(y0, y1, s));
-    const shoulder = polar(hip, bulg ? 84 : 88, L.torso);
-    const hand = polar(shoulder, p.dumbbells ? 268 : 264, ARM * 0.97);
-    if (p.dumbbells) props.push(prop.dumbbell(hand));
+    const shoulder = polar(hip, 88, L.torso);
+    const hand = polar(shoulder, 264, ARM * 0.97);
     const j = body({
       hip, shoulder, handN: hand, ankleN: front.ankle, ankleF: back.ankle, toeN: front.toe, toeF: back.toe,
       elbow: P(-1, 0), knee: P(1, -0.2), kneeF: P(0.2, 1), neck: 90,
@@ -55,27 +51,6 @@ export function squat(t, p = {}) {
     const j = body({
       hip, shoulder, handN: hand, ankleN: stand.ankle, toeN: stand.toe, ankleF: free, toeF: lerp(40, 80, s),
       kneeF: P(0, -1), neck: angleOf(hip, shoulder) + 4,
-    });
-    return { j, props, focus: ['legs'] };
-  }
-  if (v === 'shrimp') {
-    // Jambe arrière repliée, genou qui descend vers le sol ; bras devant
-    const stand = flatFoot(100);
-    const hip0 = P(99, topHip(99, [stand.ankle]) + 1);
-    const backAnkle = (h) => add(h, P(-16, 14));
-    let y1 = hip0.y;
-    for (let y = hip0.y; y < G - 20; y += 0.25) {
-      const h = P(90, y);
-      if (bend(h, backAnkle(h), L.thigh, L.shin, P(0, 1)).y > G - 7) break;
-      y1 = y;
-    }
-    const hip = lerpP(hip0, P(90, y1), s);
-    const shoulder = polar(hip, lerp(86, 60, s), L.torso);
-    const ankleF = backAnkle(hip);
-    const hand = polar(shoulder, lerpA(290, 0, s), ARM * 0.96);
-    const j = body({
-      hip, shoulder, handN: hand, ankleN: stand.ankle, toeN: stand.toe, ankleF, toeF: 200,
-      kneeF: P(0, 1), neck: angleOf(hip, shoulder) + 4,
     });
     return { j, props, focus: ['legs'] };
   }
@@ -113,7 +88,6 @@ export function squat(t, p = {}) {
     });
     return { j, props, focus: ['legs'] };
   }
-  if (v === 'cossack') return frontal(t, { pose: 'cossack' });
   if (v === 'stepup') {
     props.push(prop.box(110, 36, 26));
     const lead = flatFoot(116, G - 26);

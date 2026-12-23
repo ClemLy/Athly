@@ -1,5 +1,5 @@
 import { ROUTINES, WARMUP_DRILLS } from './calisthenics';
-import { catalogEntryFor, isCalisthenics } from './exerciseCatalog';
+import { catalogEntryFor, isCalisthenics, yt } from './exerciseCatalog';
 import { resolveMuscleGroup } from '../constants/exerciseFilters';
 
 // ─── Choix de l'échauffement selon la séance ──────────────────────────────────
@@ -37,6 +37,9 @@ export function routineMinutes(routine) {
   const total = routine.drills.reduce((s, id) => s + drillSeconds(WARMUP_DRILLS[id]) + 8, 0);
   return Math.max(2, Math.round(total / 60));
 }
+
+// Lien de recherche vidéo d'un mouvement sans démonstration animée
+export const drillVideoUrl = (drill) => (!drill?.demo && drill?.video ? yt(drill.video) : null);
 
 export const drillsOf = (routine) => routine.drills.map((id) => WARMUP_DRILLS[id]).filter(Boolean);
 export const WARMUP_ROUTINES = Object.values(ROUTINES).filter((r) => r.kind === 'warmup');

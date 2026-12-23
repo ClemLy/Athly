@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Modal, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, Modal, Pressable, StyleSheet, ScrollView, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useWindowInsets } from '../../hooks/useWindowInsets';
 import Svg, { Circle } from 'react-native-svg';
@@ -7,10 +7,10 @@ import { Colors } from '../../constants/theme';
 import { haptics } from '../../services';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import ExerciseFigure, { useFigureClock } from '../figure/ExerciseFigure';
-import { drillsOf } from '../../data/warmups';
+import { drillsOf, drillVideoUrl } from '../../data/warmups';
 
 // ─── Échauffement / retour au calme guidé ─────────────────────────────────────
-// Un mouvement à la fois : démonstration animée, consigne, puis un chrono
+// Un mouvement à la fois : démonstration animée ou lien vidéo, consigne, puis un chrono
 // (mouvements tenus, côté gauche puis côté droit) ou un nombre de
 // répétitions à valider. On peut revenir, passer un mouvement ou arrêter :
 // tout reste optionnel.
@@ -54,7 +54,7 @@ export default function GuidedRoutineModal({ visible, routine, onClose, onDone }
 
   const drill = drills[index] || null;
   const timed = !!drill?.seconds;
-  const t = useFigureClock(visible && !!drill && !reduced, drill?.demo);
+  const t = useFigureClock(visible && !!drill?.demo && !reduced, drill?.demo);
 
   // Nouvelle ouverture : on repart du début
   useEffect(() => {
@@ -114,6 +114,9 @@ export default function GuidedRoutineModal({ visible, routine, onClose, onDone }
   }, [running, remaining, next]);
 
   if (!routine || !drill) return null;
+  const videoUrl = drillVideoUrl(drill);
+  // Le chrono attend le retour de la vidéo
+  const openVideo = () => { setRunning(false); Linking.openURL(videoUrl).catch(() => {}); };
   const kind = routine.kind === 'cooldown' ? 'Retour au calme' : 'Échauffement';
   const last = index >= drills.length - 1 && (!drill.perSide || side === 1);
 
@@ -140,13 +143,25 @@ export default function GuidedRoutineModal({ visible, routine, onClose, onDone }
         </View>
 
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-          <ExerciseFigure spec={drill.demo} t={reduced ? 1 : t} style={styles.stage} />
+          {drill.demo ? <ExerciseFigure spec={drill.demo} t={reduced ? 1 : t} style={styles.stage} /> : null}
 
           <Text style={styles.name} accessibilityRole="header">{drill.name}</Text>
           {drill.perSide ? (
             <Text style={styles.sideLabel}>{side === 0 ? 'Premier côté' : 'Change de côté'}</Text>
           ) : null}
           <Text style={styles.cue}>{drill.cue}</Text>
+          {videoUrl ? (
+            <Pressable
+              onPress={openVideo}
+              style={({ pressed }) => [styles.videoBtn, pressed && { opacity: 0.8 }]}
+              accessibilityRole="link"
+              accessibilityLabel={`Voir une vidéo sur YouTube : ${drill.name}`}
+            >
+              <Ionicons name="logo-youtube" size={18} color={Colors.textPrimary} />
+              <Text style={styles.pauseText}>Voir une vidéo</Text>
+              <Ionicons name="open-outline" size={15} color={Colors.textMuted} />
+            </Pressable>
+          ) : null}
 
           <View style={styles.counter}>
             {timed ? (
@@ -214,6 +229,10 @@ const styles = StyleSheet.create({
   name: { color: Colors.textPrimary, fontSize: 24, fontWeight: '800', letterSpacing: -0.4, textAlign: 'center', marginTop: 18 },
   sideLabel: { color: Colors.primary, fontSize: 13, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase', marginTop: 6 },
   cue: { color: Colors.textSecondary, fontSize: 15.5, lineHeight: 22, textAlign: 'center', marginTop: 8, maxWidth: 440 },
+  videoBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 18, borderRadius: 14, marginTop: 18,
+    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
+  },
   counter: { alignItems: 'center', marginTop: 22, gap: 14 },
   ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
   ringValue: { color: Colors.textPrimary, fontSize: 38, fontWeight: '800', fontVariant: ['tabular-nums'] },
