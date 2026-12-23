@@ -34,6 +34,7 @@ Changements présents sur `develop` depuis la v2.0.0-rc.1.
 - Le rappel de pesée ne s'affiche que pour un compte qui a déjà une pesée (#70).
 - Contrôles d'authentification renforcés (#69).
 - Node 24 dans la CI, le back et le front (#92).
+- CI : actions fixées par empreinte de commit (#211).
 - Code de vérification valable 30 minutes au lieu de 10. L'application indique quand l'envoi du courrier a échoué (#195).
 - Coupon du parrain donné quand le compte du filleul est vérifié, pour 10 filleuls au plus (#61).
 - Vitrine limitée aux trophées du compte (#61).
