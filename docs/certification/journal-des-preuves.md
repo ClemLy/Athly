@@ -1015,3 +1015,29 @@ Résultats : back, 50 suites et 1037 tests passés (`npx jest --runInBand --forc
 Prévu, non fait : jouer EXE-02 sur la recette.
 
 Preuves : [liste des mannequins gardés, remplacés et retirés](preuves/2026-12-23-mannequins.md), [captures en 360 x 640](preuves/2026-12-23-exercices-sans-demonstration.png), [#238](https://github.com/ClemLy/Athly/issues/238).
+
+## 2026-12-23 : notes de la v1.0.0 et protection de develop (#59, #211)
+
+**Notes (#59).** Les notes de la release v1.0.0 sont publiées. Leur texte est celui de [docs/releases/v1.0.0.md](../releases/v1.0.0.md), comparé avec `gh release view v1.0.0 --json body --jq .body | tr -d '\r' | diff - docs/releases/v1.0.0.md` : aucune différence. Le CHANGELOG liste les ajouts et les correctifs de chaque version. L'issue est fermée.
+
+**Protection (#211).** Les quatre jobs de la CI sont obligatoires pour fusionner dans `develop`, y compris pour l'administrateur. Relevé avec `gh api repos/ClemLy/Athly/branches/develop/protection`. Le réglage est décrit dans [ARCHITECTURE-SECURITE.md](../ARCHITECTURE-SECURITE.md).
+
+**Actions (#211).** Les 9 appels d'actions de `ci.yml` sont fixés par empreinte de commit, avec la version en commentaire :
+
+| Action | Version | Empreinte |
+|---|---|---|
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-node` | v7.2.0 | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `dorny/paths-filter` | v4.0.3 | `ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d` |
+
+- Chaque empreinte est celle de l'étiquette de version sur le dépôt de l'action (`git ls-remote --tags https://github.com/<action> <version>`). Le commit est dans sa branche par défaut (`gh api repos/<action>/compare/<empreinte>...<branche>`).
+- Les versions sont celles que `v7` et `v4` désignaient déjà.
+- Les noms des quatre jobs n'ont pas changé.
+- `.github/dependabot.yml` suit déjà les actions. D'après le [code de Dependabot](https://github.com/dependabot/dependabot-core/blob/main/github_actions/lib/dependabot/github_actions/file_updater/workflow_updater/version_commenter.rb), l'empreinte et le commentaire de version sont mis à jour ensemble.
+
+Résultats : back, 50 suites et 1037 tests passés (`npx jest --runInBand --forceExit --shard=i/3`, i de 1 à 3), `npm run lint` sans erreur. Front, 51 suites et 731 tests passés (`npm run test:coverage`). `npm audit --omit=dev --audit-level=high` passe dans les deux dossiers.
+
+Prévu, non fait : exécution de la CI avec les empreintes, à lire sur la PR. Le blocage n'a pas été essayé avec une PR dont la CI échoue. Aucune PR de Dependabot n'a encore été ouverte sur une action fixée par empreinte.
+
+Preuves : [release v1.0.0](https://github.com/ClemLy/Athly/releases/tag/v1.0.0), [CHANGELOG](../../CHANGELOG.md), [#59](https://github.com/ClemLy/Athly/issues/59), [#211](https://github.com/ClemLy/Athly/issues/211).

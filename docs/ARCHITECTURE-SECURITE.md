@@ -89,15 +89,26 @@ Pipeline sur chaque push/PR vers `main`/`develop` (jobs conditionnés aux chemin
    connexion, séance, XP, coffre, fin d'une séance Multi et séance hors ligne dans Chromium. Comptes fictifs, aucun appel
    vers l'extérieur. Lancé si `front/`, `back/` ou `e2e/` change.
 
-**Blocage du merge** : à activer une fois dans GitHub (Settings → Branches → Branch
-protection rules sur `main` et `develop` → *Require status checks to pass* en cochant
-les jobs `Backend — Lint, Audit & Tests`, `Frontend — PWA Build` et `Test de fumée`), ou via :
+**Actions fixées par empreinte** : chaque `uses:` pointe un commit, avec la version exacte en
+commentaire (`# v7.0.1`). Dependabot propose les nouvelles versions chaque lundi et change l'empreinte
+et le commentaire ensemble. Pour contrôler une empreinte, la comparer à celle de l'étiquette sur le
+dépôt de l'action : `git ls-remote --tags https://github.com/actions/checkout v7.0.1`.
+
+**Blocage du merge** : `develop` est protégée depuis le 2026-12-23. Une PR ne peut être fusionnée
+que si ces quatre jobs passent :
+
+- `Detect changed paths`
+- `Backend — Lint, Audit & Tests`
+- `Frontend — PWA Build`
+- `Test de fumée`
+
+La règle s'applique aussi à l'administrateur du dépôt. Le push forcé et la suppression de la branche
+sont refusés. Un job sauté parce que son dossier n'a pas changé compte comme réussi. Si un job change
+de nom dans `ci.yml`, il faut aussi le changer dans la règle, sinon les PR restent en attente.
+
+Le réglage se fait dans GitHub (Settings → Branches). Pour le lire :
 
 ```bash
-gh api repos/{owner}/{repo}/branches/develop/protection -X PUT \
-  -f "required_status_checks[strict]=true" \
-  -f "required_status_checks[contexts][]=Backend — Lint, Audit & Tests" \
-  -f "required_status_checks[contexts][]=Frontend — PWA Build" \
-  -f "required_status_checks[contexts][]=Test de fumée" \
-  -F "enforce_admins=false" -F "required_pull_request_reviews=null" -F "restrictions=null"
+gh api repos/{owner}/{repo}/branches/develop/protection \
+  --jq '{jobs: .required_status_checks.contexts, administrateur: .enforce_admins.enabled}'
 ```

@@ -1,6 +1,6 @@
 # Plan d'action OWASP Top 10
 
-Issue : #69. Revue du code faite le 2026-12-22, A01 mise à jour le 2026-12-23, avec l'édition [OWASP Top 10:2025](https://top10.owasp.org/2025).
+Issue : #69. Revue du code faite le 2026-12-22, A01 et A03 mises à jour le 2026-12-23, avec l'édition [OWASP Top 10:2025](https://top10.owasp.org/2025).
 
 Cette revue est une lecture du code par son auteur, complétée par des tests automatisés. Aucun test d'intrusion n'a été fait. Les changements issus de la revue sont résumés, sans détail.
 
@@ -12,7 +12,7 @@ Cette revue est une lecture du code par son auteur, complétée par des tests au
 |---|---|---|---|
 | A01 Contrôle d'accès | en place | aucune ouverte | |
 | A02 Mauvaise configuration | en place | aucune ouverte | |
-| A03 Chaîne d'approvisionnement logicielle | partiel | contrôle des actions et des fusions (#211) | P2 |
+| A03 Chaîne d'approvisionnement logicielle | partiel | suivi des mises à jour (#211) | P2 |
 | A04 Cryptographie | en place | aucune ouverte | |
 | A05 Injection | en place | aucune ouverte | |
 | A06 Conception | partiel | modèle de menaces (#213) | P2 |
@@ -55,7 +55,9 @@ La configuration des hébergeurs n'est pas vérifiable depuis le code. Elle est 
 |---|---|
 | Versions fixées par `package-lock.json`, installées avec `npm ci` | `.github/workflows/ci.yml` |
 | Audit bloquant à partir du niveau élevé, sur chaque PR et chaque lundi | `.github/workflows/ci.yml` |
-| Propositions de mise à jour chaque semaine | `.github/dependabot.yml` |
+| Actions de la CI fixées par empreinte de commit, avec la version en commentaire | `.github/workflows/ci.yml` |
+| Propositions de mise à jour chaque semaine, actions comprises | `.github/dependabot.yml` |
+| Fusion dans `develop` bloquée tant que les quatre jobs de la CI ne passent pas | réglages du dépôt GitHub, [ARCHITECTURE-SECURITE.md](ARCHITECTURE-SECURITE.md) |
 | Détection des secrets et blocage à l'envoi | réglages du dépôt GitHub |
 
 Changé pendant cette revue : une dépendance inutilisée est retirée de l'API.
