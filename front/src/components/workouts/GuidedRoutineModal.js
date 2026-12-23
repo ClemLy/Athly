@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Modal, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWindowInsets } from '../../hooks/useWindowInsets';
 import Svg, { Circle } from 'react-native-svg';
 import { Colors } from '../../constants/theme';
 import { haptics } from '../../services';
@@ -42,7 +42,7 @@ function Countdown({ total, remaining }) {
 }
 
 export default function GuidedRoutineModal({ visible, routine, onClose, onDone }) {
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
   const reduced = useReducedMotion();
   const drills = useMemo(() => (routine ? drillsOf(routine) : []), [routine]);
   const [index, setIndex] = useState(0);

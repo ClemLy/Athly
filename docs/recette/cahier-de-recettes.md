@@ -57,7 +57,7 @@ Squelette en cours de remplissage. Les fiches des cas DRO, GAI, DUR, FIN, XP-06 
 | ROU-02 | Routes de test | Appeler les 14 routes de test avec la configuration qui active le mode de production du code, sans jeton puis avec un jeton valide | réponse 404 pour chacune des 14 routes dans les deux cas | Constat du 2026-12-16 : les 14 chemins répondent 404 sans jeton. Avec un jeton valide, essai sur give-chests seul : 404. Répétition (2026-12-15) : 404 NOT_FOUND pour les 14 routes, sans jeton et avec un jeton valide. | OK | 2026-12-16 | #60 |
 | ENT-01 | En-têtes de sécurité | Contrôler les en-têtes de la PWA | en-têtes de sécurité présents sur toutes les pages | En-têtes de sécurité présents sur 4 pages de la PWA. | OK | 2026-12-21 | |
 | ENT-02 | En-têtes de sécurité | Contrôler les en-têtes de l'API | en-têtes de sécurité présents, réponses non mises en cache | Routes sous /api : no-store, vérifié par un test. Routes de santé et réponses hors /api sans en-tête de cache, réponses publiques sans donnée. | OK | 2026-12-21 | |
-| HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | Build local, API locale, navigateur sans interface : séance terminée réseau coupé, toujours là après réouverture hors ligne, envoyée une seconde après le retour du réseau, présente une seule fois. À jouer sur un téléphone. | Partiel | 2026-12-22 | #75 |
+| HOR-01 | Hors ligne | Couper le réseau, saisir une séance, rétablir le réseau | la séance est conservée puis synchronisée | Sur Samsung, en mode avion : le bandeau hors ligne recouvre les boutons principaux de la séance, impossible de continuer. Corrigé dans #232, vérifié sur un build local en 360 x 640 et par le test de fumée. À rejouer sur le téléphone après la correction. | Anomalie | 2026-12-22 | #75, #232 |
 | HOR-02 | Hors ligne | Ouvrir l'application sans réseau | l'application s'ouvre avec les données locales | Même essai : l'application s'ouvre sans réseau avec ses séances et le bandeau hors ligne. À jouer sur un téléphone. | Partiel | 2026-12-22 | #75 |
 | IPH-01 | Installation sur iPhone | Ajouter la PWA à l'écran d'accueil depuis Safari | icône, nom et plein écran corrects | Non joué : demande un iPhone. | non joué |  | |
 | IPH-02 | Installation sur iPhone | Lancer l'application installée, se connecter, terminer une séance | parcours complet sans écart avec le navigateur | Non joué : demande un iPhone. | non joué |  | |
@@ -540,7 +540,7 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 
 - Préconditions : PWA installée, compte connecté, application ouverte une première fois avec du réseau.
 - Étapes : passer en mode avion. Terminer une séance de plus de 5 minutes. Fermer l'application, la rouvrir, ouvrir Stats, Historique. Couper le mode avion en gardant l'application ouverte, attendre une minute. Se connecter depuis un autre navigateur.
-- Attendu : la séance est dans l'historique hors ligne. Elle est sur l'autre navigateur, une seule fois, avec la même XP.
+- Attendu : le bandeau hors ligne est en haut et ne recouvre aucun bouton. La séance est dans l'historique hors ligne. Elle est sur l'autre navigateur, une seule fois, avec la même XP.
 
 ### HOR-02
 
@@ -599,3 +599,4 @@ Chaque fiche donne les préconditions, les étapes et le résultat attendu. La r
 | 2026-12-22 | PWA, Android (Samsung), version de la PR #225 | 4 rejoués dont 3 partiels (FIN-02, FIN-04, MAJ-02) | 1 (STA-01) | 0 | 0 | #221, #222 |
 | 2026-12-22 | build local, tests automatiques du back et du front | 6 dont 2 partiels (HOR-01, HOR-02) | 4 | 0 | 0 | |
 | 2026-12-22 | build local, test de fumée et tests automatiques du back | 4 dont 1 rejoué (AFF-06) et 1 partiel (SEA-01) | 3 | 0 | 0 | #76 |
+| 2026-12-22 | PWA, Android (Samsung), mode avion | 1 rejoué (HOR-01) | 0 | 0 | 1 | #232 |

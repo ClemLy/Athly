@@ -10,7 +10,7 @@ import {
   ScrollView,
   AccessibilityInfo,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWindowInsets } from '../../hooks/useWindowInsets';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../../constants/theme';
@@ -64,7 +64,7 @@ export default function WorkoutRecapModal({
   bonusUnlocked = false,
   workoutName = '',
 }) {
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
   // Sur Android (nouvelle architecture), le conteneur racine d'une Modal
   // transparente n'a pas toujours la taille de l'écran : une couche en
   // « absoluteFill » s'y calait et le récap ne couvrait qu'une partie de

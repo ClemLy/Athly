@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, Animated, TouchableOpacity,
+  View, Text, StyleSheet, Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +18,8 @@ const TYPE_CONFIG = {
 const SLIDE_OFFSET = -120; // part au-delà du bord supérieur
 
 // ─── AppToast ─────────────────────────────────────────────────────────────────
+// Disparaît seul. Les appuis passent au travers : il ne bloque pas les boutons
+// d'en-tête placés dessous (#232).
 
 export default function AppToast({ message, type = 'info', duration = 3500, onHide }) {
   const insets     = useSafeAreaInsets();
@@ -72,7 +74,7 @@ export default function AppToast({ message, type = 'info', duration = 3500, onHi
         styles.container,
         { top: topOffset, transform: [{ translateY }], opacity },
       ]}
-      pointerEvents="box-none"
+      pointerEvents="none"
       accessibilityLiveRegion={type === 'error' ? 'assertive' : 'polite'}
       accessibilityRole={type === 'error' ? 'alert' : 'status'}
     >
@@ -85,16 +87,6 @@ export default function AppToast({ message, type = 'info', duration = 3500, onHi
 
         {/* Message */}
         <Text style={styles.message} numberOfLines={3}>{message}</Text>
-
-        {/* Bouton fermer */}
-        <TouchableOpacity accessibilityLabel="Fermer la notification" accessibilityRole="button"
-          onPress={hide}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          activeOpacity={0.7}
-          style={styles.closeBtn}
-        >
-          <Ionicons name="close" size={16} color={Colors.textMuted} />
-        </TouchableOpacity>
       </View>
     </Animated.View>
   );
@@ -140,11 +132,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 20,
     paddingVertical: 14,
-    paddingRight: 4,
-  },
-  closeBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    flexShrink: 0,
+    paddingRight: 14,
   },
 });

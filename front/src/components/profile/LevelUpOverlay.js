@@ -11,7 +11,7 @@ import {
   ScrollView,
 } from 'react-native';
 import Svg, { Defs, RadialGradient, LinearGradient, Stop, Circle, Path, Polygon } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWindowInsets } from '../../hooks/useWindowInsets';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../../constants/theme';
@@ -343,7 +343,7 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 function LevelUp({ prevLevel, newLevel, reduced, onClose }) {
   const { width: W, height: H } = useFullScreenBox();
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
   const { v, at, run, toFinal } = useSequencer(LEVEL_SPEC);
   // L'anneau anime une propriété SVG : pilote JS, valeur à part.
   const ring = useRef(new Animated.Value(0)).current;
@@ -530,7 +530,7 @@ function rankRewards(prevLevel, newLevel) {
 
 function RankUp({ prevLevel, newLevel, userInitial, reduced, onClose }) {
   const { width: W, height: H } = useFullScreenBox();
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
   const { v, at, run, toFinal } = useSequencer(RANK_SPEC);
   const [done, setDone] = useState(false);
   const { exit, close } = useExit(onClose);

@@ -159,3 +159,60 @@ test("séance Multi : le bonus d'équipe est gardé quand la réponse de fin se 
   await expect.poll(async () => (await seances()).length).toBe(1);
   await expect.poll(async () => (await compte()).xp).toBe(avant.xp + gain + Math.round(gain * 0.15));
 });
+
+/** Le bouton est entier dans l'écran, hors du bandeau, et reçoit l'appui. */
+async function toucherHorsLigne(page, bouton) {
+  const zone = await bouton.boundingBox();
+  const bandeau = await page.getByText(/^Hors ligne/).boundingBox();
+  const nom = await bouton.textContent();
+  expect(zone.y + zone.height, `« ${nom} » dépasse de l'écran`).toBeLessThanOrEqual(640);
+  const separes = zone.y >= bandeau.y + bandeau.height || zone.y + zone.height <= bandeau.y;
+  expect(separes, `« ${nom} » est sous le bandeau hors ligne`).toBe(true);
+  await bouton.click();
+}
+
+test('séance hors ligne : aucun bouton sous le bandeau, envoi au retour du réseau', async ({ page, request, context }) => {
+  const { compte, seances } = await seConnecter(page, request, COMPTES.horsLigne);
+  const avant = await compte();
+  await context.setOffline(true);
+  await expect(page.getByText(/^Hors ligne/)).toBeVisible();
+  const bouton = (name) => page.getByRole('button', { name }).last();
+
+  await toucherHorsLigne(page, page.getByText('Séances', { exact: true }).last());
+  await page.getByText('Push', { exact: false }).first().click();
+  // Une fenêtre passe au-dessus du bandeau : un appui réel suffit.
+  await page.getByText('Lancer la séance', { exact: true }).click();
+
+  await test.step('échauffement', async () => {
+    await toucherHorsLigne(page, bouton('Commencer'));
+    await page.getByRole('button', { name: /^Quitter/ }).click();
+  });
+
+  await test.step('série, repos et exercice suivant', async () => {
+    await page.getByText('Développé couché', { exact: true }).last().click();
+    const champs = page.locator('input:visible');
+    await champs.nth(0).fill('60');
+    await champs.nth(1).fill('10');
+    await page.getByRole('checkbox').first().click();
+    await toucherHorsLigne(page, bouton('Passer le repos'));
+    await toucherHorsLigne(page, bouton(/^Exercice suivant/));
+    await expect(page.getByText('Exercice 2 sur', { exact: false })).toBeVisible();
+    await toucherHorsLigne(page, bouton('Retour à la séance'));
+  });
+
+  await request.post(`${API}/__horloge/${20 * 60}`);
+  await page.clock.fastForward('20:00');
+  await toucherHorsLigne(page, bouton('Terminer la séance'));
+  await expect(page.getByText('Séance terminée')).toBeVisible();
+  expect(await seances()).toHaveLength(0);
+  const continuer = page.getByText('Continuer', { exact: true });
+  await page.waitForTimeout(2500);
+  if (await continuer.count()) await continuer.last().click();
+  await page.getByRole('button', { name: 'Voir mes statistiques' }).click();
+  await toucherHorsLigne(page, page.getByText('Historique', { exact: true }).last());
+
+  await context.setOffline(false);
+  await expect(page.getByText(/^Hors ligne/)).toHaveCount(0);
+  await expect.poll(async () => (await seances()).length).toBe(1);
+  await expect.poll(async () => (await compte()).xp).toBeGreaterThan(avant.xp);
+});
