@@ -20,7 +20,7 @@
   "author": "Clémentin LY",
   "license": "ISC",
   "dependencies": {
-    "@sentry/node": "^11.28.0",
+    "@sentry/node": "^11.29.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
@@ -38,10 +38,10 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.0.1",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "husky": "^9.1.7",
     "jest": "^30.2.0",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "mongodb-memory-server": "^11.2.0",
     "nodemon": "^3.1.11",
     "supertest": "^7.3.2"
